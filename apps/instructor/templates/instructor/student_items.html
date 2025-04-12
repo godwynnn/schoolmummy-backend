@@ -1,0 +1,6 @@
+{% for student in students %}
+
+<div class="student  p-0 uk-width-1-1 m-0 {% cycle 'bg-light' 'bg-white'   %}" name="{{student.user.get_full_name}}" student_id="{{student.id}}">
+    {% include 'academy/student_item.html' %}
+</div>
+{% endfor %}

@@ -1,0 +1,18 @@
+<header class="header-style-1 "> 
+    <div class="header-navbar navbar-sticky p-2 shadow-none border-bottom">
+        <div class="container-fluid p-0">
+            <div class="d-flex align-items-center justify-content-between">
+                <div class="site-logo">
+                    <a href="{% url 'dashboard' %}">
+                        <img src="/media/resources/algoridm-logo.png" alt="" class="img-fluid" width="120px" />
+                    </a>
+                </div>
+
+
+                <div class="uk-margin-large-left d-xl-block">
+                    <a href="{% url 'logout' %}?go_to=home" class="btn btn-warning btn-sm-2">Logout</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</header>

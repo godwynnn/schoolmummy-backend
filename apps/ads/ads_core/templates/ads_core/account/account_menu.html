@@ -1,0 +1,59 @@
+<div class="uk-text-right uk-flex-right" uk-grid>
+    {% include 'base/apps.html' %}
+<div class="p-0">
+        <button style="height: 45px;width: 45px;" class="btn p-0 rounded-circle btn-light bg-primary-green-light">
+            {% if request.user.avatar %}
+            <img src="{{request.user.avatar.url}}" alt="" class="rounded-circle border">
+            {% else %}
+            <span class="uk-text-bold text-primary" style="font-size: 18px;">{{request.user.first_name.0}}</span>
+            {% endif %}
+        </button>
+
+        <div uk-dropdown="mode: click" class="rounded-5 p-4 overflow-hidden bg-primary-yellow-light"
+            style="width: 400px;">
+            <div class="uk-text-center p-2">
+                <div class="justify-content-center">
+                    <div class="uk-position-relative uk-width-max-content uk-display-inline-block">
+                        {% if request.user.avatar %}
+                        <img src="{{request.user.avatar.url}}" width="85px" height="85px" alt="" class="rounded-circle">
+                        {% else %}
+                        <div style="height: 85px;width: 85px;" class="bg-primary-blue-light rounded-circle p-4 ">
+                            <p class="mt-1 m-0 uk-text-bold text-primary " style="font-size: 30px;">
+                                {{request.user.first_name.0}}</p>
+                        </div>
+                        {% endif %}
+                        <a href="{% url 'change_avatar' %}"
+                            class="btn btn-white uk-position-bottom-right p-1 rounded-circle "
+                            style="height: 30px;width: 30px;"><i class="fa fa-pencil text-gray"></i></a>
+                    </div>
+                </div>
+
+
+                <p class="uk-text-center mt-2" style="font-size: 18px;">Hi,
+                    {{request.user.get_full_name}}</p>
+                <a href="" class="btn btn-secondary rounded-pill text-bold btn-sm">Manage your
+                    account</a>
+            </div>
+            <ul class="uk-nav uk-dropdown-nav mt-5">
+
+                <li class="">{% if request.user.is_authenticated %}
+                    <a href="{% url 'logout' %}" class="btn btn-white p-3 rounded-pill text-dark uk-text-bold"><i
+                            class="fa fa-sign-out text-danger uk-margin-right" style="font-size: 20px;">
+                        </i> Logout
+                    </a>
+
+                    {% else %}
+
+                    <a href="{% url 'login' %}?go_to=student_dashboard" class="btn-white px-3 py-2">Sign
+                        in</a>
+
+                    {% endif %}
+                </li>
+
+
+            </ul>
+
+        </div>    
+</div>
+
+  </div>

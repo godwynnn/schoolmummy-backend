@@ -1,0 +1,124 @@
+{% autoescape off %}
+
+
+<section class="woocommerce">
+    <div class="container">
+        <div class="">
+            <div class="p-2 border-bottom">
+                <p class="uk-text-bold m-0 uk-text-left uk-text-lead">Add {{subject.name}} Score</p>
+
+            </div>
+            <form method="post" enctype="multipart/form-data"
+                action="{% url 'instructor_add_score' class_id=class.id subject_id=subject.id %}" id="add-score-form"
+                class="register p-4">
+
+                {% csrf_token %}
+
+                <div class="row">
+                    <div class="col-xl-12">
+                        <p class="woocommerce-form-row woocommerce-form-row--wide form-row form-row-wide">
+
+                            <label for="student_id">Select Student &nbsp;<span class="required">*</span></label>
+
+                        <div class="uk-position-relative">
+                            <input type="text" placeholder="Enter student's name" target='student' target-params="name" required id="search-students"
+                                class="form-control uk-width-1-1 px-3 search-list">
+                            <label class="uk-position-center-right"><i class="fa fa-search mx-3"></i></label>
+                        </div>
+
+                        <div uk-dropdown="mode: click;position:bottom-center " id="students-list"
+                            class="uk-width-1-1 rounded-3 p-1">
+                            {% include 'instructor/student_items.html' %}
+                        </div>
+                        <input type="hidden" name="student" id="student_id">
+                        <input type="hidden" name="term" id="term_id" value="{{term.id}}">
+                        <input type="hidden" name="student_class" id="class_id" value="{{class.id}}">
+                        <input type="hidden" name="subject" id="subject_id" value="{{subject.id}}">
+
+                        </p>
+                    </div>
+                    <p class="uk-text-lead uk-text-bold mt-3">Scores</p>
+                    <div class="col-xl-12">
+                        <p class="woocommerce-form-row woocommerce-form-row--wide form-row form-row-wide">
+                            <label>Continuous Assessment (CA) &nbsp;<span class="required">*</span></label>
+                            <input type="number" class="form-control" name="ca" id="ca" required max="20"
+                                placeholder="Enter CA score">
+                        </p>
+                    </div>
+                    <div class="col-xl-12">
+                        <p class="woocommerce-form-row woocommerce-form-row--wide form-row form-row-wide">
+                            <label>Test &nbsp;<span class="required">*</span></label>
+                            <input type="number" class="form-control" name="test" id="test" required max="20"
+                                placeholder="Enter test score">
+                        </p>
+                    </div>
+                    <div class="col-xl-12">
+                        <p class="woocommerce-form-row woocommerce-form-row--wide form-row form-row-wide">
+                            <label>Exam &nbsp;<span class="required">*</span></label>
+                            <input type="number" class="form-control" id="exam" name="exam" required max="60"
+                                placeholder="Enter exam score">
+                        </p>
+                    </div>
+                </div>
+
+
+                <p class="woocommerce-FormRow form-row mt-4 uk-text-center">
+                    <button type="submit" class="btn-primary btn btn-sm rounded-2" name="register" value="Register">Add
+                        score</button>
+                </p>
+
+
+            </form>
+        </div>
+    </div>
+</section>
+
+<script>
+
+    $('#add-score-form').submit(function (e) {
+        e.preventDefault()
+        let form = $(this)
+        let url = form.attr('action')
+        var form_data = new FormData(this);
+        $.ajax({
+            beforeSend: function () {
+                showProgress()
+            },
+            complete: function () {
+                showProgress(value = 100)
+            },
+            url: url,
+            type: 'post',
+            data: form_data,
+            processData: false,
+            contentType: false,
+            success: function (response) {
+
+                $('#ca').val('')
+                $('#test').val('')
+                $('#exam').val('')
+                $('#search-students').val('')
+                UIkit.notification(response['message'], response['status']);
+                if (response['html']) {
+                  
+                    $('#scores-container').html(response['html']).animate()
+                }
+            },
+            error: function (xhr, status, error) {
+
+            }
+        });
+
+
+    })
+
+
+    $('.student').on('click', function () {
+        $('#search-students').val($(this).attr('name'))
+        $('#student_id').val($(this).attr('student_id'))
+        UIkit.dropdown($('#students-list')).hide(false);
+    })
+
+</script>
+
+{% endautoescape %}

@@ -1,0 +1,20 @@
+{% extends 'ads_base/base2.html' %}
+{% block content %}
+
+<section class="uk-padding-large">
+    <div class="container">
+        <div class="uk-text-center" >
+        <img src="/media/algoridm/ads-full.png" style="max-width: 250px;" alt="">
+
+        </div>
+        <p class="uk-text-large uk-text-center uk-margin-large-top">Website services expired <i class="fa fa-exclamation-triangle uk-text-warning"></i></p>
+        <div class=" uk-text-center">
+ <p class="uk-margin-top">This website has expired. Contact website owner. </p> 
+ <p>If you are the website owner, <a href="{% url 'ads_login' %}" class="uk-link">Login to reactivate</a> </p>
+
+        </div>
+    </div>
+</section>
+
+
+{% endblock content %}

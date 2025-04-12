@@ -1,0 +1,25 @@
+{% extends 'base/base.html' %}
+<!--====== Header End ======-->
+<!-- Banner Section Start -->
+{% block content %}
+
+
+<div class="container mt-2 p-3">
+    <!-- <div class="uk-text-right">
+                <a href="{% url 'student_courses' %}" class="btn btn-primary rounded-3">
+                    <i class="fa fa-plus uk-margin-small-right"></i> <span class="">Add course</span> </a>
+            </div> -->
+    <div class="">
+        <p class="text-dark uk-text-lead uk-text-bold">{{class.name.capitalize}}</p>
+    </div>
+</div>
+
+<div class="container p-4" id="workspace">
+
+
+</div>
+<!--course-->
+
+{% include 'academy/scripts.html' %}
+
+{% endblock content %}

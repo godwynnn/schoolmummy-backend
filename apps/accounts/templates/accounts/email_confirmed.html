@@ -1,0 +1,53 @@
+{% extends 'accounts/base.html' %}
+
+{% block content %}
+<section class="woocommerce single page-wrapper pt-4">
+    <div class="container">
+        <div class="row justify-content-center">
+                    <div class="col-md-6 col-xl-5">
+                {% if valid %}
+                <div class="bg-info-light p-4">
+                    <div class="text-center">
+                        <i class="fa fa-shield-check fa-3x text text-green"></i>
+                    </div>
+                    <p class="uk-text-center  uk-text-lead">Your email has been confirmed
+                    </p>
+
+                    <p class="text-dark mt-5">
+                        Hi {{user.first_name}}, <br>
+                        Your email <b>{{user.email}}</b> has been confirmed. <br>
+
+                        You can now login.
+
+                    </p>
+
+                    <a href="{% url 'login' %}?{{go_to}}" class="btn btn-primary btn-sm mt-3">Proceed to login</a>
+                </div>
+
+
+                {% elif invalid %}
+                
+                <div class="bg-primary-yellow-light  p-4">
+                    <div class="text-center">
+                        <i class="fa-regular fa-exclamation fa-3x text text-dark"></i>
+                    </div>
+                    <p class="uk-text-center text-danger uk-text-lead">Invalid link
+                    </p>
+
+                    <p class="text-dark mt-5">
+                        
+                        Your email could not be confirmed. <br>
+
+                        Kindly check your inbox for a valid link.
+
+                    </p>
+
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+<!--shop register end-->
+
+{% endblock content %}

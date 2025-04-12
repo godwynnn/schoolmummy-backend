@@ -1,0 +1,37 @@
+{% load static %}
+<div class="container p-3 uk-position-relative" style="z-index: 2;">
+    <div class="uk-position-relative uk-width-1-1">
+
+        <p class="uk-text-lead uk-text-normal">{{class.name}} - {{campus.name}}
+        </p>
+    </div>
+
+</div>
+
+<div class="container">
+
+        <div class="uk-flex uk-flex-between uk-flex-middle ">
+            <div class="uk-width-2-3">
+                <p class="woocommerce-form-row woocommerce-form-row--wide form-row form-row-wide">
+                <div class="uk-position-relative topbar-search ">
+                    <input type="text" placeholder="Search students" target="student" target-params="name" required
+                        class="form-control uk-width-1-1 px-5 search-list">
+                    <label class="uk-position-center-left mx-3"><i class="fa fa-search"></i></label>
+                </div>
+                </p>
+            </div>
+
+            <button id="subjects" uk-tooltip="Click to change subject"
+                class="rounded-circle btn-grey text-dark uk-icon-button p-1"><i class="fa fa-ellipsis-v"></i></button>
+            <div uk-dropdown="mode: click;position:bottom-center " id="subjects-list"
+                class="rounded-4 uk-overflow-hidden">
+
+
+                {% include 'academy/class_menu.html' %}
+            </div>
+        </div>
+
+    <div id="students-container" class="p-0 uk-width-1-1 mt-5 dynamic-content-container student-container">
+        {% include 'academy/student_items.html' %}
+    </div>
+</div>

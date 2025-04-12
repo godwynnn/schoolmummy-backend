@@ -1,0 +1,45 @@
+<div id="classroom-side-nav" class="bg-primary-black uk-height-viewport p-0 border-0 
+uk-position-relative uk-width-1-5 uk-visible@m">
+    <div class="uk-flex uk-flex-column p-2 px-0  uk-width-1-1">
+        <div class="uk-text-left px-3">
+            <a href="{% url 'instructor_dashboard' %}">
+                <img src="/media/resources/algoridm/academy-logo.png" alt="" class="img-fluid " style="width: 100px;" />
+            </a>
+        </div>
+
+            <div class="uk-overflow-hidden py-2">
+                {% include 'instructor/menu.html' %}
+            </div>
+
+    </div>
+</div>
+
+
+
+
+<!--Mobile Nav-->
+
+
+<div id="mobile-classroom-side-nav" class="uk-height-viewport p-0 uk-hidden@m uk-visible"
+    uk-offcanvas="overlay: true; mode: slide;bg-close:true">
+    <div class="uk-offcanvas-bar uk-flex uk-flex-column bg-light p-0 border-end border">
+        <div class="uk-child-width-expand uk-grid-small m-0" uk-grid>
+            <div class="p-2">
+                <a href="{% url 'student_dashboard' %}">
+                    <img src="/media/resources/algoridm/academy-logo.png" alt="" class="img-fluid "
+                        style="width: 100px;" />
+                </a>
+            </div>
+            <div class="uk-text-right">
+                <button class="btn m-0 rounded-3 p-0 uk-margin-small-right px-3" type="button"
+                    uk-toggle="target: #mobile-classroom-side-nav"><i class="fa fa-times fa-2x text-gray">
+                    </i></button>
+            </div>
+        </div>
+        <div class="">
+
+        {% include 'instructor/menu.html' %}
+        </div>
+
+    </div>
+</div>

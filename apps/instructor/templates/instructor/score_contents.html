@@ -1,0 +1,56 @@
+{% load static %}
+<div class="container border-bottom p-2 uk-position-relative" style="z-index: 2;">
+    <div class="p-0 m-0 row uk-position-relative uk-width-1-1">
+        <div class="p-0 col-10">
+            <p class="text-dark uk-text-bold px-3 font-16">{{subject.name}} Scores
+            </p>
+        </div>
+
+    </div>
+
+</div>
+
+<div class="container p-0">
+    <div class="container p-3">
+        <div class="row">
+            <div class="col-xl-12">
+                <p class="woocommerce-form-row woocommerce-form-row--wide form-row form-row-wide">
+                <div class="uk-position-relative topbar-search ">
+                    <input type="text" placeholder="Enter student's name or score to search list" target="score" target-params="name,total,ca,test,exam" required
+                        class="form-control uk-width-1-1 px-3 search-list">
+                        <label class="uk-position-center-right mx-2"><i class="fa fa-search"></i></label>
+                </div>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="row p-0 m-0 uk-width-1-1 bg-dark">
+        <div class="col-5 p-2 py-0 m-0 uk-position-relative ">
+            <div class="row p-0 m-0">
+                <div class="col-10 m-0 p-0 ">
+                    <p class="p-1 uk-text-bold font-sm-14 text-white">STUDENT</p>
+                </div>
+
+            </div>
+        </div>
+
+        <div class="col-1 text-center border-start p-0">
+            <p class="p-1 uk-text-bold font-sm-14 text-white">CA</p>
+        </div>
+        <div class="col-2 text-center border-start p-0">
+            <p class="p-1 uk-text-bold font-sm-14 text-white uk-panel uk-text-break">TEST</p>
+        </div>
+        <div class="col-2 text-center border-start p-0">
+            <p class="p-1 uk-text-bold font-sm-14 text-white uk-panel uk-text-break ">EXAM</p>
+        </div>
+        <div class="col-2 text-center border-start p-0">
+            <p class="p-1 uk-text-bold font-sm-14 text-white uk-panel uk-text-break">TOTAL</p>
+        </div>
+    </div>
+
+    <div id="scores-container" class="p-0 uk-width-1-1 m-0 dynamic-content-container score-container border-bottom">
+        {% include 'instructor/score_items.html' %}
+    </div>
+</div>
+

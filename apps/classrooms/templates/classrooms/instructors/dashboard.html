@@ -1,0 +1,24 @@
+<div class="tab-pane show active p-3" id="nav-dashboard" role="tabpanel" aria-labelledby="nav-dashboard-tab">
+    <div class="single-course-details rounded-4">
+        <div>
+            <p class="uk-text-lead uk-text-bold">Your active classrooms</p>
+
+            <div class="uk-child-width-expand uk-grid-small m-0" uk-grid>
+                {% for classroom in classrooms %}
+                {% include 'students/classroom.html' %}
+                {% endfor %}
+
+            </div>
+        </div>
+        <div class="mt-4">
+
+            <div class="bg-light rounded-5 p-4">
+                <span class=" uk-text-bold bg-info-light rounded-pill p-2">Announcement</span>
+
+                <p class="mt-4">No announcement for now</p>
+
+            </div>
+
+        </div>
+    </div>
+</div>

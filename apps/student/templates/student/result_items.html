@@ -1,0 +1,13 @@
+<div class="result-container">
+{% for result in results %}
+
+<div class="result p-0 uk-width-1-1 m-0 {% cycle 'bg-light' 'bg-white'   %}" name="{{result.0.name}}"
+    result_id="{{result.0.id}}" >
+    <p class="btn-outline-info border-0 uk-width-1-1 btn uk-text-left shadow-none
+             p-2 px-3">
+        <a href="{% url 'student_download_result' term_id=result.0.id class_id=result.1.id %}" class="uk-margin-remove text-dark ">{{result.0.name}} {{result.1.name}}
+        </a>
+    </p>
+</div>
+{% endfor %}    
+</div>

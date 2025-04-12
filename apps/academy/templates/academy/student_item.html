@@ -1,0 +1,22 @@
+
+<div class="row m-0 p-0">
+    <div class="col-12 m-0 p-0">
+        <div class="border-0 uk-width-1-1 uk-flex uk-flex-between uk-flex-center uk-flex-middle uk-flex-row uk-text-left shadow-none
+         p-1 px-3">
+            <p class="uk-margin-remove uk-text-normal">{{student.profile.user.get_full_name}}
+            </p>
+            <p style="height: 45px;width: 45px;"
+                class="btn p-0 rounded-circle btn-light bg-primary-green-light">
+                {% if student.profile.user.avatar %}
+                <img src="{{student.profile.user.avatar.url}}" alt="" class="rounded-circle border"
+                    style="height: 45px;width: 45px;">
+                {% else %}
+                <span class="uk-text-bold text-dark" style="font-size: 18px;">{{student.profile.user.first_name.0}}</span>
+                {% endif %}
+            </p>
+
+        </div>
+
+    </div>
+</div>    
+

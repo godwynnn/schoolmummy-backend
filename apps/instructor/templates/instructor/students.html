@@ -1,0 +1,32 @@
+{% extends 'instructor/base.html' %}
+<!--====== Header End ======-->
+<!-- Banner Section Start -->
+{% block content %}
+
+
+<div class="container border-bottom mt-4">
+    <!-- <div class="uk-text-right">
+                <a href="{% url 'student_courses' %}" class="btn btn-primary rounded-3">
+                    <i class="fa fa-plus uk-margin-small-right"></i> <span class="">Add course</span> </a>
+            </div> -->
+    <div class="row justify-content-center">
+        <p class="text-dark uk-text-lead uk-text-bold">{{class.name.capitalize}} Students</p>
+    </div>
+</div>
+
+<div class="container mt-4 p-0">
+
+    <div class="uk-child-width-expand uk-grid-small m-0" uk-grid>
+
+        {% if students %}
+        {% include 'instructor/student_items.html' %}
+        {% else %}
+        <p>No student in <b>{{class.name}}</b> yet</p>
+        {% endif %}
+
+    </div>
+</div>
+<!--course-->
+
+
+{% endblock content %}

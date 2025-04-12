@@ -1,0 +1,45 @@
+{% extends 'app/base.html' %}
+<!--====== Header End ======-->
+<!-- Banner Section Start -->
+{% block content %}
+
+<!--course section start-->
+<section class="section-padding page">
+    <div class="course-top-wrap">
+        <div class="container">
+            <p class="text-dark font-lg">My applications</p>
+            <div class="row align-items-center">
+                {% comment %} <div class="col-lg-8">
+                    <p>Showing 1-6 of 8 results</p>
+                </div> {% endcomment %}
+
+                <!-- <div class="col-lg-4">
+                    <div class="topbar-search">
+                        <form method="get" action="#">
+                            <input type="text" placeholder="Search our applications" class="form-control">
+                            <label><i class="fa fa-search"></i></label>
+                        </form>
+                    </div>
+                </div> -->
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="row justify-content-center">
+            {% if applications %}
+            {% for application in applications %}
+            {% include 'application.html' %}
+            <!-- APPLICATION END -->
+            {% endfor %}
+            {% else %}
+                <p>No application found</p>
+            {% endif %}
+
+        </div>
+    </div>
+    <!--application-->
+</section>
+<!--application section end-->
+
+{% endblock content %}

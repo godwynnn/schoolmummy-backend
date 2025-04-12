@@ -1,0 +1,47 @@
+<div class="mt-2 p-2">
+    <div class="text-light uk-text-left uk-text-bold">
+        <span class="bg-info rounded-pill p-2"><i class="fa fa-info-circle text-dark"></i>
+            {% if class %}
+            <span>{{class.name.capitalize}} -</span>
+            {% endif %}
+            <span>{{session.name.capitalize}}</span></span>
+
+    </div>
+</div>
+
+<div class="mt-5">
+    <div class=" uk-overflow-hidden ">
+        <ul class="uk-nav-default" uk-nav>
+            <li class=""><a
+                    class="btn btn-white-outline border-0  p-1  px-2 text-dark uk-child-width-expand uk-grid-small m-0"
+                    uk-grid href="{% url 'instructor_dashboard' %}">
+                    <span class="uk-width-1-6 p-0">
+                        <span class="uk-icon-button text-center bg-info-light m-0">
+                            <i class="fa fa-home text-dark"></i>
+                        </span>
+                    </span>
+                    <span class="uk-text-left  uk-text-normal ">Home</span> </a></li>
+            <li class=""><a
+                    class="btn btn-white-outline border-0  p-1  px-2 text-dark uk-child-width-expand uk-grid-small m-0"
+                    uk-grid href="{% url 'instructor_classrooms' %}">
+                    <span class="uk-width-1-6 p-0">
+                        <span class="uk-icon-button text-center bg-info-light m-0">
+                            <i class="fa fa-chalkboard-teacher text-dark"></i>
+                        </span>
+                    </span>
+                    <span class="uk-text-left uk-text-normal ">E-classrooms</span> </a></li>
+            <li class=""><a
+                    class="btn btn-white-outline border-0 p-1  px-2 text-dark uk-child-width-expand uk-grid-small m-0"
+                    uk-grid href="{% url 'instructor_classes' %}">
+                    <span class="uk-width-1-6 p-0">
+                        <span class="uk-icon-button text-center bg-info-light m-0">
+                            <i class="fa fa-users text-dark"></i>
+                        </span>
+                    </span>
+
+                    <span class="uk-text-left uk-text-normal ">Classes</span> </a></li>
+        </ul>
+
+    </div>
+
+</div>

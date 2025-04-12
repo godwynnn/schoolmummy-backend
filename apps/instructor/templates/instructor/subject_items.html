@@ -1,0 +1,13 @@
+<div class="subject-container">
+{% for subject in subjects %}
+
+<div class="subject container-content-btn p-0 uk-width-1-1 m-0 {% cycle 'bg-light' 'bg-white'   %}" name="{{subject.name}}"
+    subject_id="{{subject.id}}" target="workspace" content-url="{% url 'instructor_subject_scores' subject_id=subject.id class_id=class.id %}" >
+    <p class="btn-outline-info border-0 uk-width-1-1 btn uk-text-left shadow-none
+             p-2 px-3">
+        <span class="uk-margin-remove text-dark ">{{subject.name}}
+        </span>
+    </p>
+</div>
+{% endfor %}    
+</div>

@@ -1,0 +1,38 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container">
+    <div>
+        <p class="uk-text-lead uk-text-bold">Dashboard</p>
+
+    </div>
+    <div class="container p-4 uk-text-bold">
+
+        <div class="uk-child-width-expand uk-grid-small" uk-grid>
+
+
+            <div class="uk-width-1-6@s uk-width-1-2 mt-2 p-1">
+                <a href="" class="uk-height-small btn-primary bg-2 uk-width-1-1 btn uk-text-left shadow-lg
+                    rounded-4 p-3">
+                    <span class="text-white uk-margin-remove ">Students
+                    </span>
+
+                    <i class="fa fa-users fa-2x uk-position-bottom-right mb-3 uk-margin-right"></i>
+                </a>
+            </div>
+            <div class="uk-width-1-6@s uk-width-1-2 mt-2 p-1">
+                <a href="{% url 'admin_campuses' %}" class="uk-height-small btn-primary bg-1 uk-width-1-1 btn uk-text-left shadow-lg
+                    rounded-4 p-3">
+                    <span class="text-white uk-margin-remove ">Campuses
+                    </span>
+
+                    <i class="fa fa-building fa-2x uk-position-bottom-right mb-3 uk-margin-right"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% include 'academy/scripts.html' %}
+
+{% endblock content %}

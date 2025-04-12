@@ -1,0 +1,11 @@
+{% if messages %}
+{% for message in messages %}
+<div class="alert uk-position-fixed uk-text-center uk-width-1-1
+alert-{% if message.tags == 'error' %}danger{% elif message.tags == 'success' %}success{% elif message.tags == 'warning' %}warning{% endif %} messages"
+    role="alert" style="z-index: 1000">
+    {{ message }}
+</div>
+{% endfor %}
+{% endif %}
+
+

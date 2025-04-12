@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html>
+  <body style="max-width: 600px; text-align: justify;font-size: 17;font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">
+    <div class="email-container">
+    <p style="" class="uk-text-bold">Dear {{name}},</p>
+    <p style="">Please be informed that the service {{subscription.service.name}} 
+      attached to your project <span class="" style="color: #1e87f0;"><b>{{subscription.project.title}}</b> </span> 
+      and required for your project to keep running is yet to receive payment.</p>
+       <p>Please ensure to make payment as this could result to deactivation of your project.</p>
+    <div style="text-align: center;margin-top: 30px;margin-bottom: 10px;">
+    <a class="btn btn-primary rounded-3" style="background-color: #1e87f0;color: #fff;font-weight: bold !important;
+    position: relative;padding: 14px 30px;border-radius: 0px;font-size: 14px;border: 1px solid transparent;transition: all 0.6s ease;border: 1px solid transparent;"
+      href="{{url}}{% url 'make_project_payment' %}?category=website&action=service&subscription_id={{subscription.id}}&project_id={{subscription.project.project_id}}">Click to
+      pay</a>
+    </div>
+
+    <p style="margin-top: 30px;">Algoridm Digital Services</p>
+  </div>
+</body>
+
+</html>

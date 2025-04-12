@@ -1,0 +1,42 @@
+<!-- <div class="">
+    <div class="mt-0 p-2 py-3">
+        <p class="font-sm-14 text-dark text-left uk-text-bold">{{school.name}}</p>
+    </div>
+</div> -->
+
+<div class="mt-0">
+    <div class=" uk-overflow-hidden ">
+        <ul class="uk-nav-default p-3 uk-text-center" uk-nav>
+            <li class="p-1"><a
+                    class="btn flex-column border-0 rounded-pill p-1 px-2 text-dark m-0"
+                     href="{% url 'admin_dashboard' %}" url-name = "">
+                    <span class="uk-width-1-1 p-0">
+                        <span class="text-center m-0">
+                            <i class="fa fa-home text-dark"></i>
+                        </span>
+                    </span>
+                    <span class="uk-text-left  uk-text-normal ">Home</span> </a></li>
+            <li class="p-1"><a
+                    class="btn flex-column  border-0 rounded-pill p-1 text-center px-2 text-dark  m-0"
+                     href="{% url 'admin_campuses' %}">
+                    <span class="uk-width-1-6 p-0">
+                        <span class="text-center m-0">
+                            <i class="fa fa-building text-dark"></i>
+                        </span>
+                    </span>
+                    <span class="uk-text-left uk-text-normal ">Campuses</span> </a></li>
+            <li class="p-1"><a
+                    class="btn flex-column border-0 rounded-pill p-1  px-2 text-dark m-0"
+                    href="{% url 'instructor_classes' %}">
+                    <span class="uk-width-1-6 p-0">
+                        <span class="text-center m-0">
+                            <i class="fa fa-users text-dark"></i>
+                        </span>
+                    </span>
+
+                    <span class="uk-text-left uk-text-normal ">Classes</span> </a></li>
+        </ul>
+
+    </div>
+
+</div>

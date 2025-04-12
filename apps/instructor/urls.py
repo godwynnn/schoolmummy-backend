@@ -1,0 +1,70 @@
+from django.contrib import admin
+from django.urls import path, include, re_path
+from django.contrib import admin
+from django.conf import settings
+from django.conf.urls.static import static
+from django.shortcuts import render, get_object_or_404
+from django.views.static import serve
+from . import views as cviews
+
+
+urlpatterns = [
+    path("", cviews.Dashboard.as_view(), name="instructor_dashboard"),
+    path("dashboard", cviews.Dashboard.as_view(), name="instructor_dashboard"),
+    path("classes", cviews.Classes.as_view(), name="instructor_classes"),
+    path(
+        "class/<str:class_id>", cviews.ClassView.as_view(), name="instructor_class_view"
+    ),
+    path(
+        "class/<str:class_id>/students",
+        cviews.ClassStudentsView.as_view(),
+        name="instructor_class_students_view",
+    ),
+    path(
+        "teach-a-course",
+        cviews.TeachACourse.as_view(),
+        name="instructor_teach_a_course",
+    ),
+    path(
+        "e-classrooms",
+        cviews.InstructorClassrooms.as_view(),
+        name="instructor_classrooms",
+    ),
+    path(
+        "scores/<int:class_id>",
+        cviews.ClassScoreView.as_view(),
+        name="instructor_scores",
+    ),
+    path(
+        "scores/contents/<int:class_id>",
+        cviews.ClassScoreContentsView.as_view(),
+        name="instructor_score_contents",
+    ),
+    path(
+        "scores/<int:class_id>/<int:subject_id>",
+        cviews.ClassSubjectScoreView.as_view(),
+        name="instructor_subject_scores",
+    ),
+    path(
+        "add-score/<int:class_id>/<int:subject_id>",
+        cviews.AddScore.as_view(),
+        name="instructor_add_score",
+    ),
+    path(
+        "edit-score/<int:score_id>",
+        cviews.EditScore.as_view(),
+        name="instructor_edit_score",
+    ),
+    path(
+        "score-template/download/<int:class_id>/<int:subject_id>",
+        cviews.DownloadScoresTemplate.as_view(),
+        name="instructor_download_score_template",
+    ),
+    path(
+        "upload-score-template/<int:class_id>/<int:subject_id>",
+        cviews.UploadScores.as_view(),
+        name="instructor_upload_score_template",
+    ),
+] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
+urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)

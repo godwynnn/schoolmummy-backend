@@ -1,0 +1,51 @@
+{% extends 'instructor/base.html' %}
+<!--====== Header End ======-->
+<!-- Banner Section Start -->
+{% block content %}
+
+
+<div class="container border-bottom mt-2 p-3">
+    <!-- <div class="uk-text-right">
+                <a href="{% url 'student_courses' %}" class="btn btn-primary rounded-3">
+                    <i class="fa fa-plus uk-margin-small-right"></i> <span class="">Add course</span> </a>
+            </div> -->
+    <div class="">
+        <p class="text-dark uk-text-lead uk-text-bold">{{class.name.capitalize}}</p>
+    </div>
+</div>
+
+<div class="container p-4">
+
+    <div class="uk-child-width-expand uk-grid-small" uk-grid>
+        <div class="uk-width-1-6@s uk-width-1-2 mt-2 p-1">
+
+
+            <a href="{% url 'instructor_class_students_view' class_id=class.id %}?" class="uk-height-small btn-primary bg-2 uk-width-1-1 btn uk-text-left shadow-none
+            rounded-4 p-3">
+                <span class="text-white uk-margin-remove ">Students
+                </span>
+
+                <i class="fa fa-users uk-position-bottom-right mb-3 uk-margin-right"></i>
+            </a>
+
+        </div>
+
+        <div class="uk-width-1-6@s uk-width-1-2 mt-2 p-1">
+
+
+            <a href="{% url 'instructor_scores' class_id=class.id %}" 
+            class="uk-button-default uk-height-small btn-primary bg-3 uk-width-1-1 btn uk-text-left shadow-none
+            rounded-4 p-3">
+                <span class="text-white uk-margin-remove ">Scores
+                </span>
+                <i class="fa fa-calculator uk-position-bottom-right mb-3 uk-margin-right"></i>
+
+            </a>
+
+        </div>
+    </div>
+</div>
+<!--course-->
+
+
+{% endblock content %}

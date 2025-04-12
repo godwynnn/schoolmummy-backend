@@ -1,0 +1,946 @@
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    scroll-behavior: smooth;
+  }
+}
+
+
+
+.bg-blue { background: #4285F4}
+.bg-indigo { background: #6610f2}
+.bg-purple { background: #843ddc}
+.bg-pink { background: #d63384}
+.bg-red { background: #dc3545}
+.bg-orange { background: #fd7e14}
+.bg-yellow { background: #FDCC0C}
+.bg-green { background: #198754}
+.bg-teal { background: #20c997}
+.bg-cyan { background: #0dcaf0}
+.bg-white { background: #fff}
+.bg-gray { background: #6c757d}
+.bg-gray-dark { background: #343a40}
+.bg-primary { background: #0000}
+.bg-secondary { background: #6c757d}
+.bg-success { background: #198754}
+.bg-info { background: #0dcaf0}
+.bg-info-lighter { background: var(--theme-info-lighter);}
+.bg-info-light { background:#DCF1FD;}
+.bg-warning { background: #FDCC0C}
+.bg-danger { background: #dc3545}
+.bg-light { background: #f8f9fa}
+.bg-dark { background: #212529}
+.bg-secondary-color{background: #000;}
+.bg-heading-color{background: var(--theme-light-gray-color);}
+.bg-text-color{background: #77838F;}
+.bg-white-color{background: #fff;}
+.bg-border-color{background: #ddd;}
+.bg-primary-yellow{background: var(--theme-primary-yellow);}
+.bg-primary-black{background: var(--theme-light-gray-color);}
+.bg-primary-green{background: var(--theme-primary-green);}
+.bg-primary-green-light{background: var(--theme-primary-green-light);}
+.bg-primary-green-lighter{background: var(--theme-primary-green-lighter);}
+.bg-primary-blue{background: #3581D8;}
+.bg-primary-blue-lighter{background: var(--theme-primary-blue-lighter);}
+.bg-primary-blue-lightest{background: var(--theme-primary-blue-lightest);}
+.bg-primary-red{background: var(--theme-primary-red);}
+.bg-primary-red-light{background: var(--theme-primary-red-light);}
+.bg-primary-yellow-light{background:var(--theme-primary-yellow-light);}
+
+
+.text-secondary-color{color: #000;}
+.text-heading-color{color: var(--theme-secondary-color);}
+.text-text-color{color: #77838F;}
+.text-white-color{color: #fff;}
+.text-border-color{color: #ddd;}
+.text-primary-yellow{color: #FDCC0C;}
+.text-primary-green{color: #28CC2D;}
+.text-primary-blue{color: #4285F4;}
+.text-primary-blue-light{color: #3581D8;}
+.text-primary-red{color: #C60012;}
+.text-primary-red-light{color: #f7cfcf;}
+.text-primary-yellow-light{color:#f7f6cf;}
+
+.text-blue { color: #4285F4}
+.text-indigo { color: #6610f2}
+.text-purple { color: #6f42c1}
+.text-pink { color: #d63384}
+.text-red { color: #dc3545}
+.text-orange { color: #fd7e14}
+.text-yellow { color: #ffc107}
+.text-green { color: #198754}
+.text-teal { color: #20c997}
+.text-cyan { color: #0dcaf0}
+.text-white { color: #fff}
+.text-gray { color: #6c757d}
+.text-gray-dark { color: #343a40}
+.text-primary { color: #0d6efd}
+.text-secondary { color: #6c757d}
+.text-success { color: #198754}
+.text-info { color: #0dcaf0}
+.text-warning { color: #ffc107}
+.text-danger { color: #dc3545}
+.text-light { color: #f8f9fa}
+.text-dark { color: #212529}
+
+
+.font-sm-10{
+  font-size: 10px;
+}
+
+.font-20{
+  font-size: 20px;
+}
+
+.font-18{
+  font-size: 18px;
+}
+
+.font-16{
+  font-size: 16px;
+}
+
+body, html {
+  width: 100%;
+  max-width: 100%;
+}
+
+html {
+  font-family: sans-serif;
+  line-height: 1.15;
+  -webkit-text-size-adjust: 100%;
+  -ms-text-size-adjust: 100%;
+  -ms-overflow-style: scrollbar;
+  -webkit-tap-highlight-color: rgba(238, 122, 122, 0);
+  overflow-x: hidden;
+}
+
+body {
+  font-family: var(--theme-secondary-font);
+  font-size: 14px;
+  line-height: 30px;
+  margin: 0;
+  text-align: left;
+  background-color: #fff;
+  font-weight: 400;
+  color: var(--theme-primary-black);
+}
+
+.fa-tiny{
+  font-size: 10px;
+}
+
+.fa {font-weight: 600 !important;}
+
+
+
+/*--------------------
+ TYPOGRAPHY
+-----------------*/
+
+
+.h1,
+h1 {
+  font-size: 46px;
+}
+
+.h2,
+h2 {
+  font-size: 32px;
+}
+
+.h3,
+h3 {
+  font-size: 28px;
+}
+
+.h4,
+h4 {
+  font-size: 22px;
+}
+
+.h5,
+h5 {
+  font-size: 18px;
+}
+
+.h6,
+h6 {
+  font-size: 14px;
+}
+
+.text-sm {
+  font-size: 14px;
+}
+
+
+a:hover {
+  color: var(--theme-secondary-color);
+  outline: none;
+  text-decoration: none;
+}
+
+a:focus {
+  text-decoration: none;
+}
+
+a:focus, a:visited {
+  outline: none;
+}
+
+button:focus, input:focus {
+  outline: none;
+}
+
+ul, ol {
+  margin-bottom: 0px;
+  list-style-type: none;
+  padding-left: 0px;
+}
+
+.form-control {
+  transition: all 0.3s ease-in-out;
+}
+
+.form-control:focus {
+  box-shadow: none;
+}
+
+/*=====================================
+Spacing
+===================================*/
+.page-wrapper {
+  padding: 100px 0px;
+}
+
+.section-padding {
+  padding: 100px 0px;
+}
+
+.section-padding-top {
+  padding-top: 100px;
+}
+
+.section-padding-btm {
+  padding-bottom: 100px;
+}
+
+.pb-70 {
+  padding-bottom: 70px;
+}
+
+.mb-10 {
+  margin-bottom: 10px !important;
+}
+
+.mb-20 {
+  margin-bottom: 20px !important;
+}
+
+.mb-30 {
+  margin-bottom: 30px !important;
+}
+
+.mb-40 {
+  margin-bottom: 40px !important;
+}
+
+.mb-50 {
+  margin-bottom: 50px !important;
+}
+
+.mb-60 {
+  margin-bottom: 60px !important;
+}
+
+.mb-70 {
+  margin-bottom: 70px !important;
+}
+
+.mb-80 {
+  margin-bottom: 80px !important;
+}
+
+.mb-100 {
+  margin-bottom: 100px !important;
+}
+
+.mb--120 {
+  margin-bottom: -120px;
+}
+
+.mb--200 {
+  margin-bottom: -200px;
+}
+
+.mt--200 {
+  margin-top: -200px;
+}
+
+.mt--300 {
+  margin-top: -300px;
+}
+
+.pt-60 {
+  padding-top: 60px;
+}
+
+.pt-80 {
+  padding-top: 80px;
+}
+
+.pb-80 {
+  padding-bottom: 80px;
+}
+
+.pb-90 {
+  padding-bottom: 90px;
+}
+
+.pt-110 {
+  padding-top: 210px;
+}
+
+.mt-10 {
+  margin-top: 10px;
+}
+
+.mt-20 {
+  margin-top: 20px;
+}
+
+.mt-30 {
+  margin-top: 30px;
+}
+
+.mt-40 {
+  margin-top: 40px;
+}
+
+.pb-20 {
+  padding-bottom: 20px;
+}
+
+.pb-30 {
+  padding-bottom: 30px;
+}
+
+.pb-40 {
+  padding-bottom: 40px;
+}
+
+.pb-50 {
+  padding-bottom: 50px;
+}
+
+.pb-60 {
+  padding-bottom: 60px;
+}
+
+.pt-150 {
+  padding-top: 150px;
+}
+
+.pt-250 {
+  padding-top: 250px !important;
+}
+
+.pt-200 {
+  padding-top: 200px !important;
+}
+
+.mb--120 {
+  margin-bottom: -120px;
+}
+
+/*=====================================
+Utitlies
+===================================*/
+/* .form-control {
+  border: 1px solid #DCF1FD;
+  height: 55px;
+  padding-left: 20px;
+  background: #DCF1FD;
+}
+
+.form-control:focus {
+  border-color: var(--theme-light-gray-color);
+  background: #fff;
+} */
+
+.form-group {
+  margin-bottom: 20px;
+}
+
+textarea.form-control {
+  padding-top: 20px;
+}
+
+.container-padding {
+  padding: 0px 80px;
+}
+
+.letter-spacing-2 {
+  letter-spacing: 2px;
+}
+
+.font-sm-14 {
+  font-size: 14px;
+}
+
+.bg-grey {
+  background: #F3F6FF;
+}
+
+.bg-shadow {
+  box-shadow: 0 14px 59px rgba(0, 0, 0, 0.12);
+}
+
+.bg-shadow-1 {
+  box-shadow: 0 0.25rem 1.75rem rgba(30, 34, 40, 0.07);
+}
+
+.bg-shade {
+  background: #F5F7FD;
+}
+
+
+.bg-gray {
+  background: #F4F7FC;
+}
+
+.font-md {
+  font-size: 36px;
+  line-height: 46px;
+}
+
+.font-lg {
+  font-size: 40px;
+  line-height: 50px;
+}
+
+.title-lg {
+  font-size: 50px !important;
+  line-height: 65px;
+}
+
+
+.btn {
+    font-weight: bold !important;
+    position: relative;
+    
+    padding: 14px 30px;
+    border-radius: 0px;
+    font-size: 14px;
+    border: 1px solid transparent;
+    transition: all 0.6s ease;
+  }
+  
+  .btn:focus {
+    box-shadow: none !important;
+  }
+  
+  .btn-radius {
+    border-radius: 35px;
+  }
+ 
+  .btn-sm {
+    padding: 8px 22px;
+  }
+  
+  .btn-sm-2 {
+    padding: 6px 22px;
+  }
+
+
+  @media (prefers-reduced-motion: reduce) {
+    .btn {
+      transition: none;
+    }
+  }
+
+
+  /* ========================================================================
+   Component: Text
+ ========================================================================== */
+/* Style modifiers
+ ========================================================================== */
+.uk-text-lead {
+    font-size: 1.5rem;
+    line-height: 1.5;
+    color: #333;
+  }
+  .uk-text-meta {
+    font-size: 0.875rem;
+    line-height: 1.4;
+    color: #999;
+  }
+  .uk-text-meta > a {
+    color: #999;
+  }
+  .uk-text-meta > a:hover {
+    color: #666;
+    text-decoration: none;
+  }
+  /* Size modifiers
+   ========================================================================== */
+  .uk-text-small {
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+  .uk-text-large {
+    font-size: 1.5rem;
+    line-height: 1.5;
+  }
+  .uk-text-default {
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  /* Weight modifier
+   ========================================================================== */
+  .uk-text-light {
+    font-weight: 300;
+  }
+  .uk-text-normal {
+    font-weight: 400;
+  }
+  .uk-text-bold {
+    font-weight: 700;
+  }
+  .uk-text-lighter {
+    font-weight: lighter;
+  }
+  .uk-text-bolder {
+    font-weight: bolder;
+  }
+  /* Style modifier
+   ========================================================================== */
+  .uk-text-italic {
+    font-style: italic;
+  }
+  /* Transform modifier
+   ========================================================================== */
+  .uk-text-capitalize {
+    text-transform: capitalize !important;
+  }
+  .uk-text-uppercase {
+    text-transform: uppercase !important;
+  }
+  .uk-text-lowercase {
+    text-transform: lowercase !important;
+  }
+  /* Decoration modifier
+   ========================================================================== */
+  .uk-text-decoration-none {
+    text-decoration: none !important;
+  }
+  /* Color modifiers
+   ========================================================================== */
+  .uk-text-muted {
+    color: #999 !important;
+  }
+  .uk-text-emphasis {
+    color: #333 !important;
+  }
+  .uk-text-primary {
+    color: #1e87f0 !important;
+  }
+  .uk-text-secondary {
+    color: #222 !important;
+  }
+  .uk-text-success {
+    color: #32d296 !important;
+  }
+  .uk-text-warning {
+    color: #faa05a !important;
+  }
+  .uk-text-danger {
+    color: #f0506e !important;
+  }
+  /* Background modifier
+   ========================================================================== */
+  /*
+   * 1. The background clips to the foreground text. Works in all browsers.
+   * 2. Default color is set to transparent.
+   * 3. Container fits the text
+   * 4. Style
+   */
+  .uk-text-background {
+    /* 1 */
+    -webkit-background-clip: text;
+    /* 2 */
+    color: transparent !important;
+    /* 3 */
+    display: inline-block;
+    /* 4 */
+    background-color: #1e87f0;
+    background-image: linear-gradient(90deg, #1e87f0 0%, #411ef0 100%);
+  }
+  /* Alignment modifiers
+   ========================================================================== */
+  .uk-text-left {
+    text-align: left !important;
+  }
+  .uk-text-right {
+    text-align: right !important;
+  }
+  .uk-text-center {
+    text-align: center !important;
+  }
+  .uk-text-justify {
+    text-align: justify !important;
+  }
+  /* Phone landscape and bigger */
+  @media (min-width: 640px) {
+    .uk-text-left\@s {
+      text-align: left !important;
+    }
+    .uk-text-right\@s {
+      text-align: right !important;
+    }
+    .uk-text-center\@s {
+      text-align: center !important;
+    }
+  }
+  /* Tablet landscape and bigger */
+  @media (min-width: 960px) {
+    .uk-text-left\@m {
+      text-align: left !important;
+    }
+    .uk-text-right\@m {
+      text-align: right !important;
+    }
+    .uk-text-center\@m {
+      text-align: center !important;
+    }
+  }
+  /* Desktop and bigger */
+  @media (min-width: 1200px) {
+    .uk-text-left\@l {
+      text-align: left !important;
+    }
+    .uk-text-right\@l {
+      text-align: right !important;
+    }
+    .uk-text-center\@l {
+      text-align: center !important;
+    }
+  }
+  /* Large screen and bigger */
+  @media (min-width: 1600px) {
+    .uk-text-left\@xl {
+      text-align: left !important;
+    }
+    .uk-text-right\@xl {
+      text-align: right !important;
+    }
+    .uk-text-center\@xl {
+      text-align: center !important;
+    }
+  }
+  /*
+   * Vertical
+   */
+  .uk-text-top {
+    vertical-align: top !important;
+  }
+  .uk-text-middle {
+    vertical-align: middle !important;
+  }
+  .uk-text-bottom {
+    vertical-align: bottom !important;
+  }
+  .uk-text-baseline {
+    vertical-align: baseline !important;
+  }
+  /* Wrap modifiers
+   ========================================================================== */
+  /*
+   * Prevent text from wrapping onto multiple lines
+   */
+  .uk-text-nowrap {
+    white-space: nowrap;
+  }
+  /*
+   * 1. Make sure a max-width is set after which truncation can occur
+   * 2. Prevent text from wrapping onto multiple lines, and truncate with an ellipsis
+   * 3. Fix for table cells
+   */
+  .uk-text-truncate {
+    /* 1 */
+    max-width: 100%;
+    /* 2 */
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* 2 */
+  th.uk-text-truncate,
+  td.uk-text-truncate {
+    max-width: 0;
+  }
+  /*
+   * Wrap long words onto the next line and break them if they are too long to fit.
+   * 1. Make it work with table cells in all browsers.
+   * Note: Not using `hyphens: auto` because it hyphenates text even if not needed.
+   */
+  .uk-text-break {
+    overflow-wrap: break-word;
+  }
+  /* 1 */
+  th.uk-text-break,
+  td.uk-text-break {
+    word-break: break-word;
+  }
+
+  
+/* ========================================================================
+   Component: Button
+ ========================================================================== */
+/*
+ * 1. Remove margins in Chrome, Safari and Opera.
+ * 2. Remove borders for `button`.
+ * 3. Address `overflow` set to `hidden` in IE.
+ * 4. Correct `font` properties and `color` not being inherited for `button`.
+ * 5. Remove the inheritance of text transform in Edge, Firefox, and IE.
+ * 6. Remove default style for `input type="submit"`in iOS.
+ * 7. Style
+ * 8. `line-height` is used to create a height because it also centers the text vertically for `a` elements.
+ *    Better would be to use height and flexbox to center the text vertically but flexbox doesn't work in Firefox on `button` elements.
+ * 9. Align text if button has a width
+ * 10. Required for `a`.
+ */
+.btn {
+    /* 1 */
+    margin: 0;
+    /* 2 */
+    border: none;
+    /* 3 */
+    overflow: visible;
+    /* 4 */
+    font: inherit;
+    color: inherit;
+    /* 5 */
+    text-transform: none;
+    /* 6 */
+    -webkit-appearance: none;
+    border-radius: 0;
+    /* 7 */
+    display: inline-block;
+    box-sizing: border-box;
+    padding: 0 30px;
+    vertical-align: middle;
+    font-size: 0.875rem;
+    /* 8 */
+    line-height: 38px;
+    /* 9 */
+    text-align: center;
+    /* 10 */
+    text-decoration: none;
+    
+    transition: 0.1s ease-in-out;
+    transition-property: color, background-color, border-color;
+  }
+  .btn:not(:disabled) {
+    cursor: pointer;
+  }
+  /*
+   * Remove the inner border and padding in Firefox.
+   */
+  .btn::-moz-focus-inner {
+    border: 0;
+    padding: 0;
+  }
+  /* Hover */
+  .btn:hover {
+    /* 9 */
+    text-decoration: none;
+  }
+  /* OnClick + Active */
+  /* Style modifiers
+   ========================================================================== */
+  /*
+   * Default
+   */
+  .btn-default {
+    background-color: transparent;
+    color: #333;
+    border: 1px solid #e5e5e5;
+  }
+  /* Hover */
+  .btn-default:hover {
+    background-color: transparent;
+    color: #333;
+    border-color: #b2b2b2;
+  }
+  /* OnClick + Active */
+  .btn-default:active,
+  .btn-default.uk-active {
+    background-color: transparent;
+    color: #333;
+    border-color: #999999;
+  }
+  /*
+   * Primary
+   */
+  .btn-primary {
+    background-color: #1e87f0;
+    color: #fff;
+    border: 1px solid transparent;
+  }
+  /* Hover */
+  .btn-primary:hover {
+    background-color: #0f7ae5;
+    color: #fff;
+  }
+  /* OnClick + Active */
+  .btn-primary:active,
+  .btn-primary.uk-active {
+    background-color: #0e6dcd;
+    color: #fff;
+  }
+  /*
+   * Secondary
+   */
+  .btn-secondary {
+    background-color: #222;
+    color: #fff;
+    border: 1px solid transparent;
+  }
+  /* Hover */
+  .btn-secondary:hover {
+    background-color: #151515;
+    color: #fff;
+  }
+  /* OnClick + Active */
+  .btn-secondary:active,
+  .btn-secondary.uk-active {
+    background-color: #080808;
+    color: #fff;
+  }
+  /*
+   * Danger
+   */
+  .btn-danger {
+    background-color: #f0506e;
+    color: #fff;
+    border: 1px solid transparent;
+  }
+  /* Hover */
+  .btn-danger:hover {
+    background-color: #ee395b;
+    color: #fff;
+  }
+  /* OnClick + Active */
+  .btn-danger:active,
+  .btn-danger.uk-active {
+    background-color: #ec2147;
+    color: #fff;
+  }
+  /*
+   * Disabled
+   * The same for all style modifiers
+   */
+  .btn-default:disabled,
+  .btn-primary:disabled,
+  .btn-secondary:disabled,
+  .btn-danger:disabled {
+    background-color: transparent;
+    color: #999;
+    border-color: #e5e5e5;
+  }
+  /* Size modifiers
+   ========================================================================== */
+  .btn-small {
+    padding: 0 15px;
+    line-height: 28px;
+    font-size: 0.875rem;
+  }
+  .btn-large {
+    padding: 0 40px;
+    line-height: 53px;
+    font-size: 0.875rem;
+  }
+  /* Text modifiers
+   ========================================================================== */
+  /*
+   * Text
+   * 1. Reset
+   * 2. Style
+   */
+  .btn-text {
+    /* 1 */
+    padding: 0;
+    line-height: 1.5;
+    background: none;
+    /* 2 */
+    color: #333;
+    position: relative;
+  }
+  .btn-text::before {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 100%;
+    border-bottom: 1px solid currentColor;
+    transition: right 0.3s ease-out;
+  }
+  /* Hover */
+  .btn-text:hover {
+    color: #333;
+  }
+  .btn-text:hover::before {
+    right: 0;
+  }
+  /* Disabled */
+  .btn-text:disabled {
+    color: #999;
+  }
+  .btn-text:disabled::before {
+    display: none;
+  }
+  /*
+   * Link
+   * 1. Reset
+   * 2. Style
+   */
+  .btn-link {
+    /* 1 */
+    padding: 0;
+    line-height: 1.5;
+    background: none;
+    /* 2 */
+    color: #333;
+  }
+  /* Hover */
+  .btn-link:hover {
+    color: #999;
+    text-decoration: none;
+  }
+  /* Disabled */
+  .btn-link:disabled {
+    color: #999;
+    text-decoration: none;
+  }
+  /* Group
+   ========================================================================== */
+  /*
+   * 1. Using `flex` instead of `inline-block` to prevent whitespace betweent child elements
+   * 2. Behave like button
+   * 3. Create position context
+   */
+  .btn-group {
+    /* 1 */
+    display: inline-flex;
+    /* 2 */
+    vertical-align: middle;
+    /* 3 */
+    position: relative;
+  }

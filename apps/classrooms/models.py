@@ -1,0 +1,115 @@
+from datetime import datetime
+import math
+import os
+import string
+from django.core.exceptions import ObjectDoesNotExist
+from pyexpat import model
+from random import random
+from statistics import mode
+from django.db import models
+from tinymce.models import HTMLField
+from PIL import Image
+from io import BytesIO
+from django.core.files import File
+from django.contrib.auth.hashers import make_password
+from apps.academy.models import Assignments, Courses, DaysPerWeek, Levels, Sessions
+from apps.authentication.models import User
+from django.utils.crypto import get_random_string
+
+
+
+def upload_class_message_files(instance, filename):
+    """ this function has to return the location to upload the file """
+ 
+    return os.path.join('classroom\\attachments\\'+instance.session.month+ 
+                        '\\' +str(instance.session.start_date.year) + '\\' +instance.level.name, filename)
+
+
+
+
+class ClassRooms(models.Model):
+    id = models.BigAutoField(primary_key=True)
+    course = models.ForeignKey(Courses, models.DO_NOTHING, default='', blank=True, null=True)
+    level = models.ForeignKey(Levels, models.DO_NOTHING, default='', blank=True, null=True)
+    session = models.ForeignKey(Sessions, models.DO_NOTHING, default='', blank=True, null=True)
+    days = models.ForeignKey(DaysPerWeek, models.DO_NOTHING, default='', blank=True, null=True)
+    instructor = models.ForeignKey(User, models.SET_NULL, default='', blank=True, null=True,related_name="group_instructor")
+    status = models.CharField(max_length=100, default='not started',blank=False,choices=(('not started','not started'),
+                                                                                         ('in progress','in progress'),
+                                                                                         ('completed','completed')))
+    date_time_added = models.DateTimeField(auto_now_add=True,null=True, blank=True)
+    link = models.TextField(default='',max_length=1000,blank=True)
+    class Meta:
+        
+        db_table = 'classrooms'
+
+
+    def __str__(self):
+        try:
+            return f"{self.course.name} {self.session.month} {self.session.start_date.year}"
+        except Exception:
+            return str(self.id)
+
+    def save(self,*args,**kwargs):
+        # try:
+        #     self.payment_ref=self.payment.payment_ref
+        # except Exception:
+        #     pass
+
+        super(ClassRooms,self).save()
+
+
+
+
+class Messages(models.Model):
+    id = models.BigAutoField(primary_key=True)
+    user = models.ForeignKey(User, models.CASCADE, default='', blank=True, null=True)
+    classroom = models.ForeignKey(ClassRooms, models.DO_NOTHING, default='', blank=True, null=True)
+    message = models.TextField(max_length=2000, default='',blank=False,)
+    file = models.FileField(default='',upload_to=upload_class_message_files,blank=True,null=True)
+    is_sent = models.BooleanField(default=True)
+    is_delivered = models.BooleanField(default=False)
+    date_time_added = models.DateTimeField(auto_now_add=True,null=True, blank=True)
+
+    class Meta:
+        
+        db_table = 'classroommessages'
+
+
+    def __str__(self):
+        try:
+            return f"{self.user.first_name} {self.user.last_name} {self.message}"
+        except Exception:
+            return str(self.id)
+
+    # def save(self,*args,**kwargs):
+
+    #     super(Messages,self).save()
+
+
+
+
+
+
+class ClassroomAssignments(models.Model):
+    id = models.BigAutoField(primary_key=True)
+    classroom = models.ForeignKey(ClassRooms, models.DO_NOTHING,default='',blank=True,null=True)
+    assignment = models.ForeignKey(Assignments, models.DO_NOTHING,default='',blank=True,null=True)
+
+    class Meta:
+        
+        db_table = 'classroomassignments'
+
+
+
+class AssignmentResponses(models.Model):
+    id = models.BigAutoField(primary_key=True)
+    student = models.ForeignKey(User, models.DO_NOTHING,default='',blank=True,null=True)
+    text = HTMLField(max_length=50, default='',)
+    assignment = models.ForeignKey(ClassroomAssignments, models.DO_NOTHING,default='',blank=True,null=True)
+    file = models.FileField(default='',blank=True,)
+    url = models.TextField(default='',max_length=1000,blank=True)
+
+    class Meta:
+        
+        db_table = 'assignmentresponses'

@@ -1,0 +1,55 @@
+from django.db import models
+from apps.academy.models import School
+from apps.authentication.models import User
+
+# Create your models here.
+
+
+
+class Administrator(models.Model):
+    id = models.BigAutoField(primary_key=True)
+    user = models.ForeignKey(User, models.CASCADE, default='', blank=True, null=True)
+    date_time_added = models.DateTimeField(auto_now_add=True,null=True, blank=True)
+    section = models.ForeignKey(School, on_delete=models.SET_NULL,null=True, default='')
+
+    class Meta:
+        
+        db_table = 'administrators'
+
+
+    def __str__(self):
+        try:
+            return f"{self.user.first_name} {self.user.last_name}"
+        except Exception:
+            return str(self.id)
+
+    # def save(self,*args,**kwargs):
+    #     try:
+    #         self.payment_ref=self.payment.payment_ref
+    #     except Exception:
+    #         pass
+
+    #     super(Applications,self).save()
+
+
+class Plan(models.Model):
+    id = models.BigAutoField(primary_key=True)
+    name = models.CharField(default='',max_length=50)
+    price = models.FloatField(default='')
+    class Meta:
+        
+        db_table = 'plans'
+
+    def __str__(self):
+        try:
+            return f"{self.name}"
+        except Exception:
+            return str(self.id)
+
+    # def save(self,*args,**kwargs):
+    #     try:
+    #         self.payment_ref=self.payment.payment_ref
+    #     except Exception:
+    #         pass
+
+    #     super(Applications,self).save()

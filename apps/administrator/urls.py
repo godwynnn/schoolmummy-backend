@@ -1,0 +1,26 @@
+from django.contrib import admin
+from django.urls import path, include, re_path
+from django.contrib import admin
+from django.conf import settings
+from django.conf.urls.static import static
+from django.shortcuts import render, get_object_or_404
+from django.views.static import serve
+from .views import *
+
+
+urlpatterns = [
+    path('', Academy.as_view(), name='academy'),
+
+    path('dashboard', AdminDashboard.as_view(), name='admin_dashboard'),
+    path('schools', SchoolView.as_view(), name='admin_school'),
+    # path('add-campus', AdminAddCampus.as_view(), name='admin_add_campus'),
+    path('campuses', AdminCampuses.as_view(), name='admin_campuses'),
+    path('campuses/<str:id>', AdminCampusDetails.as_view(), name='admin_campus_detail'),
+    path('campuses/classes/<str:campus_id>', AdminClasses.as_view(), name='admin_classes'),
+    path('campuses/class/<str:class_id>', AdminClassDetails.as_view(), name='admin_class_details'),
+    path('campuses/class-content/<str:class_id>', AdminClassContentsView.as_view(), name='admin_class_contents'),
+    path('campuses/student/<str:student_id>', AdminStudentProfile.as_view(), name='admin_student_profile'),
+
+] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+ 
+urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)

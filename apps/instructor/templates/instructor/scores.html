@@ -1,0 +1,54 @@
+{% extends 'instructor/base.html' %}
+{% load static %}
+{% block content %}
+
+<div class="uk-position-relative">
+    <div class="uk-position-top-right uk-margin-right mt-2" style="z-index: 100;">
+        <button id="subjects" uk-tooltip="Click to change subject"
+            class="rounded-circle btn-grey text-dark uk-icon-button p-1"><i class="fa fa-book"></i></button>
+        <div uk-dropdown="mode: click;position:bottom-center " id="subjects-list"
+            class="rounded-4 p-0 uk-overflow-hidden">
+            <div class="p-2">
+                <div class="uk-position-relative topbar-search">
+                    <label class="uk-position-center-right mx-2"><i class="fa fa-search"></i></label>
+                    <input type="text" placeholder="Enter subject name" required target="subject" target-params="name" id="search-subject"
+                        class="form-control uk-width-1-1 border-0 bg-info-light px-4 rounded-3 search-list">
+                </div>
+            </div>
+
+            {% include 'instructor/subject_items.html' %}
+        </div>
+    </div>
+    <div id="workspace">
+    </div>
+</div>
+
+
+<script>
+    $(document).ready(function () {
+
+        $.ajax({
+            beforeSend: function () {
+                showProgress()
+            },
+            complete: function () {
+                showProgress(value = 100)
+            },
+            url: "{% url 'instructor_score_contents' class_id=class.id %}",
+            type: 'get',
+            success: function (response) {
+
+                if (response['html']) {
+
+                    $('#workspace').html(response['html']).animate()
+                    updateEvents()
+                }
+            },
+            error: function (xhr, status, error) {
+
+            }
+        });
+    })
+</script>
+
+{% endblock content %}

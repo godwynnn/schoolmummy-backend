@@ -1,0 +1,46 @@
+{% extends 'app/partners/base.html' %}
+{% block content %}
+
+
+<section class="section-instructors section-padding pt-5">
+    <div class="container">
+        <div>
+
+            <div uk-alert class="bg-info-light p-4 rounded-3 uk-animation-fade uk-animation-slide-left-small">
+                <a class="uk-alert-close text-dark" uk-close></a>
+                <p class="uk-text-lead text-dark uk-text-bold">Join thousands of our partners around the globe</p>
+                <p class="text-dark">With our several products and services, you will never run out of what to work
+                    with.</p>
+                <p class="text-dark">Invite your family and friends to the family of <b>Algoridm Platforms.</b> and
+                    enjoy lifelong benefits. <Br></Br><b>Below is your personal invitation link</b> </p>
+                <div class="uk-position-relative uk-width-max-content">
+                    <button copytext="https://sms.co/join-the-family?ref-code={{partner.partner_id}}"
+                        class="uk-box-shadow-hover-xlarge btn btn-white btn-sm-2" id="me"
+                        onclick="copyToClipboard(this)">
+                        <span class="uk-text-bold">.../join-the-family?ref-code={{partner.partner_id}}</span>
+                        <i class="fa fa-copy uk-margin-left text-gray" uk-tooltip="Click to copy"> </i>
+                    </button> <span
+                        class="text-dark uk-text-bold uk-margin-left uk-hidden copied btn-warning p-2 rounded-3 uk-position-center-right">Copied!</span>
+                </div>
+
+            </div>
+
+        </div>
+        <p class="uk-text-lead">Platforms</p>
+        <div class="row">
+            <div class="col-lg-3 col-md-6 col-sm-6 mt-2">
+                <a href="{% url 'partner_students' %}" class="btn btn-secondary rounded-3 ">
+                    <i class="fa fa-bullhorn m-2"></i>
+
+                    <span>Academy</span>
+                </a>
+            </div>
+
+
+        </div>
+
+    </div>
+</section>
+</section>
+
+{% endblock content %}

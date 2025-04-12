@@ -1,0 +1,20 @@
+<header class="header-style-1 ">
+    <div class="header-navbar navbar-sticky p-2 shadow-none border-bottom bg-white">
+        <div class="container-fluid p-1 px-3 m-0">
+            <div class="d-flex align-items-center justify-content-between">
+                <div class="site-logo">
+                    <a href="{% url 'dashboard' %}">
+                        <img src="/media/resources/algoridm/account-logo.png" style="height: 20px;" alt="" class="img-fluid" />
+                    </a>
+                </div>
+
+
+                <div class="d-xl-block">
+                {% include 'base/header_items.html' %}
+
+                </div>
+            </div>
+        </div>
+        <progress id="js-progressbar" class="uk-progress uk-hidden rounded-0 uk-margin-remove bg-primary-green-light" style="height: 5px;" value="10" max="100"></progress>
+    </div>
+</header>

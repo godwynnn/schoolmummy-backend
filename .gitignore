@@ -1,0 +1,10 @@
+venv/
+db.sqlite3
+uploads/
+media/videos
+products/
+.idea/
+__pycache__/
+db.sqlite3
+.env
+logs/

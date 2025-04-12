@@ -1,0 +1,54 @@
+<div class="uk-text-right uk-flex-right" uk-grid>
+    <div class="p-0 mt-2">
+        <button style="height: 40px;width: 40px;"
+            class="btn p-0 rounded-circle btn-white uk-overflow-hidden border-success border-2 border">
+            {% if request.user.first_name %}
+            <span class="uk-text-bold text-primary" style="font-size: 18px;">{{request.user.first_name.0}}</span>
+            {% else %}
+            <span class="uk-text-bold text-gray uk-display-inline-block"><i class="fa fa-user fa-3x mt-1"></i></span>
+            {% endif %}
+        </button>
+
+        <div uk-dropdown="mode: click" class="rounded-5 p-4 overflow-hidden bg-white"
+            style="width: 400px;">
+            <div class="uk-text-center p-2">
+                <div class="justify-content-center">
+                    <div class="uk-position-relative uk-width-max-content uk-display-inline-block">
+
+                        <div style="height: 85px;width: 85px;" class="bg-light rounded-circle p-4 ">
+                            <p class="mt-1 m-0 uk-text-bold text-primary " style="font-size: 30px;">
+                                {{request.user.first_name.0}}</p>
+                        </div>
+
+                    </div>
+                </div>
+
+
+                <p class="uk-text-center mt-2" style="font-size: 18px;">Hi,
+                    {{request.user.get_full_name}}</p>
+                <a href="" class="btn btn-secondary rounded-pill text-bold btn-sm">Manage your
+                    account</a>
+            </div>
+            <ul class="uk-nav uk-dropdown-nav mt-5">
+
+                <li class="">{% if request.user.is_authenticated %}
+                    <a href="{% url 'ads_logout' %}" class="btn btn-white p-3 rounded-pill text-dark uk-text-bold"><i
+                            class="fa fa-sign-out text-danger uk-margin-right" style="font-size: 20px;">
+                        </i> Logout
+                    </a>
+
+                    {% else %}
+
+                    <a href="{% url 'login' %}?go_to=ads_dashboard" class="btn-white px-3 py-2">Sign
+                        in</a>
+
+                    {% endif %}
+                </li>
+
+
+            </ul>
+
+        </div>
+    </div>
+
+</div>

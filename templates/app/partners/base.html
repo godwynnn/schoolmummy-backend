@@ -1,0 +1,218 @@
+{% load static %}
+{% autoescape off %}
+<!DOCTYPE html>
+<html lang="zxx">
+
+<!-- Mirrored from themeturn.com/tf-db/Algoridm-demo/Algoridm/index.html by HTTrack Website Copier/3.x [XR&CO'2014], Thu, 22 Jun 2023 19:06:56 GMT -->
+
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <meta name="description" content="Algoridm Academy by Algoridm Platforms">
+    <meta name="keywords"
+        content="education,Algoridm,instructor,lms,online,instructor,Algoridm Platforms,bootstrap,kindergarten,tutor,e learning">
+    <meta name="author" content="Algoridm Platforms">
+
+    <link rel="shortcut icon" type="image/ico" href="{{favicon.file.url}}" />
+
+    <title>{{title}}</title>
+
+    <!-- Mobile Specific Meta-->
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- bootstrap.min css -->
+    <link rel="stylesheet" href="{% static 'base/uikit/css/uikit.min.css' %}" />
+
+    <link rel="stylesheet" href="{% static 'base/vendors/bootstrap/bootstrap.css' %}">
+    <!-- Iconfont Css -->
+    <link rel="stylesheet" href="{% static 'base/vendors/awesome/css/fontawesome-all.min.css' %}">
+    <link rel="stylesheet" href="{% static 'base/vendors/flaticon/flaticon.css' %}">
+    <link rel="stylesheet" href="{% static 'base/fonts/gilroy/font-gilroy.html' %}">
+    <link rel="stylesheet" href="{% static 'base/vendors/magnific-popup/magnific-popup.css' %}">
+    <!-- animate.css -->
+    <link rel="stylesheet" href="{% static 'base/vendors/animate-css/animate.css' %}">
+    <link rel="stylesheet" href="{% static 'base/vendors/animated-headline/animated-headline.css' %}">
+    <link rel="stylesheet" href="{% static 'base/vendors/owl/assets/owl.carousel.min.css' %}">
+    <link rel="stylesheet" href="{% static 'base/vendors/owl/assets/owl.theme.default.min.css' %}">
+
+    <!-- Main Stylesheet -->
+    <link rel="stylesheet" href="{% static 'base/css/woocomerce.css' %}">
+    <link rel="stylesheet" href="{% static 'base/css/style.css' %}">
+    <link rel="stylesheet" href="{% static 'base/css/responsive.css' %}">
+    <!-- Put external stylesheet here -->
+    <script src="{% static 'base/uikit/js/uikit.min.js' %}"></script>
+    <script src="{% static 'base/uikit/js/uikit-icons.min.js' %}"></script>
+
+
+
+</head>
+
+<body id="top-header">
+
+    {% include 'app/partners/heading.html' %}
+    {% if messages %}
+    {% for message in messages %}
+    <div class="alert uk-position-fixed uk-text-center uk-width-1-1
+    alert-{% if message.tags == 'error' %}danger{% elif message.tags == 'success' %}success{% endif %} messages"
+        role="alert" style="z-index: 1000">
+        {{ message }}
+    </div>
+    {% endfor %}
+
+    {% endif %}
+
+
+    {% block content %}
+
+
+    {% endblock content %}
+
+
+    {% include 'app/partners/footer.html' %}
+
+
+
+    {% endautoescape %}
+
+
+
+
+
+    <!-- 
+    Essential Scripts
+    =====================================-->
+
+    <!-- Main jQuery -->
+    <script src="{% static 'base/vendors/jquery/jquery.js' %}"></script>
+    <!-- Bootstrap 5:0 -->
+    <script src="{% static 'base/vendors/bootstrap/popper.min.js' %}"></script>
+    <script src="{% static 'base/vendors/bootstrap/bootstrap.js' %}"></script>
+    <!-- Counterup -->
+    <script src="{% static 'base/vendors/counterup/waypoint.js' %}"></script>
+    <script src="{% static 'base/vendors/counterup/jquery.counterup.min.js' %}"></script>
+    <!--  Owl Carousel -->
+    <script src="{% static 'base/vendors/owl/owl.carousel.min.js' %}"></script>
+    <!-- Isotope -->
+    <script src="{% static 'base/vendors/isotope/jquery.isotope.js' %}"></script>
+    <script src="{% static 'base/vendors/isotope/imagelaoded.min.js' %}"></script>
+    <!-- Animated Headline -->
+    <script src="{% static 'base/vendors/animated-headline/animated-headline.js' %}"></script>
+    <!-- Magnific Popup -->
+    <script src="{% static 'base/vendors/magnific-popup/jquery.magnific-popup.min.js' %}"></script>
+
+    <script src="{% static 'base/js/script.js' %}"></script>
+    <script src="https://checkout.flutterwave.com/v3.js"></script>
+    <script>
+        new WOW().init();
+        $(".home-2-video").yu2fvl();
+    </script>
+    <script src="{% static 'base/js/main.js' %}"></script>
+    <!-- javascript end -->
+    <script text="javascript">
+
+
+    function copyToClipboard(element) {
+
+        navigator.clipboard.writeText($(element).attr('copytext'));
+        $('.copied').removeClass('uk-hidden')
+        $('.copied').fadeIn()
+
+        el = $('.copied')
+        setTimeout(hideElement,2000,el)
+    }   
+
+
+
+        setTimeout(fade_out, 5000);
+        function fade_out() {
+            $(".messages").fadeOut().empty();
+        }
+
+        function hideElement(el){
+            el.fadeOut()
+            el.addClass('uk-hidden')
+        }
+        $("form")[0].reset(); // this is to reset the form 
+
+
+        $('.level').on('change', function () {
+            if (this.selectedIndex == 1) {
+                $('.D').removeClass('uk-hidden')
+                $('.AD').addClass('uk-hidden')
+            }
+
+            else if (this.selectedIndex == 2) {
+                $('.AD').removeClass('uk-hidden')
+                $('.D').addClass('uk-hidden')
+            }
+        })
+
+        $('.show-password-eye').on('click', function () {
+            var btn = $(this)
+           
+            $('#password').attr('type', 'text')
+            $('.hide-password-eye').removeClass('uk-hidden')
+            $('.show-password-eye').addClass('uk-hidden')
+        })
+
+
+        $('.hide-password-eye').on('click', function () {
+            var btn = $(this)
+            $('#password').attr('type', 'password')
+            $('.show-password-eye').removeClass('uk-hidden')
+            $('.hide-password-eye').addClass('uk-hidden')
+
+        })
+
+
+
+        $('.password-eye').on('click', function () {
+
+            $('#password').attr('type', 'text')
+            $('.password-eye').removeClass('fa-eye')
+            $('.password-eye').addClass('fa-eye-slash')
+
+
+        })
+
+
+        // $('.fa-eye').on('click', function () {
+
+        //     $('#access_pin').attr('type', 'text')
+
+        // })
+
+        // $('.1day').on('click',function(){
+        //     $('.1').removeClass('uk-hidden')
+        //     $('.2').addClass('uk-hidden')
+        //     $('.3').addClass('uk-hidden')
+
+        // })
+
+        // $('.2days').on('click',function(){
+        //     $('.2').removeClass('uk-hidden')
+        //     $('.1').addClass('uk-hidden')
+        //     $('.3').addClass('uk-hidden')
+
+        // })
+
+        // $('.3days').on('click',function(){
+        //     $('.3').removeClass('uk-hidden')
+        //     $('.1').addClass('uk-hidden')
+        //     $('.2').addClass('uk-hidden')
+
+        // })
+
+
+        $('#existing').on('click', function () {
+            $('#existing-form').removeClass('uk-hidden')
+
+            $('#new-form').addClass('uk-hidden')
+        })
+
+        $('#new').on('click', function () {
+            $('#new-form').removeClass('uk-hidden')
+            $('#existing-form').addClass('uk-hidden')
+        })
+    </script>
+</body>
+
+</html>

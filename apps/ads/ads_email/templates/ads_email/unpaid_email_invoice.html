@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html>
+  <body style="max-width: 600px; text-align: justify;font-size: 17;font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">
+    <div class="email-container">
+    <p style="" class="uk-text-bold">Dear {{name}},</p>
+    <p style="">Please be informed that you are yet to make payment of N{{invoice.payment.amount}} for scheduled email {{invoice.scheduled_email.email.subject}}.</p>
+       <p>Please ensure to make payment so the scheduled email can be sent.</p>
+    <div style="text-align: center;margin-top: 30px;margin-bottom: 10px;">
+    <a class="btn btn-primary rounded-3" style="background-color: #1e87f0;color: #fff;font-weight: bold !important;
+    position: relative;padding: 14px 30px;border-radius: 0px;font-size: 14px;border: 1px solid transparent;transition: all 0.6s ease;border: 1px solid transparent;"
+      href="{{url}}{% url 'make_payment' pay_id=invoice.payment.payment_id %}">Click here to
+      pay</a>
+    </div>
+
+    <p style="margin-top: 30px;">Algoridm Digital Services</p>
+  </div>
+</body>
+
+</html>

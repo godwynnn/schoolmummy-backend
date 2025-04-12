@@ -1,0 +1,129 @@
+{% extends 'instructor/base.html' %}
+{% block content %}
+
+<div class="uk-position-relative">
+    <div class="uk-flex uk-width-1-1 uk-child-width-1-2 m-0" uk-grid style="z-index: 100;">
+        <div class="p-3 m-0">
+            <div class="row">
+                <div class="col-xl-12">
+                    <p class="woocommerce-form-row woocommerce-form-row--wide form-row form-row-wide">
+                    <div class="uk-position-relative topbar-search ">
+                        <input type="text" placeholder="Enter attendee's name to search list" target="attendance"
+                            target-params="name" required class="form-control uk-width-1-1 px-3 search-list">
+                        <label class="uk-position-center-right mx-2"><i class="fa fa-search"></i></label>
+                    </div>
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="uk-position-relative m-0">
+            <button id="date_btn" uk-tooltip="Click to change date"
+                class="rounded-circle btn-grey text-dark uk-icon-button uk-position-center-right p-1 uk-margin-right"><i
+                    class="fa fa-sliders"></i></button>
+
+            <div uk-dropdown="mode: click;position:bottom-center " id="subjects-list"
+                class="rounded-4 p-0 uk-overflow-hidden uk-width-max-content">
+                <div class="p-2">
+                    <form action="" id="attendance_filter_form">
+                        <input type="date" class="form-control" name="date" id="attendance_date" required>
+                        <div class="col-12 mt-2 ">
+                            <label class="font-14">Profile</label>
+
+                            <select name="profile" id="profile" class="form-control search-list" target="class"
+                                target-params="name" required>
+                                <option value="">Select profile</option>
+                                <option value="all" selected>All profiles</option>
+                                <option value="student" class="">Students</option>
+                                <option value="teacher" class="">Teachers</option>
+                                <option value="director" class="">Directors</option>
+
+                            </select>
+                        </div>
+                        <div class="col-12 mt-2 ">
+                            <label class="font-14">Campus</label>
+
+                            <select name="campus" id="campus" class="form-control search-list" target="class"
+                                target-params="name" required>
+                                <option value="">Select campus</option>
+                                <option value="all" selected>All campuses</option>
+                                {% for campus in campuses %}
+                                <option value="{{campus.id}}" class="">{{campus.name}}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </form>
+                </div>
+
+            </div>
+
+        </div>
+        </div>
+
+
+        <div id="workspace">
+        </div>
+    </div>
+
+
+    <script>
+        $(document).ready(function () {
+
+            $.ajax({
+                beforeSend: function () {
+                    showProgress()
+                },
+                complete: function () {
+                    showProgress(value = 100)
+                },
+                url: "{% url 'attendance_record' %}",
+                type: 'get',
+                success: function (response) {
+
+                    if (response['html']) {
+
+                        $('#workspace').html(response['html']).animate()
+                        updateEvents()
+                    }
+                },
+                error: function (xhr, status, error) {
+
+                }
+            });
+        })
+
+
+        $('#attendance_filter_form').on('input', function () {
+            let form = $(this)
+            var form_data = new FormData(this);
+            var date = $('#attendance_date').val()
+            var campus = $('#campus').val()
+            var profile = $('#profile').val()
+            $.ajax({
+                beforeSend: function () {
+                    showProgress()
+                },
+                complete: function () {
+                    showProgress(value = 100)
+                },
+                url: "{% url 'attendance_record' %}",
+                type: 'get',
+                data: { 'date': date, 'profile': profile, 'campus': campus },
+                // processData: false,
+                // contentType: false,
+                success: function (response) {
+
+                    if (response['html']) {
+
+                        $('#workspace').html(response['html']).animate()
+                        updateEvents()
+                    }
+                },
+                error: function (xhr, status, error) {
+
+                }
+            });
+        })
+
+    </script>
+
+    {% endblock content %}

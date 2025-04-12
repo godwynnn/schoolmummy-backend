@@ -1,0 +1,32 @@
+{% extends 'app/base.html' %}
+{% block content %}
+
+
+<section class="section-instructors section-padding pt-0">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-2 col-md-2 col-sm-3 mt-2">
+                <a href="{% url 'student_dashboard' %}" class="btn p-0 rounded-3 rounded-circle">
+                    <!-- <i class="fa fa-user-graduate m-2"></i>
+                    Academy</a> -->
+                    <img src="/media/resources/academy-icon.png" alt="" height="50px" width="50px"> <br>
+                    <span>Academy</span>
+                </a>
+            </div>
+
+            <div class="col-lg-2 col-md-2 col-sm-3 mt-2">
+                <a href="{% url 'partner_dashboard' %}" class="btn p-0 rounded-3 rounded-circle">
+                    <!-- <i class="fa fa-user-graduate m-2"></i>
+                    Academy</a> -->
+                    <img src="/media/resources/academy-icon.png" alt="" height="50px" width="50px"> <br>
+                    <span>Partner</span>
+                </a>
+            </div>
+
+        </div>
+
+    </div>
+</section>
+</section>
+
+{% endblock content %}

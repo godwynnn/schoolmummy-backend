@@ -1,0 +1,31 @@
+{% load static %}
+{% if scores %}
+{% for score in scores %}
+
+<div class="content-modal-btn student-score score p-0 uk-width-1-1 m-0 {% cycle 'bg-light' 'bg-white'   %}"
+    id="score_{{score.id}}" total="{{score.total}}" ca="{{score.ca}}" exam="{{score.exam}}" test="{{score.test}}"
+    name="{{score.student.user.get_full_name}}" uk-tooltip="Click to edit"
+    content-url="{% url 'instructor_edit_score' score_id=score.id %}">
+    {% include 'instructor/score_item.html' %}
+</div>
+
+{% endfor %}
+
+
+{% else %}
+<p class="uk-text-center uk-text-danger mt-4">No scores added yet</p>
+{% endif %}
+
+<div class=" mt-3 mb-5 uk-position-bottom-right uk-position-fixed mx-5">
+    <button href="" class=" btn btn-primary text-white p-2 uk-box-shadow-medium content-modal-btn rounded-circle" style="height: 50px;width: 50px;" uk-tooltip="Add
+        score" content-url="{% url 'instructor_add_score' class_id=class.id subject_id=subject.id %}"><i
+            class="fa fa-plus"></i></button>
+    <a class="btn btn-dark text-white p-2  rounded-circle" style="height: 50px;width: 50px;" uk-tooltip="Download template"
+        href="{% url 'instructor_download_score_template' class_id=class.id subject_id=subject.id %}"><i
+            class="fa fa-download uk-position-center"></i> </a>
+    <button href=""
+        class="btn btn-success text-white p-2 shadow-lg content-modal-btn  rounded-circle" style="height: 50px;width: 50px;"
+        uk-tooltip="upload scores"
+        content-url="{% url 'instructor_upload_score_template' class_id=class.id subject_id=subject.id %}"><i
+            class="fa fa-file-upload uk-position-center"></i> </button>
+</div>

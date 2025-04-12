@@ -1,0 +1,222 @@
+import datetime
+from django.db import models
+from django.contrib.auth.models import AbstractUser, PermissionsMixin,BaseUserManager
+# Create your models here.
+from django.utils.translation import gettext_lazy as _
+from apps.utils.files import upload_user_avatar
+
+
+GENDER_CHOICES = (
+    ("male", "male"),
+    ("female", "female"),
+
+)
+
+STATUSES = (
+    ("student", "Student"),
+    ("instructor", "Instructor"),
+    ("teacher", "Teacher"),
+    ("admin", "Admin"),
+    ("director", "Director"),
+    ("admin", "Admin"),
+    ("head_teacher", "Head teacher"),
+    ("owner", "Owner"),
+)
+
+
+
+
+class MyUserManager(BaseUserManager):
+    def create_user(self, email, username='',first_name='ME',last_name='You', password=None):
+        """
+        Creates and saves a User with the given email, date of
+        birth and password.
+        """
+        if not email:
+            raise ValueError("Users must have an email address")
+
+        user = self.model(
+            email=self.normalize_email(email),username=username,first_name=first_name,last_name=last_name,
+            # date_of_birth=date_of_birth,
+        )
+        user.set_password(password)
+        user.save(using=self._db)
+        return user
+
+    def create_superuser(self,email,password):
+        user = self.create_user(email=email,password=password)
+        user.is_admin = True
+        user.is_staff = True
+        user.is_superuser = True
+        user.is_active = True
+        user.save(using=self._db)
+        return user
+
+
+
+class User(AbstractUser, PermissionsMixin):
+    first_name = models.CharField(max_length=200,default='',blank=False,)    
+    last_name = models.CharField(max_length=200,default='',blank=False)
+    phone_number = models.CharField(max_length=200,default='',blank=False)
+    email = models.EmailField(default='',unique=True,blank=True)
+    username = models.CharField(max_length=200,default='',blank=True)
+    date_of_birth = models.DateField(default=None,null=True)
+    is_active = models.BooleanField(_("active"),
+        default=False,
+        help_text=_(
+            "Designates whether this user should be treated as active. "
+            "Unselect this instead of deleting accounts."
+        ),)
+    objects = MyUserManager()
+    
+    USERNAME_FIELD = "email"
+    REQUIRED_FIELDS = ["password"]
+
+    def __str__(self):
+        return self.email
+    
+
+
+class VerificationCode(models.Model):
+    user=models.ForeignKey(User,on_delete=models.CASCADE,default='')
+    code = models.TextField(default='',max_length=5000)
+
+
+class PasswordResetCode(models.Model):
+    user=models.ForeignKey(User,on_delete=models.CASCADE,default='')
+    code = models.TextField(default='',max_length=5000)
+
+
+
+class Security(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE,blank=True,null= True,)
+    secret_question = models.CharField(max_length=225,blank=True,default='')
+    secret_answer = models.CharField(max_length=225,blank=True,default='')
+    previous_email = models.CharField(max_length=225,blank=True,default='')
+    last_token = models.CharField(max_length=225,blank=True,default='')
+    profile_updated = models.BooleanField(default=False,blank=True)
+    suspension_count = models.IntegerField(default=0,blank=True)
+    briefly_suspended = models.BooleanField(default=False,blank=True)
+    time_suspended = models.DateTimeField(null=True, blank=True)
+    time_suspended_timestamp = models.IntegerField(default=0,blank=True)
+    locked = models.BooleanField(default=False)
+    phone_number = models.CharField(max_length=45, blank=True, default ='')
+    email_confirmed = models.BooleanField(default=False)
+    two_factor_auth_enabled = models.BooleanField(default=False)
+    email_change_request = models.BooleanField(default=False)
+    pending_email = models.EmailField(default='',blank=True)
+    login_attempt_count = models.IntegerField(default=0)
+    class Meta:
+        db_table = 'security'
+
+
+    def save(self,*args, **kwargs):
+
+        if self.suspension_count>2:
+            self.briefly_suspended = True
+            self.time_suspended =  datetime.datetime.now()
+            self.time_suspended_timestamp = datetime.datetime.now().timestamp()
+        secret_question=''
+        for char in self.secret_question:
+            if char ==  '?':
+                continue
+            else:
+                secret_question = secret_question +char
+        self.secret_question = secret_question+'?'
+        super(Security,self).save()
+
+class Picture(models.Model):
+    user=models.OneToOneField(User,on_delete=models.CASCADE)
+    image=models.ImageField(null=True,blank=True)
+
+    def __str__(self):
+        return f"{self.user.first_name}: PROFILE"
+
+    class Meta:
+        db_table='pictures'
+
+
+
+class Profile(models.Model):
+    user = models.ForeignKey(User,on_delete=models.CASCADE,null=True,blank=True,default='')
+    avatar = models.ImageField(upload_to=upload_user_avatar, blank=True, null=True)
+    address = models.TextField(max_length=500,blank=True,default='')
+    gender = models.CharField(choices=GENDER_CHOICES,
+                              max_length=10, blank=True, null=True)
+    phone_number = models.CharField(
+        max_length=45, unique=True, blank=True, null=True) 
+    is_partner = models.BooleanField(default=False)
+    is_student = models.BooleanField(default=False)
+    is_teacher = models.BooleanField(default=False)
+    is_director = models.BooleanField(default=False)
+    is_admin = models.BooleanField(default=False)
+    is_director = models.BooleanField(default=False)
+    is_head_teacher= models.BooleanField(default=False)
+    status = models.CharField(max_length=50,default='',blank=True,choices=STATUSES)
+    is_school = models.BooleanField(default=False)
+
+    def __str__(self):
+        return str(self.user.email)
+
+
+    def get_full_name(self):
+        return f"{self.user.first_name} {self.user.last_name}"
+    
+    def get_status(self):
+        status = []
+        if self.is_admin:
+            status.append('admin')
+        if self.is_student:
+            status.append('student')
+        if self.is_director:
+            status.append('director')
+        if self.is_ceo:
+            status.append('owner')
+        if self.is_teacher:
+            status.append('teacher')
+        if self.is_head_teacher:
+            status.append('head_teacher')
+        return status
+    
+    def get_campus(self):
+        return self.campus
+    
+
+    def save(self,*args,**kwargs):
+        if self.status == 'teacher':
+            self.is_teacher =True
+            self.is_admin = False
+            self.is_director = False
+            self.is_head_teacher = False
+            self.is_owner = False
+        if self.status == 'director':
+            self.is_teacher = True
+            self.is_director = True
+            self.is_head_teacher = True
+            self.is_owner = False
+            self.is_admin = False
+        if self.status == 'head_teacher':
+            self.is_teacher = True
+            self.is_director = False
+            self.is_head_teacher = True
+        if self.status == 'admin':
+            self.is_admin = True
+            self.is_director = False
+            self.is_head_teacher = False
+            self.is_teacher = False
+        if self.status == 'owner':
+            self.is_teacher = True
+            self.is_director = True
+            self.is_head_teacher = True
+            self.is_owner = True
+            self.is_admin = True
+        if self.status == 'student':
+            self.is_teacher = False
+            self.is_director = False
+            self.is_head_teacher = False
+            self.is_owner = False
+            self.is_admin = False
+            self.is_student = True  
+        super(Profile,self).save()
+
+

@@ -1,0 +1,23 @@
+<header class="header-style-1 uk-position-relative p-0">
+    <div class="header-navbar navbar-sticky p-0 shadow-none border-bottom">
+        <div class="container-fluid p-1 m-0">
+            <div class="d-flex align-items-center justify-content-between">
+                <div class="site-logo">
+                    <a href="{% url 'partner_dashboard' %}">
+                        <img src="/media/resources/algoridm/partners-logo.png" alt="" style="height: 20px;" class="img-fluid" />
+
+                </div>
+                <div class="uk-margin-large-left d-xl-block">
+
+                    {% if request.user.is_authenticated %}
+                    <a href="{% url 'logout' %}" class="btn btn-warning btn-sm-2">Logout</a>
+                    {% else %}
+
+                    <a href="{% url 'login' %}?go_to=partner_dashboard" class="btn btn-outline-primary btn-sm-2">Sign in</a>
+
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</header>

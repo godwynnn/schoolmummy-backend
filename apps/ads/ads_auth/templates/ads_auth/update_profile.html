@@ -1,0 +1,65 @@
+{% extends 'ads_auth/base_2.html' %}
+
+{% block content %}
+<section class="page-wrapper woocommerce single mt-0 pt-0 ">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-6 col-xl-5">
+                <div class="login-form shadow-none rounded-3 border ">
+                    <div class="form-header">
+                        <p class="mb-3 uk-text-lead">Update profile</p>
+
+
+                    </div>
+                    <form class="woocommerce-form woocommerce-form-login login" method="post"
+                        action="{{request.build_absolute_uri}}">
+                        {% csrf_token %}
+
+
+                        <p
+                            class="woocommerce-form-row woocommerce-form-row--wide uk-margin-remove  uk-margin-remove  form-row form-row-wide  ">
+                            <label>First Name&nbsp;<span class="required">*</span></label>
+                            <input type="text" class="form-control" name="first-name" placeholder="First Name" required>
+                        </p>
+
+                        <p
+                            class="woocommerce-form-row woocommerce-form-row--wide uk-margin-remove  form-row form-row-wide ">
+                            <label>Last Name&nbsp;<span class="required">*</span></label>
+                            <input type="text" class="form-control" name="last-name" placeholder="Last Name" required>
+                        </p>
+
+
+                        <p class="woocommerce-form-row woocommerce-form-row--wide form-row form-row-wide">
+                            <label for="gender">Gender &nbsp;<span class="required">*</span></label>
+                            <select name="gender" id="gender" class="form-control">
+                                <option value="">Select gender</option>
+                                <option value="male" class="">
+                                    Male</option>
+                                <option value="female" class="">
+                                    Female</option>
+                            </select>
+                        </p>
+
+
+                        <p
+                            class="woocommerce-form-row woocommerce-form-row--wide uk-margin-remove  form-row form-row-wide">
+                            <label>Phone number&nbsp;<span class="required">*</span></label>
+                            <input type="tel" class="form-control" name="phone-number" value="" required
+                                placeholder="Your phone number">
+                        </p>
+                        <div class="d-flex align-items-center justify-content-between py-2">
+
+                            <div class="col uk-text-right">
+                                <button type="submit" class="btn-primary btn btn-sm rounded-3"
+                                    value="Log in">Save</button>
+                            </div>
+
+                        </div>
+                        
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock content %}

@@ -1,0 +1,83 @@
+{% extends 'instructor/base.html' %}
+
+{% block content %}
+<section class="woocommerce single page-wrapper pt-4 ">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-5 col-xl-5">
+
+                <div class="border rounded-5 uk-overflow-hidden">
+                    <div class="bg-info-light p-2">
+                        <p class="font-weight-bold m-0 uk-text-center uk-text-lead">Add course</p>
+
+                    </div>
+
+                    <form method="post" enctype="multipart/form-data" action="{% url 'instructor_teach_a_course' %}" 
+                    class="register p-4">
+
+                        {% csrf_token %}
+
+                        <div class="row">
+
+
+                            <div class="col-xl-12">
+                                <p class="woocommerce-form-row woocommerce-form-row--wide form-row form-row-wide">
+                                    <label for="course">Course &nbsp;<span class="required">*</span></label>
+                                    <select name="course" id="course" class="form-control">
+                                        <option value="">Select course</option>
+                                        {% for course in courses %}
+                                        <option value="{{course.id}}" class="">
+                                            {{course.name}}</option>
+                                        {% endfor %}
+                                    </select>
+                                </p>
+                            </div>
+
+                            <div class="col-xl-12">
+                                <p class="woocommerce-form-row woocommerce-form-row--wide form-row form-row-wide">
+                                    <label for="daysperweek">Days per week &nbsp;<span class="required">*</span></label>
+                                    <select name="days-per-week" id="daysperweek-2" class="daysperweek  form-control">
+                                        <option value="">Select days</option>
+                                        {% for dayperweek in daysperweek %}
+                                        <option value="{{dayperweek.id}}" class="1day">{{dayperweek.days}}
+                                        </option>
+                                        {% endfor %}
+                                    </select>
+                                </p>
+                            </div>
+
+                            <div class="col-xl-12">
+                                <p class="woocommerce-form-row woocommerce-form-row--wide form-row form-row-wide">
+                                    <label>Upload CV (pdf,.doc,.docx) &nbsp;<span class="required"></span></label>
+                                    <input type="file" class="form-control" name="cv" size="" required>
+                                </p>
+                            </div>
+
+                            <div class="col-xl-12">
+                                <p class="woocommerce-form-row woocommerce-form-row--wide form-row form-row-wide">
+                                    <label>Appraisal video (20 minutes long) &nbsp;<span class="required"></span></label>
+                                    <input type="url" class="form-control" name="appraisal_link" required
+                                        placeholder="Link to your appraisal video">
+                                </p>
+                            </div>
+
+                        </div>
+
+
+                        <p class="woocommerce-FormRow form-row mt-4 uk-text-center">
+                            <button type="submit" class="btn-primary btn-radius btn btn-sm" name="register"
+                                value="Register">Add course</button>
+                        </p>
+                </div>
+
+
+                </form>
+            </div>
+        </div>
+    </div>
+    </div>
+</section>
+<!--shop register end-->
+
+
+{% endblock content %}

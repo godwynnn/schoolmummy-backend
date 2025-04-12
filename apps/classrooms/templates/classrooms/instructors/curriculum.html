@@ -1,0 +1,36 @@
+{% if modules %}
+<ul class="uk-nav-default shadow-none border rounded-3 p-0 overflow-hidden" uk-nav>
+    {% for module in modules %}
+
+    <li class="uk-parent">
+        <a href="#" class="text-dark p-3 {% cycle 'bg-white' 'bg-light' %}">{{module.subject}}
+            <span class=" px-2 bg-primary-blue-light rounded-3 text-dark">
+                {{module.duration_hour}}hr.{{module.duration_minutes}}
+                min</span>
+            {% for topic in topics %}
+            {% if topic.module.id == module.id %}
+            {% if forloop.counter < 2 %} <span uk-nav-parent-icon>
+                </span>
+                {% endif %}
+
+                {% endif %}
+                {% endfor %}
+        </a>
+
+        <ul class="uk-nav-sub uk-margin-left">
+            {% for topic in topics %}
+            {% if topic.module.id == module.id %}
+
+            <li class="p-1 border-bottom">{{topic.title}}</li>
+
+            {% endif %}
+            {% endfor %}
+        </ul>
+    </li>
+    
+    {% endfor %}
+</ul>
+
+{% else %}
+<p>No modules for this classroom yet</p>
+{% endif %}

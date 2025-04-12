@@ -1,0 +1,56 @@
+{% extends 'app/partners/base.html' %}
+{% block content %}
+
+
+<section class="section-instructors section-padding">
+    <div class="container">
+        <div class="row">
+
+            {% for referral in referrals %}
+            <div class="col-lg-4 col-md-6 col-sm-6">
+                <div class="border rounded-3 mb-5 p-3">
+
+                    <div class="">
+                        <div class="">
+                            <p class="uk-text-lead uk-margin-remove">{{referral.application.student.user.first_name}} {{referral.application.student.user.last_name}}</p>
+                            <p class="uk-margin-remove">{{referral.application.course.name}}</p>
+                            <p class=" uk-margin-remove text-dark">Date activated: {{referral.date_time_added}}</p>
+                            <p class=" uk-margin-remove text-dark">Payment status:
+                               {% if referral.payment.status == 'pending' %}
+                               <span class="text-blue"> pending </span> 
+                            {% elif referral.payment.status == 'success' %}
+                            <span class="text-green"> paid
+                            </span>
+                            {% else %}
+                            <span class="text-warning"> awaiting payment
+                            </span>
+                            {% endif %}
+                            </p>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+
+            {% endfor %}
+
+        </div>
+
+        <div class="bg-info-light p-4 rounded-3">
+            <p class="uk-text-lead text-dark">Recommend our courses and earn lifetime commissions </p>
+
+            <p class="text-dark">You can use your personal link below to invite students</p>
+
+            <button copytext="https://algoridmacademy.com{% url 'apply' %}?ref_code={{partner.partner_id}}"
+                class="btn btn-dark btn-sm-2" id="me" onclick="copyToClipboard(this)"> 
+                <span class="uk-text-bold">https://algoridmacademy.com{% url 'apply'%}?ref_code={{partner.partner_id}}</span>
+                  <i class="fa fa-copy uk-margin-left text-primary-yellow-light" uk-tooltip="Click to copy"> </i>
+              </button>  <span class="text-dark uk-text-bold uk-margin-left uk-hidden copied btn-warning p-2 rounded-3">Copied!</span> 
+        </div>
+    </div>
+</section>
+
+
+
+{% endblock content %}

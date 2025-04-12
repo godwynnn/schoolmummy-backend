@@ -1,0 +1,180 @@
+from datetime import datetime
+from django.core.exceptions import ObjectDoesNotExist
+from django.db import models
+from tinymce.models import HTMLField
+from apps.academy.models import Courses, DaysPerWeek, Levels, Sessions, Class, Subject,Term,Campus
+from apps.authentication.models import Profile, User
+from apps.classrooms.models import ClassRooms
+from apps.pay.models import Payments
+from apps.utils.files import upload_student_files
+
+
+
+class Student(models.Model):
+    user= models.OneToOneField(User,on_delete=models.SET_NULL,null=True, default='')
+    campus = models.ForeignKey(Campus,on_delete=models.SET_NULL,null=True, default='',)
+    current_class = models.ForeignKey(Class,on_delete=models.SET_NULL,null=True, default='',)
+    date_admitted= models.DateField(auto_now_add=True,null=True)
+    passport_photograph= models.FileField(default='',blank=True,upload_to= upload_student_files)
+    last_report_card = models.FileField( default='',blank=True,upload_to= upload_student_files,)
+    sidn = models.CharField(default='',max_length=200,blank=True)
+    campus = models.ForeignKey(Campus,on_delete=models.SET_NULL,null=True,blank=True)
+
+    def __str__(self) -> str:
+        try:
+            return self.user.get_full_name()
+        except Exception:
+            return self.sidn
+    
+
+class Applications(models.Model):
+    id = models.BigAutoField(primary_key=True)
+    user = models.ForeignKey(User, models.CASCADE, default='', blank=True, null=True)
+    class_applied_for = models.ForeignKey(Class, models.CASCADE, default='', blank=True, null=True,)
+    course = models.ForeignKey(Courses, models.DO_NOTHING, default='', blank=True, null=True)
+    level = models.ForeignKey(Levels, models.CASCADE, default='', blank=True, null=True)
+    learning_mode = models.CharField(max_length=100, default='',blank=False,choices=(('hybrid','hybrid'),('solo','solo')))
+    days = models.ForeignKey(DaysPerWeek, models.DO_NOTHING, default='', blank=True, null=True)
+    session = models.ForeignKey(Sessions, models.DO_NOTHING, default='', blank=True, null=True)
+    payment = models.ForeignKey(Payments,null=True,on_delete=models.SET_NULL,  default='', blank=True,max_length=200 )
+    status = models.CharField(max_length=100, default='awaiting payment',blank=False,choices=(('not started','not started'),
+                                                                                         ('in progress','in progress'),
+                                                                                         ('completed','completed'),
+                                                                                         ('awaiting payment','awaiting payment')))
+    admission_status = models.CharField(max_length=200,default='pending')
+    date_time_added = models.DateTimeField(auto_now_add=True,null=True, blank=True)
+    referred_by_user = models.ForeignKey(User, models.CASCADE, default='', blank=True, null=True,related_name='user')
+    referred_by_text = models.CharField(max_length=200,default='',blank=True)
+    passport_photograph= models.FileField(default='',blank=True,upload_to= upload_student_files)
+    last_report_card = models.FileField( default='',blank=True,upload_to= upload_student_files,)
+    is_submitted = models.BooleanField(default=False)
+    is_admitted = models.BooleanField(default=False)
+    is_rejected = models.BooleanField(default=False)
+    campus = models.ForeignKey(Campus,on_delete=models.SET_NULL,null=True,blank=True)
+
+
+    class Meta:
+        
+        db_table = 'applications'
+
+
+    def __str__(self):
+        try:
+            return f"{self.user.first_name} {self.user.last_name}"
+        except Exception:
+            return str(self.id)
+
+    def create_student(self):
+        try:
+            Student.objects.get(user=self.user)
+        except ObjectDoesNotExist:
+            student = Student.objects.create(user=self.user,campus=self.campus,current_class =self.class_applied_for,
+                                             passport_photograph=self.passport_photograph,last_report_card = self.last_report_card,
+                                             sidn = f'AA/{self.class_applied_for.index}/00{Student.objects.all().count()+1}/{datetime.now().year}')
+            student.user.avatar= self.passport_photograph
+            student.user.save()
+            student.save()
+        try:
+            profile = Profile.objects.get(user=self.user)
+            profile.campus= self.campus
+            profile.is_student = True
+        except ObjectDoesNotExist:
+            profile = Profile.objects.get_or_create(user=self.user,campus=self.campus,is_student=True)
+
+    def save(self,*args,**kwargs):
+        if self.is_admitted:
+            self.admission_status = "admitted"
+            self.create_student()
+        super(Applications,self).save()
+
+
+
+
+class StudentCourses(models.Model):
+    id = models.BigAutoField(primary_key=True)
+    course = models.ForeignKey(Courses, models.DO_NOTHING, default='', blank=True, null=True)
+    user = models.ForeignKey(User, models.DO_NOTHING, default='', blank=True, null=True)
+    classroom = models.ForeignKey(ClassRooms, models.DO_NOTHING, default='', blank=True, null=True)
+    level = models.ForeignKey(Levels, models.DO_NOTHING, default='', blank=True, null=True)
+    session = models.ForeignKey(Sessions, models.DO_NOTHING, default='', blank=True, null=True)
+    days = models.ForeignKey(DaysPerWeek, models.DO_NOTHING, default='', blank=True, null=True)
+    status = models.CharField(max_length=100, default='not started',blank=False,choices=(('not started','not started'),
+                                                                                         ('in progress','in progress'),
+                                                                                         ('completed','completed')))
+    date_time_added = models.DateTimeField(auto_now_add=True,null=True, blank=True)
+    payment = models.ForeignKey(Payments,null=True,on_delete=models.SET_NULL,  default='', blank=True,max_length=200 )
+    payment_ref = models.CharField(max_length=100, default='',blank=False,)
+    class Meta:
+        
+        db_table = 'studentcourses'
+
+
+    def __str__(self):
+        try:
+            return f"{self.course.name} {self.session.month} {self.session.start_date.year}"
+        except Exception:
+            return str(self.id)
+
+    def save(self,*args,**kwargs):
+        try:
+            self.payment_ref=self.payment.payment_ref
+        except Exception:
+            pass
+        super(StudentCourses,self).save()
+
+
+class Score(models.Model):
+    student = models.ForeignKey(Student,on_delete=models.SET_NULL,null=True)
+    subject = models.ForeignKey(Subject,on_delete=models.SET_NULL,null=True, default='')
+    ca = models.IntegerField(default=0)
+    test = models.IntegerField(default=0)
+    exam = models.IntegerField(default=0)
+    total = models.IntegerField(default=0)
+    grade = models.CharField(default='',blank=True,max_length=10)
+    comment= models.CharField(default='',max_length=200,blank=True)
+    term = models.ForeignKey(Term,on_delete=models.DO_NOTHING,default = '')
+    student_class = models.ForeignKey(Class,on_delete=models.SET_NULL,null=True,blank=True,default='')
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['student','subject','term'],name='unique_score')
+        ]
+
+
+    def set_grade(self):
+        total = self.total
+        if total > 85:
+            if total > 89:
+                self.grade = 'A1'
+            else:
+                self.grade = 'A2'
+        elif total > 70:
+            if total > 77:
+                self.grade = 'B3'
+            else:
+                self.grade = 'B4'
+        elif total > 55:
+            if total > 62:
+                self.grade = 'C5'
+            else:
+                self.grade = 'C6'
+        elif total > 39:
+            if total > 47:
+                self.grade = 'D7'
+            else:
+                self.grade = 'D8'
+        else:
+            self.grade = 'F'
+
+    def save(self,*args,**kwargs):
+        self.total = self.ca + self.test +self.exam
+        self.set_grade()
+        super(Score,self).save()
+
+
+
+    def __str__(self):
+        try:
+            return f"{self.student.user.first_name} {self.subject.name} {self.total}"
+        except Exception:
+            return str(self.id)

@@ -1,0 +1,342 @@
+from datetime import datetime
+from django.core.exceptions import ObjectDoesNotExist
+from random import random
+from django.db import models
+from tinymce.models import HTMLField
+from apps.authentication.models import User
+from django.contrib import messages
+
+from apps.utils.files import upload_school_file, upload_user_avatar
+
+
+
+
+class School(models.Model):
+    user = models.ForeignKey(User,on_delete=models.SET_NULL,null=True,blank=True)
+    name = models.CharField(default='',max_length=200,blank=True)
+    location = models.CharField(default='',max_length=500,blank=True)
+    school_id = models.CharField(default='',max_length=200,blank=True)
+    logo = models.ImageField(upload_to=upload_school_file, blank=True, null=True)
+    sections = models.CharField(default='',max_length=200,blank=True)
+    mode = models.CharField(default='',max_length=200,blank=True)
+    gender = models.CharField(default='',max_length=200,blank=True)
+
+    
+    def __str__(self) -> str:
+        return self.name
+    
+
+
+class Campus(models.Model):
+    school = models.ForeignKey(School,on_delete=models.SET_NULL,null = True)
+    name = models.CharField(default='',max_length=200,blank=True)
+    address = models.CharField(default='',max_length=500,blank=True)
+    longitude = models.CharField(default='',max_length=20,blank=True)
+    latitude = models.CharField(default='',max_length=20,blank=True)
+    campus_id = models.CharField(default='',max_length=200,blank=True)
+    photo = models.ImageField(upload_to=upload_school_file, blank=True, null=True)
+    sections = models.CharField(default='',max_length=200,blank=True)
+    mode = models.CharField(default='',max_length=200,blank=True)
+    gender = models.CharField(default='',max_length=200,blank=True)
+
+    def __str__(self) -> str:
+        return self.name
+
+
+    def save(self, *args,**kwargs):
+        try:
+            if not self.school:
+                school = School.objects.first()
+                if school:
+                    self.school= school
+            if not self.campus_id:
+                if self.school:
+                    school_initials = ''
+                    school_name_words = self.school.name.split(' ')
+                    for word in school_name_words:
+                        school_initials+=word[0].upper()
+                    self.campus_id = f'{school_initials}{self.name[0].upper()}{Campus.objects.all().count()+1}{datetime.now().year}'
+        except Exception as e:
+            pass
+        super(Campus,self).save(*args,**kwargs)
+
+
+
+class Categories(models.Model):
+    id = models.BigAutoField(primary_key=True)
+    name = models.CharField(max_length=50, default='',)
+    icon_group = models.CharField(max_length=100, default='',)
+    student_count = models.IntegerField(blank=True, null=True)
+    is_top = models.BooleanField(blank=True,default=False)
+    icon_name = models.CharField(max_length=50, default='',)
+    short_description = models.TextField(max_length=200, default='',)
+    full_description = HTMLField(default='',blank=True)
+
+    class Meta:
+        
+        db_table = 'categories'
+
+    def __str__(self):
+        return f"{self.name}"
+
+
+class Levels(models.Model):
+    id = models.BigAutoField(primary_key=True)
+    name = models.CharField(max_length=100, default='',)
+    duration = models.CharField(max_length=200,  default='',)
+    price = models.IntegerField(blank=True, null=True)
+    number = models.IntegerField(blank=True, null=True)
+    class Meta:
+        db_table = 'levels'
+
+
+
+    def __str__(self):
+        return f'{self.name}'
+
+
+
+
+class Sessions(models.Model):
+    month = models.CharField(default='',blank=True,max_length=20)
+    start_date = models.DateField(default=datetime.now, blank=True)
+    end_date = models.DateField(default=datetime.now,blank=True)
+    foundation_start_date = models.DateField(default=datetime.now,blank=True)
+    foundation_end_date = models.DateField(default=datetime.now,blank=True)
+    tuition_fee = models.IntegerField(default=0)
+    name = models.CharField(max_length=200,default='',blank=True)
+    start_year = models.IntegerField(default=0)
+    end_year = models.IntegerField(default=0)
+    is_current = models.BooleanField(default=False)
+    is_past = models.BooleanField(default=False)
+
+
+    class Meta:
+        db_table = 'sessions'
+
+
+    def __str__(self):
+        return f'{self.name}'
+    
+    def save(self, *args,**kwargs):
+        self.name = f'{self.start_year}/{self.end_year}'
+        if datetime.now().month >= 9 and self.start_year == datetime.now().year:
+            past_sessions = Sessions.objects.filter(is_current=True).update(is_current = False)
+            self.is_current = True
+        if self.end_year < datetime.now().year:
+            self.is_past = True
+        super(Sessions,self).save( *args,**kwargs)
+
+class DaysPerWeek(models.Model):
+    days = models.CharField(default='',blank=True,max_length=100)
+    time = models.CharField(default='',blank=True,max_length=100)
+
+    class Meta:
+        
+        db_table = 'daysperweek'
+
+
+    def __str__(self):
+        return self.days
+
+
+class Courses(models.Model):
+    id = models.BigAutoField(primary_key=True)
+    name = models.CharField(max_length=100, default='',)
+    is_foundation = models.BooleanField(blank=True,default=False)
+    full_description = HTMLField()
+    duration = models.CharField(max_length=200,  default='',)
+    price = models.FloatField(blank=True, default=0)
+    levels = models.ManyToManyField(Levels, default='', blank=True,)
+    rating = models.IntegerField(blank=True,default=5)
+    date_time_added = models.DateTimeField(auto_now_add=True)
+    view_count = models.IntegerField(blank=True, default=5 )
+    course_id = models.CharField(max_length=100, default='',blank=True, )
+    course_code= models.CharField(max_length=100, default='',blank=True, )
+    student_count = models.IntegerField(blank=True, default=0)
+    short_description = models.TextField(max_length=300, default='',)
+    categories = models.ManyToManyField(Categories, default='', blank=True,)
+    review_count = models.IntegerField(blank=True, null=True)
+
+    class Meta:
+        
+        db_table = 'courses'
+
+
+
+    def __str__(self):
+        return f"{self.name}"
+
+
+    def save(self,*args, **kwargs):
+        if not self.course_id:
+            exist = True
+            while exist:
+                nums = '0123456789'
+                tempnums = ''
+                for num in range(0,len(nums)):
+                    tempnums +=nums[round((random()-0.5)*len(nums))]
+                temporary_id = tempnums[0:5]
+                course_id = 'A'+temporary_id
+
+                try:                
+                    Courses.objects.get(course_id=course_id)
+
+                except ObjectDoesNotExist:
+                    self.course_id=course_id
+                    exist = False
+                    break
+        super(Courses,self).save()
+
+
+class Modulequestions(models.Model):
+    id = models.BigAutoField(primary_key=True)
+    text = models.CharField(max_length=50, default='',)
+    duration = models.IntegerField(blank=True, null=True)
+    url_1 = models.TextField()
+    url_2 = models.TextField()
+    url_3 = models.TextField()
+    url_4 = models.TextField()
+    url_5 = models.TextField()
+    module = models.ForeignKey('Modules',on_delete= models.DO_NOTHING,default='',)
+
+    class Meta:
+        
+        db_table = 'modulequestions'
+
+    def __str__(self):
+        return f"{self.module} {self.text}"
+
+
+class Modules(models.Model):
+    id = models.BigAutoField(primary_key=True)
+    subject = models.CharField(max_length=50, default='',)
+    duration_hour = models.IntegerField(blank=True, null=True)
+    duration_minutes = models.IntegerField(blank=True, null=True)
+    course = models.ForeignKey(Courses, on_delete= models.DO_NOTHING,default='', blank=True, null=True)
+    index = models.IntegerField(default=0)
+    level = models.ForeignKey(Levels, on_delete= models.DO_NOTHING,default='', blank=True, null=True)
+
+    class Meta:
+        
+        db_table = 'modules'
+
+
+    def __str__(self):
+        return f"{self.course.name} {self.subject}"
+
+
+
+class Topicquestions(models.Model):
+    id = models.BigAutoField(primary_key=True)
+    text = models.CharField(max_length=50, default='',)
+    duration = models.IntegerField(blank=True, null=True)
+    url_1 = models.TextField()
+    url_2 = models.TextField()
+    url_3 = models.TextField()
+    url_4 = models.TextField()
+    url_5 = models.TextField()
+    topic = models.ForeignKey('Topics', on_delete= models.DO_NOTHING,default='',)
+
+    class Meta:
+        
+        db_table = 'topicquestions'
+
+
+class Topics(models.Model):
+    id = models.BigAutoField(primary_key=True)
+    title = models.CharField(max_length=50, default='',)
+    duration = models.IntegerField(blank=True, null=True)
+    module = models.ForeignKey(Modules, models.DO_NOTHING,default='',)
+    index = models.IntegerField(default=0)
+    class Meta:
+        
+        db_table = 'topics'
+
+
+    def __str__(self):
+        return f"{self.module.subject} {self.title}"
+
+
+class Assignments(models.Model):
+    id = models.BigAutoField(primary_key=True)
+    text = HTMLField(default='',)
+    module = models.ForeignKey(Modules, models.DO_NOTHING,default='',blank=True,null=True)
+
+    class Meta:
+        
+        db_table = 'assignments'
+
+
+    def __str__(self) -> str:
+        try:
+            return f"{self.module} {self.module.level}"
+        except Exception:
+            return self.id
+
+
+class Section(models.Model):
+    name = models.CharField(max_length=200,default='',blank=False)
+    index = models.IntegerField(default=0)
+
+    def __str__(self) -> str:
+        return self.name
+    
+
+    def save(self, *args,**kwargs):
+        super(Section,self).save( *args,**kwargs)
+
+
+
+class Class(models.Model):
+    name = models.CharField(default='',max_length=50,blank=True)
+    index = models.IntegerField(default=0)
+    section = models.ForeignKey(Section, on_delete=models.SET_NULL,null=True, default=None,blank=True)
+    subjects_taken = models.IntegerField(default=0)
+    campus = models.ForeignKey(Campus,null=True,on_delete=models.SET_NULL,blank=True)
+
+    def save(self, *args,**kwargs):
+        self.name = f'{self.section.name} {self.index}'
+        super(Class,self).save( *args,**kwargs)
+
+
+    def __str__(self) -> str:
+        return self.name
+    
+
+class Term(models.Model):
+    name = models.CharField(default='',max_length=200,blank=True)
+    session = models.ForeignKey(Sessions,on_delete=models.CASCADE,blank=True, default='')
+    index = models.IntegerField(default=0)
+    start_date = models.DateField(default=datetime.now, blank=True)
+    end_date = models.DateField(default=datetime.now,blank=True)
+    is_current = models.BooleanField(default=False)
+    is_past = models.BooleanField(default=False)
+
+    def __str__(self) -> str:
+        return f"{self.session.name} {self.name}"
+
+    def save(self, *args,**kwargs):
+        terms = ['First','Second','Third']
+        self.name = f"{terms[self.index-1]} Term"
+        super(Term,self).save( *args,**kwargs)
+
+class Subject(models.Model):
+    name = models.CharField(default='',max_length=200,blank=True)
+    teacher = models.ForeignKey(User,on_delete=models.SET_NULL, null=True,blank=True, default='')
+
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class Attendance(models.Model):
+    user= models.ForeignKey(User, on_delete=models.SET_NULL,null=True,blank=True)
+    clock_in_date_time = models.DateTimeField(auto_now_add=True)
+    clock_out_date_time = models.DateTimeField(auto_now=True)
+    is_clocked_in = models.BooleanField(default=False)
+    is_clocked_out = models.BooleanField(default=False)
+
+    def __str__(self) -> str:
+        return f'{self.user.get_full_name()} {self.clock_in_date_time}'
+

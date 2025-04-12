@@ -1,0 +1,11 @@
+{% extends 'base/pdf/pdf_base.html' %}
+{% block content %}
+<div class="uk-width-1-1 position-relative uk-overflow-hidden p-0" style="">
+    <img src="{{school.logo.url}}" alt="" style="width: 100px;margin: 0;">
+    <p class="font-lg uk-text-bold h-100">{{school.name}}</p>
+    <p class="uk-text-lead">Attendance Management System (AMS)</p>
+
+    <hr class="uk-divider-icon border-5 border border-dark">
+</div>
+{% include 'attendance/record_download_template.html' %}
+{% endblock content %}

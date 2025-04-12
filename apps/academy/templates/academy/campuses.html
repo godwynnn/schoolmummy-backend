@@ -1,0 +1,23 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container">
+    <div>
+        <p class="uk-text-lead uk-text-bold">Campuses</p>
+
+    </div>
+    <div class="uk-text-right">
+        <button content-url="{% url 'admin_add_campus' %}"
+            class="btn content-modal-btn btn-primary rounded-3 btn-sm mt-3">
+            Add campus</button>
+    </div>
+    <div class="container p-4" id="campus-container">
+        {% include 'academy/campus_items.html' %}
+
+    </div>
+
+</div>
+{% include 'academy/scripts.html' %}
+
+{% endblock content %}

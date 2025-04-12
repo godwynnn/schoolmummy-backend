@@ -1,0 +1,15 @@
+{% extends 'attendance/base.html' %}
+{% block content %}
+{% load qr_code %}
+
+<section
+    class="section-instructors p-4 uk-text-center">
+{% include 'attendance/campus_qrcode_template.html' %}
+
+<div class=" mt-3 mb-5 uk-position-bottom-right uk-position-fixed mx-5">
+    <a href="{% url 'download_campus_qrcode' %}" class=" btn-primary btn shadow-sm rounded-4 content-modal-btn" content-url=""><i
+            class="fa fa-download"></i><i></i> Download
+        record</a>
+</div>
+</section>
+{% endblock content %}

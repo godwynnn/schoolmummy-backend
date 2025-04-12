@@ -1,0 +1,331 @@
+import base64
+import os
+import re
+from rest_framework.views import APIView,status
+from rest_framework.response import Response
+from django.core.paginator import Paginator, PageNotAnInteger, EmptyPage
+from django.shortcuts import render, redirect
+from django.core.exceptions import ObjectDoesNotExist
+from django.db import utils
+from django.contrib import auth
+from django.urls import reverse, resolve
+from django.template.loader import render_to_string
+from django.shortcuts import get_object_or_404
+from django.views.generic.edit import FormView
+from django.contrib import messages
+from django.http import HttpResponse, JsonResponse
+from django.views import View
+from django.views.generic.base import TemplateView
+from django.http import HttpResponseRedirect
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.mixins import LoginRequiredMixin
+import json
+from apps.academy.models import Campus
+from apps.academy.serializers import CampusSerializer, SchoolSerializer
+from apps.instructor.models import Teacher
+from apps.student.models import Score, Student
+from apps.student.serializers import StudentSerializer
+from .models import *
+from django.contrib.auth.hashers import make_password, check_password
+from django.contrib.auth import login, logout
+from django.utils.crypto import get_random_string
+from sms import settings
+from apps.authentication.models import Profile, User
+
+
+def get_admin(request):
+    admin = Profile.objects.get(user=request.user,is_admin = True)
+    return admin
+
+class AdminCheck():
+    
+    def __init__(self) -> None:
+        pass
+
+    def dispatch(self,request, *args, **kwargs):
+        try:
+            self.admin = get_admin(request)
+            return super().dispatch(request, *args, **kwargs)        
+        except ObjectDoesNotExist:
+            return Response({'error':'Unathorized','status':'error'},status=status.HTTP_400_BAD_REQUEST)
+
+
+def create_pdf(html:str):
+    image_paths = re.findall('src="(\S+?.png)"', html)
+    image_paths += re.findall('src="(\S+?.jpg)"', html)
+    # print(image_paths)
+    old_paths = image_paths
+    for image_path in image_paths:
+        # print(image_path)
+        ext = image_path.split('.')[-1]
+        old_path = image_path
+        image_path = os.path.normpath(image_path)
+        image_path = str(image_path).replace('\\media\\','')
+        image_path = str(image_path).replace('media\\','')        
+        image_path = os.path.normpath(image_path)
+        # print(image_path)
+
+        # image_path = '../'+image_path
+        with open( os.path.normpath(os.path.join(settings.MEDIA_ROOT,image_path)), 'rb') as f:
+            base64_png = f'data:image/{ext};base64, ' + base64.b64encode(f.read()).decode('ascii')
+        html = html.replace(old_path, base64_png)
+    # print(image_paths,old_paths)
+    hti = Html2Image(size=(210*20,297*20))
+    image = hti.screenshot(html_str= html,)
+    image_path = image[0]
+    image = Image.open(image_path)
+    # image.save(fp='new.png', quality=1)
+
+    pdf_bytes = img2pdf.convert(image.filename) 
+    # os.remove(image_path)
+    return pdf_bytes
+
+
+
+
+class CustomLoginRequiredMixin(LoginRequiredMixin):
+    redirect_field_name = 'go_to'
+
+
+def get_redirect_url(request):
+    return request.META['QUERY_STRING']
+
+
+def get_all_schools(request):
+        schools = School.objects.filter(user=request.user)
+        serialized_schools = SchoolSerializer(schools,many=True).data
+        for school in serialized_schools:
+            campuses = Campus.objects.filter(school=school['id'])
+            school['campuses'] = CampusSerializer(campuses,many=True).data
+            school['students'] = StudentSerializer(Student.objects.filter(campus__school=school['id']),many=True).data
+        return serialized_schools
+
+
+class Academy(AdminCheck, TemplateView):
+
+    def get(self, request):
+        template = 'base/base.html'
+        context = contextObj(request)
+        user = request.user
+        try:
+            context['title'] = 'Dashboard | Algoridm Academy'
+        except AttributeError:
+            pass
+
+        url = request.GET.get('path')
+        if url:
+            url =str(url).split('/')
+            for name in url:
+                url[url.index(name)] = name.capitalize()
+            url = ''.join(url)
+            try:         
+                class_view = globals()[url]
+            except KeyError:
+                html = '404 error'
+                context['html'] = html
+                return JsonResponse(context)
+            view_instance = class_view()
+            return view_instance.get(request)
+        return render(request, template, context)
+
+
+
+class AdminDashboard(AdminCheck, TemplateView):
+
+    def get(self, request):
+        template = 'academy/dashboard.html'
+        context = contextObj(request)
+        user = request.user
+        try:
+            context['title'] = 'Dashboard | Algoridm Academy'
+        except AttributeError:
+            pass
+        # return render(request, html, context)
+        # scores_html  = render_to_string(template,context,request)
+        # context['html'] = scores_html
+        return render(request, template, context)
+
+
+class SchoolView(APIView):
+
+    def get(self, request):
+        return Response({'status':'success','schools':get_all_schools(request)},status=status.HTTP_200_OK)
+    
+    def post(self,request):
+        school = SchoolSerializer(data=request.data)
+        if school.is_valid():
+            school.save()
+            schools = School.objects.filter(user=request.user)
+            serialized_schools = SchoolSerializer(schools,many=True).data
+            return Response({'status':'success','schools':get_all_schools(request)},status=status.HTTP_200_OK)
+        else:
+            print('Data error')
+            return Response({'status':'error','error':str(school.errors)},status=status.HTTP_400_BAD_REQUEST)
+        
+    def put(self,request):
+        school = School.objects.get(id=request.data['id'])
+        school = SchoolSerializer(instance=school, data=request.data)
+        if school.is_valid():
+            school.save()
+            schools = School.objects.filter(user=request.user)
+            serialized_schools = SchoolSerializer(schools,many=True).data
+            return Response({'status':'success','schools':get_all_schools(request)},status=status.HTTP_200_OK)
+        else:
+            print('Data error')
+            return Response({'status':'error','error':str(school.errors)},status=status.HTTP_400_BAD_REQUEST)
+
+
+class AdminAddCampus(AdminCheck, TemplateView):
+
+    def get(self, request):
+        template = 'academy/add_campus.html'
+        context = contextObj(request)
+        try:
+            context['title'] = 'Add campus | Algoridm Academy'
+        except AttributeError:
+            pass
+
+        html  = render_to_string(template,context,request)
+        context['form'] = html
+        return JsonResponse(context)
+    
+
+    def post(self,request):
+        template = 'academy/campus_items.html'
+        name = request.POST['campus-name']
+        latitude = request.POST['latitude']
+        address = request.POST['address']
+        context = contextObj(request)
+        longitude = request.POST['longitude']
+        school = self.school
+        campus = Campus.objects.create(school = school,address=address, name = name,latitude = latitude,longitude=longitude)
+        campuses = Campus.objects.filter(school = school)
+        context['campuses'] = campuses
+        html  = render_to_string(template,context,request)
+        response = {}
+        response['message'] = f'Campus <b>{name} was added successfully'
+        response['html'] = html
+        response['status'] = 'success'
+        return JsonResponse(response)
+
+
+class AdminCampuses(APIView):
+
+    def get(self, request):
+        template = 'academy/campuses.html'
+        context = contextObj(request)
+        school = self.school
+        campuses = Campus.objects.filter(school = school)
+        context['campuses'] = campuses
+
+        try:
+            context['title'] = 'Campuses | Algoridm Academy'
+        except AttributeError:
+            pass
+        # html  = render_to_string(template,context,request)
+        # context['html'] = html
+        return render(request, template, context)
+    
+    def post(self,request):
+        campus  = CampusSerializer(data=request.data)
+        if campus.is_valid():
+            campus.save()
+            return Response({'status':'success','schools':get_all_schools(request)},status=status.HTTP_200_OK)
+        else:
+            return Response({'status':'error','error':campus.errors},status=status.HTTP_200_OK)
+
+    def put(self,request):
+        print(request.data)
+        campus = Campus.objects.get(id=request.data['id'])
+        campus  = CampusSerializer(instance=campus, data=request.data)
+        if campus.is_valid():
+            campus.save()
+            return Response({'status':'success','schools':get_all_schools(request)},status=status.HTTP_200_OK)
+        else:
+            return Response({'status':'error','error':campus.errors},status=status.HTTP_200_OK)
+
+
+
+class AdminCampusDetails( AdminCheck,TemplateView):
+
+    def get(self, request,id):
+        template = 'academy/campus_details.html'
+        context = contextObj(request)
+        school = self.school
+        campus = Campus.objects.get(id=id, school = school)
+        context['campus'] = campus
+        context['students'] = Student.objects.filter(campus = campus).count()
+        context['classes'] = Class.objects.filter(campus = campus).count()
+        context['teachers'] = Teacher.objects.filter(campus = campus).count()
+
+        try:
+            context['title'] = 'Campus | Algoridm Academy'
+        except AttributeError:
+            pass
+        # html  = render_to_string(template,context,request)
+        # context['html'] = html
+        return render(request, template, context)
+
+
+class AdminClasses(AdminCheck, TemplateView):
+
+    def get(self, request,campus_id):
+        html = 'academy/classes.html'
+        context = contextObj(request)
+        school = self.school
+        campus = Campus.objects.get(id=campus_id, school = school)
+        classes = Class.objects.filter(campus =campus)
+        context['title'] = 'Classes | Algoridm Academy'
+        context['classes'] = classes
+        return render(request, html, context)
+    
+
+class AdminClassDetails(AdminCheck, TemplateView):
+
+    def get(self, request, class_id):
+        html = 'academy/class.html'
+        context = contextObj(request)
+        school = self.school
+        current_class = Class.objects.get(id =class_id,campus__school = school)
+        students = Student.objects.filter(current_class=class_id)
+        context['students'] = students
+        context['title'] = 'Classes | Algoridm Academy'
+        context['class'] = current_class
+        return render(request, html, context)
+    
+
+class AdminClassContentsView(AdminCheck, TemplateView):
+
+    def get(self, request,class_id):
+        template = 'academy/class_contents.html'
+        context = contextObj(request)
+        try:
+            current_class = Class.objects.get(id = class_id,campus__school = self.school)
+            context['class'] = current_class
+            context['campus'] = current_class.campus
+            context['students'] = Student.objects.filter(current_class = class_id)        
+        except ObjectDoesNotExist:
+            current_class = ''
+        html  = render_to_string(template,context,request)
+        return JsonResponse({'html':html})
+
+    
+class AdminStudentProfile(AdminCheck, TemplateView):
+
+    def get(self, request, student_id):
+        html = 'academy/student_profile.html'
+        context = contextObj(request)
+        school = self.school
+        student = Student.objects.get(id=student_id,campus__school = school)
+        core_subjects = ['mathematics','english','science','reading','writing','chemistry','biology','quantitative','verbal','government','literature','economics','christian','physics']
+        student_scores = Score.objects.filter(student=student)
+        core_subject_scores = []
+        for score in student_scores:
+            for core_sub in core_subjects:
+                if core_sub in score.subject.name.lower():
+                    core_subject_scores.append(score)
+        context['student'] = student
+        context['core_subject_scores'] = core_subject_scores
+        context['title'] = f'Student profile | {school.name}'
+        return render(request, html, context)
+    
