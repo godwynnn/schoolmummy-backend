@@ -11,7 +11,8 @@ urlpatterns = [
     path('my-transactions', payviews.MyTransactions.as_view(),name='my_transactions'),
     path('my-payments', payviews.MyPayments.as_view(),name='my_payments'),
     path('check-account-number', payviews.CheckAccountNumber.as_view(),name='check_account_number'),
-    path("make-payment/<str:pay_id>", payviews.MakePayment.as_view(),name='make_payment'),
+    path("payment", payviews.Payment.as_view(),name='make_payment'),
+    path("subscribe", payviews.Subscribe.as_view(),name='subscribe'),
        path('confirm-payment', payviews.ConfirmPayment.as_view(),name='confirm_payment'),
        path('cancel-payment/<str:pay_id>', payviews.CancelPayment.as_view(),name='cancel_payment'),
 

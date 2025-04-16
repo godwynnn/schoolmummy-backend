@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from apps.administrator.models import Administrator
+from apps.administrator.models import AdminPlan, Administrator
 
 # Register your models here.
-admin.site.register([Administrator])
+admin.site.register([Administrator,AdminPlan])

@@ -14,6 +14,7 @@ from django.conf import settings
 from django import forms
 from django.utils.decorators import method_decorator
 import datetime
+from rest_framework.permissions import IsAuthenticated,AllowAny
 from apps.pay.models import Wallets
 import requests
 from apps.student.models import Applications,ClassRooms, StudentCourses
@@ -35,7 +36,7 @@ import importlib
 from django.core import serializers
 from paystackease import PayStackWebhook, PayStackSignatureVerifyError
 from django.views.decorators.csrf import csrf_exempt
-
+from dateutil.relativedelta import relativedelta
 
 env = config("ENV")
 
@@ -279,39 +280,56 @@ class CheckAccountNumber( APIView):
         return Response(data=data)
 
 
-class MakePayment( APIView):
+class Payment( APIView):
     permission_classes = ()
     serializer_class = PaymentSerializer
 
-    def get(self, request, pay_id):
-        context = contextObj(request)
-        context['title'] = 'Make payment | Algoridm Pay'
+    def get(self, request):
         try:
-            payment = Payments.objects.get(
-                payment_id=pay_id,is_deleted=False, user=request.user, status='pending')
-            context['payment'] = payment
+            payment = PaymentSerializer(Payments.objects.get(
+                reference=request.GET.get('payment_id'),is_deleted=False, user=request.user, is_paid=False),many=False).data
         except ObjectDoesNotExist:
-            messages.error(
-                request, message="Ooops! The referenced payment record was not found.")
-            context['title'] = 'Error! - Make payment | Algoridm Pay'
+            return Response({'status':'error','error':'Payment record not found','not_found':True},status=status.HTTP_404_NOT_FOUND)
+        return Response({'payment':payment,'status':'success'},status=status.HTTP_200_OK)
 
-        template = 'pay/make_payment.html'
-
-        context['go_to'] = request.GET.get('go_to')
-        return render(request, template, context)
 
     def post(self, request):
         serializer_class = PaymentSerializer(data=request.data)
         if serializer_class.is_valid():
             serializer_class.save()
             payment = serializer_class.instance
-            payment_serializer_class = PaymentSerializer(payment)
+            payment_serializer_class = PaymentSerializer(payment,many=False)
             data = {'status': 'success', 'created': True,
                     'payment': payment_serializer_class.data}
         else:
             data = {'status': 'failed', }
 
         return Response(data, status=status.HTTP_202_ACCEPTED)
+    
+class Subscribe( APIView):
+    permission_classes = ()
+    serializer_class = PaymentSerializer
+
+    def get(self, request):
+        try:
+            payment = Payments.objects.get(
+                reference=request.GET.get('reference'),is_deleted=False, user=request.user, status='created')
+            serialized_payment = PaymentSerializer(payment,many=False).data
+            MonthlySubscription.objects.create(payment=payment,user=request.user)
+        except ObjectDoesNotExist:
+            return Response({'status':'error','error':'Payment record not found','not_found':True},status=status.HTTP_404_NOT_FOUND)
+        return Response({'payment':serialized_payment,'status':'success'},status=status.HTTP_200_OK)
+
+
+    def post(self, request):
+        try:
+            payment = Payments.objects.get(
+                reference=request.data['reference'],is_deleted=False, user=request.user, is_paid=False)
+            serialized_payment = PaymentSerializer(payment,many=False).data
+            MonthlySubscription.objects.create(payment=payment,user=request.user)
+        except ObjectDoesNotExist:
+            return Response({'status':'error','error':'Payment record not found','not_found':True},status=status.HTTP_404_NOT_FOUND)
+        return Response({'payment':serialized_payment,'status':'success'},status=status.HTTP_200_OK)
 
 
 class Dashboard( APIView):
@@ -393,54 +411,54 @@ class MyTransactions( APIView):
         return render(request, template, context)
 
 
+
 class ConfirmPayment(APIView):
     permission_classes = ()
     serializer_class = PaymentSerializer
 
     def post(self, request):
-        payment_id = request.POST['payment_id']
-        payment_ref = request.POST['payment_ref']
-        payment_status = request.POST['status']
-        payment = Payments.objects.get(payment_id=payment_id,is_deleted=False)
+        reference = request.data['reference']
+        payment_status = request.data['status']
+        payment = Payments.objects.get(reference=reference,is_deleted=False)
         notconnected = True
-        data ={}
+        connection_counter = 0
         while notconnected:
+            if connection_counter > 10:
+                break
             try:
                 verification_response = Transaction.verify(
-                    reference=payment.payment_id)
+                    reference=payment.reference)
                 notconnected = False
+                if verification_response['data']['status'] == 'success':
+                    payment.approved = True
+                    payment.status = 'success'
+                    payment.reference = reference
+                    payment.is_paid = True
+                    payment.date_time_paid = datetime.datetime.now()
+                    payment.date_time_approved = datetime.datetime.now()
+                    payment.save()
+                    payment_serializer_class = PaymentSerializer(payment,many=False)
+                    try:
+                        monthly_subscription = MonthlySubscription.objects.get(payment=payment)
+                        monthly_subscription.start_date = datetime.datetime.now().date()
+                        monthly_subscription.is_active=True
+                        monthly_subscription.expiry_date = (datetime.datetime.now().today() + relativedelta(months=+1)).date()
+                        monthly_subscription.save()
+                    except Exception:
+                        pass
+                    return Response({'payment':payment_serializer_class.data,'status':'success'},status=status.HTTP_200_OK)
+                else:
+                    payment.status = verification_response['data']['status']
+                    payment.save()
+                return Response({'status':'error',
+                                'error':f"Your payment of + {payment.currency} {payment.amount} was not successful. Error: {payment.status}"}, 
+                                status=status.HTTP_400_BAD_REQUEST)
             except Exception:
-                pass
-        if verification_response['data']['status'] == 'success':
-            payment.approved = True
-            payment.status = 'success'
-            payment.is_paid=True
-            payment.payment_ref = payment_ref
-            payment.date_time_paid = datetime.datetime.now()
-            payment.date_time_approved = datetime.datetime.now()
-            payment.save()
-            messages.success(request, message='Your payment of ' +
-                payment.currency+str(payment.amount)+' was successful')
-
-            payment_serializer_class = PaymentSerializer(payment)
-            data = data | {'status': 'success', 'created': True,
-                    'payment': payment_serializer_class.data}
-            response_status = status.HTTP_200_OK
-        else:
-            payment.status = verification_response['data']['status']
-            payment.save()
-            messages.error(request, message='Your payment of ' +
-                           payment.currency+str(payment.amount)+' was not successful')
-            data ['status'] = 'failed'
-            response_status = status.HTTP_200_OK
-        if request.POST['go_to']:
-            data['go_to'] =request.POST['go_to']
-        else:
-            data['go_to'] = '/dashboard'
-        return Response(data, status=response_status)
+                return Response({'status':'error',
+                                'error':f"Your payment of + {payment.currency} {payment.amount} was not successful. Error: {payment.status}"}, 
+                                status=status.HTTP_400_BAD_REQUEST)
 
 
-@method_decorator(csrf_exempt, name='dispatch')
 class Webhook(View):
     def post(self, request, *args, **kwargs):
         paystack_secret = PAYSTACK_SECRET_KEY

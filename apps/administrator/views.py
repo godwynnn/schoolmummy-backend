@@ -3,16 +3,13 @@ import os
 import re
 from rest_framework.views import APIView,status
 from rest_framework.response import Response
-from django.core.paginator import Paginator, PageNotAnInteger, EmptyPage
 from django.shortcuts import render, redirect
 from django.core.exceptions import ObjectDoesNotExist
 from django.db import utils
 from django.contrib import auth
-from django.urls import reverse, resolve
 from django.template.loader import render_to_string
-from django.shortcuts import get_object_or_404
-from django.views.generic.edit import FormView
 from django.contrib import messages
+from rest_framework.permissions import IsAuthenticated,AllowAny
 from django.http import HttpResponse, JsonResponse
 from django.views import View
 from django.views.generic.base import TemplateView
@@ -22,13 +19,11 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 import json
 from apps.academy.models import Campus
 from apps.academy.serializers import CampusSerializer, SchoolSerializer
+from apps.administrator.serializers import AdminPlanSerializer
 from apps.instructor.models import Teacher
 from apps.student.models import Score, Student
 from apps.student.serializers import StudentSerializer
 from .models import *
-from django.contrib.auth.hashers import make_password, check_password
-from django.contrib.auth import login, logout
-from django.utils.crypto import get_random_string
 from sms import settings
 from apps.authentication.models import Profile, User
 
@@ -147,7 +142,7 @@ class AdminDashboard(AdminCheck, TemplateView):
 
 
 class SchoolView(APIView):
-
+    permission_classes = ([IsAuthenticated])
     def get(self, request):
         return Response({'status':'success','schools':get_all_schools(request)},status=status.HTTP_200_OK)
     
@@ -328,4 +323,29 @@ class AdminStudentProfile(AdminCheck, TemplateView):
         context['core_subject_scores'] = core_subject_scores
         context['title'] = f'Student profile | {school.name}'
         return render(request, html, context)
+    
+
+
+class PlanView(APIView):
+
+    queryset = User.objects.all()
+    permission_classes = ([IsAuthenticated])
+
+    def get(self,request):
+        plan = AdminPlanSerializer(Administrator.objects.get(user=request.user).current_plan,many=False).data
+        return Response({'plan':plan,'status':'success'},status=status.HTTP_200_OK)
+
+    def post(self,request):
+        try:
+            plan = AdminPlan.objects.get(name=str(request.data['name']).lower())
+            admin = Administrator.objects.get(user=request.user)
+            admin.current_plan = plan
+            admin.save()
+            serialized_plan = AdminPlanSerializer(plan,many=False).data
+            return Response({'plan':serialized_plan,'status':'success'},status=status.HTTP_200_OK)
+        except ObjectDoesNotExist:
+            return Response({'status':'error','error':'Plan not found'},status=status.HTTP_200_OK)
+  
+
+
     

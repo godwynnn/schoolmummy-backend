@@ -67,14 +67,14 @@ class Payments(models.Model):
     user=models.ForeignKey(User,on_delete=models.SET_NULL,null=True,blank=True)
     amount = models.IntegerField(default=0,blank=True)
     screenshot = models.ImageField(blank=True,default='')
-    payment_ref = models.CharField(max_length=100,default='', blank=True,)
-    payment_id = models.CharField(max_length=100,default='',blank=True,)
+    reference = models.CharField(max_length=100,default='', blank=True,)
     date_time_added = models.DateTimeField(auto_now_add=True)
     date_time_approved = models.DateTimeField(null=True)
     date_time_paid = models.DateTimeField(null=True)
     updated = models.BooleanField(default=False)
     approved = models.BooleanField(default=False)
     is_deleted = models.BooleanField(default=False)
+    is_paid = models.BooleanField(default=False)
     type = models.CharField(max_length =225, choices=(('cheque','Cheque'), ('bank transfer','Bank transfer'),('online','Online'), ('pos','P.O.S')), default='',blank=False)
     comment = models.CharField(default='No Comment',max_length=500,blank=True)
     purpose = models.CharField(default='',max_length=500,blank=True)
@@ -90,19 +90,19 @@ class Payments(models.Model):
 
 
     def __str__(self):
-        return self.payment_id + ' '+ str(self.amount)
+        return self.reference + ' '+ str(self.amount)
 
     def save(self,*args, **kwargs):
         self.formatted_amount = '{:,.2f}'.format(self.amount)
-        if not self.payment_id:
+        if not self.reference:
             exist = True
             while exist:
-                payment_id = get_random_string(50)
+                reference = get_random_string(50)
                 try:                
-                    Payments.objects.get(payment_id=payment_id)
+                    Payments.objects.get(reference=reference)
 
                 except ObjectDoesNotExist:
-                    self.payment_id=payment_id
+                    self.reference=reference
                     exist = False
                     break
         super(Payments,self).save()
@@ -197,3 +197,34 @@ class PartnerCommisions(models.Model):
                     break
         super(PartnerCommisions,self).save()
 
+
+class MonthlySubscription(models.Model):
+    user = models.ForeignKey(User, default='',on_delete=models.CASCADE, auto_created=True)
+    payment = models.ForeignKey(Payments,null=True,on_delete=models.SET_NULL,  default='', blank=True,max_length=200 )
+    date_time_added = models.DateTimeField(auto_now_add=True,null=True, blank=True)
+    start_date = models.DateField(null=True)
+    expiry_date = models.DateField(null=True)
+    is_expired = models.BooleanField(default=False)
+    is_active = models.BooleanField(default=False)
+    is_used = models.BooleanField(default=False)
+    expire_notification_sent = models.BooleanField(default=False)
+
+
+    class Meta:
+        
+        db_table = 'monthlysubscriptions'
+
+
+    def __str__(self):
+        try:
+            return f"{self.user.get_full_name()}"
+        except Exception:
+            return str(self.id)
+        
+
+    def save(self,*args,**kwargs):
+        if self.expiry_date:
+            if self.expiry_date < datetime.datetime.now().date():
+                self.is_active = False
+                self.is_expired = True    
+        super(MonthlySubscription,self).save()

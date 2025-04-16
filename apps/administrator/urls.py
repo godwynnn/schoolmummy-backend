@@ -13,7 +13,7 @@ urlpatterns = [
 
     path('dashboard', AdminDashboard.as_view(), name='admin_dashboard'),
     path('schools', SchoolView.as_view(), name='admin_school'),
-    # path('add-campus', AdminAddCampus.as_view(), name='admin_add_campus'),
+    path('plan', PlanView.as_view(), name='admin_plan'),
     path('campuses', AdminCampuses.as_view(), name='admin_campuses'),
     path('campuses/<str:id>', AdminCampusDetails.as_view(), name='admin_campus_detail'),
     path('campuses/classes/<str:campus_id>', AdminClasses.as_view(), name='admin_classes'),
