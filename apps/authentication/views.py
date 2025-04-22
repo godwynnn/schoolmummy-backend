@@ -32,43 +32,55 @@ from django.template.loader import render_to_string
 def getUserData(request):
     user= request.user
     serialized_user = UserSerializer(user,many=False).data
-    profile = ProfileSerializer(Profile.objects.get_or_create(user=user)[0],many=False).data
-    profile.update(serialized_user)
-    return profile
+    return serialized_user
 
 
 class CustomTokenObtainPairView(TokenObtainPairView, APIView):
     def post(self, request, *args, **kwargs):
         try:
-            response = super().post(request, *args, **kwargs)
-            tokens = response.data
-            access_token = tokens['access']
-            refresh_token = tokens['refresh']
-            res = Response()
-            res.data = {}
-            res.data['status'] = 'success'
-            res.set_cookie(
-                key='access_token',
-                value=str(access_token),
-                httponly=True,
-                secure=True,
-                samesite='None',
-                path='/'
-            )
+            email = str(request.data["email"]).lower().strip()
+            password = str(request.data["password"]).strip()
+            try:
+                user = User.objects.get(email = email)
+            except ObjectDoesNotExist:
+                try:
+                    user = User.objects.get(username=email)
+                except ObjectDoesNotExist:
+                    return Response({'status':'error','error':'Your account does not exist'},status=status.HTTP_404_NOT_FOUND)
+            # request_data = 
+            request.data['email'] = user.email
+            if check_password(password,user.password):
+                response = super().post(request, *args, **kwargs)
+                tokens = response.data
+                access_token = tokens['access']
+                refresh_token = tokens['refresh']
+                res = Response()
+                res.data = {}
+                res.data['status'] = 'success'
+                res.set_cookie(
+                    key='access_token',
+                    value=str(access_token),
+                    httponly=True,
+                    secure=True,
+                    samesite='None',
+                    path='/'
+                )
 
-            res.set_cookie(
-                key='refresh_token',
-                value=str(refresh_token),
-                httponly=True,
-                secure=True,
-                samesite='None',
-                path='/'
-            )
-            # res.data.update(tokens)
-            return res
-        
+                res.set_cookie(
+                    key='refresh_token',
+                    value=str(refresh_token),
+                    httponly=True,
+                    secure=True,
+                    samesite='None',
+                    path='/'
+                )
+                # res.data.update(tokens)
+                return res
+            
+            return Response({'status':'error','error':'Invalid credentials'})
+
         except Exception as e:
-            print(e)
+
             return Response({'status':'error','error':str(e)})
         
 class CustomTokenRefreshView(TokenRefreshView, APIView):

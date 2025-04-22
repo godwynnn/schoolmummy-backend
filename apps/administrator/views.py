@@ -1,5 +1,7 @@
 import base64
+from datetime import datetime
 import os
+import random
 import re
 from rest_framework.views import APIView,status
 from rest_framework.response import Response
@@ -17,9 +19,10 @@ from django.http import HttpResponseRedirect
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 import json
-from apps.academy.models import Campus
+from apps.academy.models import Campus, Class
 from apps.academy.serializers import CampusSerializer, SchoolSerializer
 from apps.administrator.serializers import AdminChosenPlanSerializer, AdminPlanSerializer
+from apps.authentication.serializers import UserSerializer
 from apps.instructor.models import Teacher
 from apps.pay.models import MonthlySubscription
 from apps.pay.serializers import MonthlySubscriptionSerializer
@@ -48,33 +51,34 @@ class AdminCheck():
 
 
 def create_pdf(html:str):
-    image_paths = re.findall('src="(\S+?.png)"', html)
-    image_paths += re.findall('src="(\S+?.jpg)"', html)
-    # print(image_paths)
-    old_paths = image_paths
-    for image_path in image_paths:
-        # print(image_path)
-        ext = image_path.split('.')[-1]
-        old_path = image_path
-        image_path = os.path.normpath(image_path)
-        image_path = str(image_path).replace('\\media\\','')
-        image_path = str(image_path).replace('media\\','')        
-        image_path = os.path.normpath(image_path)
-        # print(image_path)
+    # image_paths = re.findall('src="(\S+?.png)"', html)
+    # image_paths += re.findall('src="(\S+?.jpg)"', html)
+    # # print(image_paths)
+    # old_paths = image_paths
+    # for image_path in image_paths:
+    #     # print(image_path)
+    #     ext = image_path.split('.')[-1]
+    #     old_path = image_path
+    #     image_path = os.path.normpath(image_path)
+    #     image_path = str(image_path).replace('\\media\\','')
+    #     image_path = str(image_path).replace('media\\','')        
+    #     image_path = os.path.normpath(image_path)
+    #     # print(image_path)
 
-        # image_path = '../'+image_path
-        with open( os.path.normpath(os.path.join(settings.MEDIA_ROOT,image_path)), 'rb') as f:
-            base64_png = f'data:image/{ext};base64, ' + base64.b64encode(f.read()).decode('ascii')
-        html = html.replace(old_path, base64_png)
-    # print(image_paths,old_paths)
-    hti = Html2Image(size=(210*20,297*20))
-    image = hti.screenshot(html_str= html,)
-    image_path = image[0]
-    image = Image.open(image_path)
-    # image.save(fp='new.png', quality=1)
+    #     # image_path = '../'+image_path
+    #     with open( os.path.normpath(os.path.join(settings.MEDIA_ROOT,image_path)), 'rb') as f:
+    #         base64_png = f'data:image/{ext};base64, ' + base64.b64encode(f.read()).decode('ascii')
+    #     html = html.replace(old_path, base64_png)
+    # # print(image_paths,old_paths)
+    # hti = Html2Image(size=(210*20,297*20))
+    # image = hti.screenshot(html_str= html,)
+    # image_path = image[0]
+    # image = Image.open(image_path)
+    # # image.save(fp='new.png', quality=1)
 
-    pdf_bytes = img2pdf.convert(image.filename) 
-    # os.remove(image_path)
+    # pdf_bytes = img2pdf.convert(image.filename) 
+    # # os.remove(image_path)
+    return True
     return pdf_bytes
 
 
@@ -91,11 +95,18 @@ def get_redirect_url(request):
 def get_all_schools(request):
         schools = School.objects.filter(user=request.user)
         serialized_schools = SchoolSerializer(schools,many=True).data
-        for school in serialized_schools:
-            campuses = Campus.objects.filter(school=school['id'])
-            school['campuses'] = CampusSerializer(campuses,many=True).data
-            school['students'] = StudentSerializer(Student.objects.filter(campus__school=school['id']),many=True).data
         return serialized_schools
+
+
+def get_all_students(request):
+        try:
+            campus_id = request.data['campus_id']
+            students = Student.objects.filter(campus = campus_id)
+        except KeyError:
+            school_id = request.data['school_id']
+            students = Student.objects.filter(campus__school = school_id)
+        serialized_students = StudentSerializer(students,many=True).data
+        return serialized_students
 
 
 class Academy(AdminCheck, TemplateView):
@@ -152,8 +163,6 @@ class SchoolView(APIView):
         school = SchoolSerializer(data=request.data)
         if school.is_valid():
             school.save()
-            schools = School.objects.filter(user=request.user)
-            serialized_schools = SchoolSerializer(schools,many=True).data
             return Response({'status':'success','schools':get_all_schools(request)},status=status.HTTP_200_OK)
         else:
             print('Data error')
@@ -164,12 +173,64 @@ class SchoolView(APIView):
         school = SchoolSerializer(instance=school, data=request.data)
         if school.is_valid():
             school.save()
-            schools = School.objects.filter(user=request.user)
-            serialized_schools = SchoolSerializer(schools,many=True).data
             return Response({'status':'success','schools':get_all_schools(request)},status=status.HTTP_200_OK)
         else:
             print('Data error')
             return Response({'status':'error','error':str(school.errors)},status=status.HTTP_400_BAD_REQUEST)
+        
+
+class StudentView(APIView):
+    permission_classes = ([IsAuthenticated])
+
+    def get(self, request):
+        return Response({'status':'success','students':get_all_students(request)},status=status.HTTP_200_OK)
+    
+    def post(self,request):
+
+        user = UserSerializer(data=request.data)
+        school_initials = ''
+        school_name_words = Campus.objects.get(id = request.data['campus']).school.name.strip().split(' ')
+        for word in school_name_words:
+            school_initials+=word[0]
+        current_class = Class.objects.get(id=request.data['current_class'])
+        sidn = f'{school_initials}{current_class.index}{str(round(random.random() * 9999999999999999))[:5]}'.lower()
+        password = str(round(random.random() * 9999999999999999))[:6]
+        request.data['email'] = f'{sidn}@schoolmummy.com'
+        request.data['username']= sidn
+        request.data['is_active'] = 1
+        request.data['password'] = password
+        request.data['sidn'] = sidn
+        user = UserSerializer(data=request.data)
+        if user.is_valid():
+            user = user.save()
+            # user.instance.set_password(password)
+            request.data['user']= user.pk
+            student = StudentSerializer(data=request.data)
+            if student.is_valid():
+                student.save()
+                student_profile = Profile.objects.get_or_create(user=user)[0]
+                student_profile.is_student = True
+                student_profile.save()
+                return Response({'status':'success','schools':get_all_schools(request)},status=status.HTTP_200_OK)
+            else:
+                user.delete()
+                return Response({'status':'error','error':str(student.errors)},status=status.HTTP_400_BAD_REQUEST)
+        else:
+            return Response({'status':'error','error':str(student.errors)},status=status.HTTP_400_BAD_REQUEST)
+
+
+    def put(self,request):
+        print(request.data)
+        school = School.objects.get(id=request.data['id'])
+        school = SchoolSerializer(instance=school, data=request.data)
+        if school.is_valid():
+            school.save()
+            return Response({'status':'success','schools':get_all_schools(request)},status=status.HTTP_200_OK)
+        else:
+            print('Data error')
+            return Response({'status':'error','error':str(school.errors)},status=status.HTTP_400_BAD_REQUEST)
+
+
 
 
 class AdminAddCampus(AdminCheck, TemplateView):

@@ -1,7 +1,8 @@
 from rest_framework import serializers
 
-from apps.academy.models import Attendance, Campus, School
-from apps.student.models import Score
+from apps.academy.models import Attendance, Campus, Class, School, Section
+from apps.student.models import Score, Student
+from apps.student.serializers import StudentSerializer
 
 
 class CourseSerializer(serializers.ModelSerializer):
@@ -14,13 +15,45 @@ class AttendanceSerializer(serializers.ModelSerializer):
         model = Attendance
         fields = '__all__'
 
+class SectionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Section
+        fields = '__all__'
+        
+class CampusSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Campus
+        fields = '__all__'
 
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        representation['students'] = StudentSerializer(Student.objects.filter(campus= instance.id),many=True).data
+        return representation
+    
 class SchoolSerializer(serializers.ModelSerializer):
     class Meta:
         model = School
         fields = '__all__'
 
-class CampusSerializer(serializers.ModelSerializer):
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        representation['campuses'] = CampusSerializer(Campus.objects.filter(school= instance.id),many=True).data
+        for campus in representation['campuses']:
+            campus['students'] = StudentSerializer(Student.objects.filter(campus=campus['id']),many=True).data
+        return representation
+
+
+class ClassSerializer(serializers.ModelSerializer):
     class Meta:
-        model = Campus
+        model = Class
         fields = '__all__'
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        try:
+            representation['section'] = SectionSerializer(Section.objects.get(id= instance.section.id),many=False).data
+        except Exception:
+            return representation
+        return representation
+
+

@@ -2,7 +2,8 @@ from rest_framework import serializers
 from django.contrib.auth.models import AnonymousUser, User
 from rest_framework.authtoken.models import Token
 
-from apps.academy.models import Categories, Courses
+from apps.academy.models import Categories, Courses, Class, Section
+from apps.authentication.serializers import UserSerializer
 from .models import *
 
 
@@ -30,8 +31,46 @@ class ApplicationSerializer(serializers.ModelSerializer):
         model = Applications
         fields = '__all__'
 
+class SectionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Section
+        fields = '__all__'
 
+
+class ClassSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Class
+        fields = '__all__'
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        try:
+            representation['section'] = SectionSerializer(Section.objects.get(id= instance.section),many=False).data
+        except Exception:
+            return representation
+        return representation
+    
 class StudentSerializer(serializers.ModelSerializer):
     class Meta:
         model = Student
         fields = '__all__'
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        representation = representation
+        try:
+            representation['current_class'] = ClassSerializer(Class.objects.get(id= representation['current_class']),many=False).data
+        except Exception:
+            pass
+        try:
+            representation.update(**UserSerializer(User.objects.get(id= instance.user.id),many=False).data)
+        except Exception:
+            pass
+        return representation
+
+    # def create(self, validated_data):
+        print(validated_data)
+        user = UserSerializer(data=validated_data)
+        if user.is_valid():
+            user.save()
+        return super().create(validated_data)

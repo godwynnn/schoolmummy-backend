@@ -57,9 +57,10 @@ class MyUserManager(BaseUserManager):
 class User(AbstractUser, PermissionsMixin):
     first_name = models.CharField(max_length=200,default='',blank=False,)    
     last_name = models.CharField(max_length=200,default='',blank=False)
-    phone_number = models.CharField(max_length=200,default='',blank=False)
+    phone_number = models.CharField(max_length=200,default='',blank=True)
     email = models.EmailField(default='',unique=True,blank=True)
     username = models.CharField(max_length=200,default='',blank=True)
+    gender = models.CharField(max_length=200,default='',blank=True)
     date_of_birth = models.DateField(default=None,null=True)
     is_active = models.BooleanField(_("active"),
         default=False,

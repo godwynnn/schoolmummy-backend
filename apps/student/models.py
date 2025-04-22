@@ -1,4 +1,5 @@
 from datetime import datetime
+import random
 from django.core.exceptions import ObjectDoesNotExist
 from django.db import models
 from tinymce.models import HTMLField
@@ -11,7 +12,7 @@ from apps.utils.files import upload_student_files
 
 
 class Student(models.Model):
-    user= models.OneToOneField(User,on_delete=models.SET_NULL,null=True, default='')
+    user= models.OneToOneField(User,on_delete=models.CASCADE,null=True, default='')
     campus = models.ForeignKey(Campus,on_delete=models.SET_NULL,null=True, default='',)
     current_class = models.ForeignKey(Class,on_delete=models.SET_NULL,null=True, default='',)
     date_admitted= models.DateField(auto_now_add=True,null=True)
@@ -19,14 +20,36 @@ class Student(models.Model):
     last_report_card = models.FileField( default='',blank=True,upload_to= upload_student_files,)
     sidn = models.CharField(default='',max_length=200,blank=True)
     campus = models.ForeignKey(Campus,on_delete=models.SET_NULL,null=True,blank=True)
+    created_by= models.ForeignKey(User,on_delete=models.SET_NULL,null=True, default='',related_name='created_by')
+    password = models.CharField(max_length=100, default='')
+    mode = models.CharField(max_length=100, default='')
 
     def __str__(self) -> str:
         try:
             return self.user.get_full_name()
         except Exception:
             return self.sidn
-    
 
+
+    def save(self,*args,**kwargs):
+        if not self.sidn:
+            school_initials = ''
+            school_name_words = self.campus.school.name.strip().split(' ')
+            for word in school_name_words:
+                school_initials+=word[0]
+            while True:
+                sidn =  f'{school_initials}/{self.current_class.index}/{str(round(random.random() * 9999999999999999))[:5]}/{datetime.now().year}'
+                try:
+                    Student.objects.get(sidn = sidn )
+                except ObjectDoesNotExist:
+                    self.sidn = sidn
+                    break
+        if not self.password:
+            self.password = str(round(random.random() * 9999999999999999))[:10]
+
+        super(Student,self).save()
+
+    
 class Applications(models.Model):
     id = models.BigAutoField(primary_key=True)
     user = models.ForeignKey(User, models.CASCADE, default='', blank=True, null=True)

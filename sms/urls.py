@@ -28,6 +28,7 @@ urlpatterns = [
     path('partner/',include('apps.partners.urls')),
     path('auth/',include('apps.authentication.urls')),
     path('pay/',include('apps.pay.urls')),
+    path('academy/',include('apps.academy.urls')),
     # path('ads/',include('apps.ads.urls')),
     path('instructor/',include('apps.instructor.urls')),
     path('attendance/',include('apps.attendance.urls')),
