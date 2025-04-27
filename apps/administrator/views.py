@@ -3,6 +3,7 @@ from datetime import datetime
 import os
 import random
 import re
+import threading
 from rest_framework.views import APIView,status
 from rest_framework.response import Response
 from django.shortcuts import render, redirect
@@ -23,11 +24,13 @@ from apps.academy.models import Campus, Class
 from apps.academy.serializers import CampusSerializer, SchoolSerializer
 from apps.administrator.serializers import AdminChosenPlanSerializer, AdminPlanSerializer
 from apps.authentication.serializers import UserSerializer
-from apps.instructor.models import Teacher
+from apps.instructor.models import JoinRequest, Teacher
+from apps.instructor.serializer import JoinRequestSerializer
 from apps.pay.models import MonthlySubscription
 from apps.pay.serializers import MonthlySubscriptionSerializer
 from apps.student.models import Score, Student
 from apps.student.serializers import StudentSerializer
+from apps.utils.email_sender import resend_sendmail
 from .models import *
 from sms import settings
 from apps.authentication.models import Profile, User
@@ -220,16 +223,21 @@ class StudentView(APIView):
 
 
     def put(self,request):
-        print(request.data)
-        school = School.objects.get(id=request.data['id'])
-        school = SchoolSerializer(instance=school, data=request.data)
-        if school.is_valid():
-            school.save()
-            return Response({'status':'success','schools':get_all_schools(request)},status=status.HTTP_200_OK)
+        user = User.objects.get(id=request.data['id'])
+        user = UserSerializer(instance = user,data=request.data)
+        if user.is_valid():
+            user.save()
+        else:
+            print('User error')
+            return Response({'status':'error','error':str(user.errors)},status=status.HTTP_400_BAD_REQUEST)
+        student = Student.objects.get(user=request.data['user'])
+        student = StudentSerializer(instance = student ,data=request.data)
+        if student.is_valid():
+            student.save()
         else:
             print('Data error')
-            return Response({'status':'error','error':str(school.errors)},status=status.HTTP_400_BAD_REQUEST)
-
+            return Response({'status':'error','error':str(student.errors)},status=status.HTTP_400_BAD_REQUEST)
+        return Response({'status':'success','schools':get_all_schools(request)},status=status.HTTP_200_OK)
 
 
 
@@ -421,10 +429,90 @@ class InovicesView(APIView):
 
         invoices = MonthlySubscription.objects.filter(user=request.user).order_by('-date_time_added')
         invoices = MonthlySubscriptionSerializer(invoices,many=True).data
-        print(invoices)
         return Response({'invoices':invoices,'status':'success'},status=status.HTTP_200_OK)
 
 
+class JoinRequestView(APIView):
+
+    queryset = User.objects.all()
+    permission_classes = ([IsAuthenticated])
+
+    def get(self, request):
+        print(request.GET)
+        join_request = JoinRequest.objects.get(id=request.GET.get('id'),school__user = request.user)
+        serialized_request =  JoinRequestSerializer(join_request,many=False).data
+        return Response( {'request':serialized_request, 'status':'success',},status=status.HTTP_202_ACCEPTED)
+
+    def post(self, request):
+        action = request.data['action']
+        print(request.data)
+        join_request = JoinRequest.objects.get(id=request.data['id'],school__user = request.user)
+        if action == 'accept':
+            join_request.is_accepted = True
+            teacher = Teacher.objects.get(user=join_request.user)
+            teacher.school = join_request.school
+            teacher.save()
+            join_email_template = 'administrator/join_request_accepted_email.html'
+            context = {}
+            context['teacher'] = join_request.user        
+            context['url'] = f'{settings.HOST_URL}/teacher/school/{join_request.school.id}'
+            message = render_to_string(join_email_template,context)
+            subject= "Join Request Accepted"
+            threading.Thread(target=resend_sendmail,args=(subject, [teacher.user.email], message,)).start()    
+        elif action == 'reject':
+            join_request.is_rejected = True
+            join_email_template = 'administrator/join_request_rejected_email.html'
+            context = {}
+            context['teacher'] = join_request.user        
+            context['url'] = f'{settings.HOST_URL}/teacher/join-school'
+            message = render_to_string(join_email_template,context)
+            subject= "Join Request Rejected"
+            threading.Thread(target=resend_sendmail,args=(subject, [join_request.user.email], message,)).start()    
+        join_request.save()
+        return Response( {'schools':get_all_schools(request), 'status':'success',},status=status.HTTP_202_ACCEPTED)
 
 
+class AssignTeacherToSchool(APIView):
+    permission_classes=([IsAuthenticated])
+
+    def post(self,request):
+        school_id = request.data['school']
+        campus_id = request.data['campus']
+        teacher_id = request.data['teacher']
+        classes = request.data['classes']
+        try:
+            teacher = Teacher.objects.get(id=teacher_id)
+            teacher.school = School.objects.get(id=school_id,user=request.user)
+            teacher.campus = Campus.objects.get(id=campus_id,school=school_id)
+        except Exception as e:
+            return Response({'status':'error','error':str(e)})
+        try:
+            teacher.classes.clear()
+            for class_id in classes:
+                teacher.classes.add(Class.objects.get(id=class_id))
+        except Exception as e:
+            return Response({'status':'error','error':str(e)})
+        teacher.save()
+        return Response({'status':'success','schools':get_all_schools(request)})
     
+
+class AssignTeacherToCampus(APIView):
+    permission_classes=([IsAuthenticated])
+
+    def post(self,request):
+        campus_id = request.data['campus']
+        teacher_id = request.data['teacher']
+        classes = request.data['classes']
+        try:
+            teacher = Teacher.objects.get(id=teacher_id)
+            teacher.campus = Campus.objects.get(id=campus_id,school=teacher.school.id)
+        except Exception as e:
+            return Response({'status':'error','error':str(e)})
+        try:
+            teacher.classes.clear()
+            for class_id in classes:
+                teacher.classes.add(Class.objects.get(id=class_id))
+        except Exception as e:
+            return Response({'status':'error','error':str(e)})
+        teacher.save()
+        return Response({'status':'success','schools':get_all_schools(request)})

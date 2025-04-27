@@ -65,6 +65,11 @@ urlpatterns = [
         cviews.UploadScores.as_view(),
         name="instructor_upload_score_template",
     ),
+    path(
+        "join/request",
+        cviews.JoinRequestView.as_view(),
+        name="instructor_join_request",
+    ),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 
 urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)

@@ -1,5 +1,6 @@
 
 import io
+import threading
 from django.shortcuts import render, redirect
 from django.http import FileResponse, JsonResponse
 from django.urls import reverse
@@ -10,17 +11,26 @@ from django.shortcuts import get_object_or_404
 from django.contrib import messages
 from django.views.generic.base import TemplateView
 from django.contrib.auth.mixins import LoginRequiredMixin
+from apps.academy.models import School
 from apps.accounts.email_sender import EmailSender
 from apps.accounts.threads import EmailThread
-from apps.instructor.models import Teacher
+from rest_framework.response import Response
+from apps.administrator.models import Administrator
+from apps.instructor.models import JoinRequest, Teacher
+from apps.instructor.serializer import JoinRequestSerializer
 from apps.student.models import *
+from apps.utils.email_sender import resend_sendmail
 from sms import settings
 from apps.authentication.models import User
 from apps.student.serializers import ScoreSerializer
 from django.db.utils import IntegrityError
-from rest_framework.views import APIView
+from rest_framework.views import APIView, status
 import openpyxl
+from rest_framework.permissions import IsAuthenticated,AllowAny
+
 import pandas as pd
+from django.conf import settings
+
 
 class CustomLoginRequiredMixin(LoginRequiredMixin):
     redirect_field_name = 'go_to'
@@ -446,3 +456,42 @@ class UploadScores( APIView):
         template = 'instructor/score_items.html'
         scores_html  = render_to_string(template,context,request)
         return JsonResponse({'status':'success','message':"Scores added successfully <i class='fa fa-check-circle'></i>",'html':scores_html})
+
+
+
+class JoinRequestView(APIView):
+
+    queryset = User.objects.all()
+    permission_classes = ([IsAuthenticated])
+
+    def get(self, request):
+        join_request = JoinRequestSerializer(id=request.data['id'],many=False).data
+        return Response( {'request':join_request, 'status':'success',},status=status.HTTP_202_ACCEPTED)
+
+
+    def post(self,request):
+        try:
+            JoinRequest.objects.get(school=request.data['school'],user=request.user,is_accepted=False,is_rejected=False)
+            return Response( {'status':'error','error':'You already have a pending request'},status=status.HTTP_202_ACCEPTED)
+        except ObjectDoesNotExist:
+            try:
+                JoinRequest.objects.get(school=request.data['school'],user=request.user,is_accepted=True,is_rejected=False)
+                return Response( {'status':'error','error':'Your request has been approved for this school'},status=status.HTTP_202_ACCEPTED)
+            except ObjectDoesNotExist:
+                pass
+        serializer = JoinRequestSerializer(data=request.data)
+        if serializer.is_valid():
+            join_request = serializer.save()
+            join_email_template = 'instructor/join_request_email.html'
+            context = {}
+            context['teacher'] = join_request.user        
+            school_admin = Administrator.objects.get(user=join_request.school.user).user
+            context['school_admin'] = school_admin   
+            context['url'] = f'{settings.HOST_URL}/admin/join-request/{join_request.id}'
+            message = render_to_string(join_email_template,context)
+            subject= "Teacher Join Request"
+            threading.Thread(target=resend_sendmail,args=(subject, [school_admin.email], message,)).start()
+            return Response( {'status':'success',},status=status.HTTP_202_ACCEPTED)
+        else:
+            print(serializer.errors)
+            return Response({'status':'error', 'error':str(serializer.error_messages)},status=status.HTTP_400_BAD_REQUEST)

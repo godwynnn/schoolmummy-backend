@@ -22,6 +22,9 @@ urlpatterns = [
     path('campuses/class-content/<str:class_id>', AdminClassContentsView.as_view(), name='admin_class_contents'),
     path('campuses/student/<str:student_id>', AdminStudentProfile.as_view(), name='admin_student_profile'),
     path('invoices',InovicesView.as_view(),name='admin_invoices'),
+    path('join-request',JoinRequestView.as_view(),name='admin_join_request'),
+    path('teacher/assign-school',AssignTeacherToSchool.as_view(),name='admin_teacher_assign_school'),
+    path('teacher/assign-campus',AssignTeacherToCampus.as_view(),name='admin_teacher_assign_campus'),
 
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
  

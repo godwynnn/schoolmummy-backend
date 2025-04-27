@@ -45,7 +45,7 @@ class ClassSerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         representation = super().to_representation(instance)
         try:
-            representation['section'] = SectionSerializer(Section.objects.get(id= instance.section),many=False).data
+            representation['section'] = SectionSerializer(Section.objects.get(id= instance.section.id),many=False).data
         except Exception:
             return representation
         return representation

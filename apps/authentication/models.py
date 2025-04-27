@@ -59,6 +59,8 @@ class User(AbstractUser, PermissionsMixin):
     last_name = models.CharField(max_length=200,default='',blank=False)
     phone_number = models.CharField(max_length=200,default='',blank=True)
     email = models.EmailField(default='',unique=True,blank=True)
+    password = models.CharField(_("password"), max_length=128,blank=True)
+
     username = models.CharField(max_length=200,default='',blank=True)
     gender = models.CharField(max_length=200,default='',blank=True)
     date_of_birth = models.DateField(default=None,null=True)
@@ -71,8 +73,8 @@ class User(AbstractUser, PermissionsMixin):
     objects = MyUserManager()
     
     USERNAME_FIELD = "email"
-    REQUIRED_FIELDS = ["password"]
-
+    REQUIRED_FIELDS = []
+    
     def __str__(self):
         return self.email
     

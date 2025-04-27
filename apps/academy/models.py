@@ -289,19 +289,19 @@ class Section(models.Model):
 
 
 class Class(models.Model):
-    name = models.CharField(default='',max_length=50,blank=True)
+    # name = models.CharField(default='',max_length=50,blank=True)
     index = models.IntegerField(default=0)
     section = models.ForeignKey(Section, on_delete=models.SET_NULL,null=True, default=None,blank=True)
     subjects_taken = models.IntegerField(default=0)
     campus = models.ForeignKey(Campus,null=True,on_delete=models.SET_NULL,blank=True)
 
-    def save(self, *args,**kwargs):
-        self.name = f'{self.section.name} {self.index}'
-        super(Class,self).save( *args,**kwargs)
+    # def save(self, *args,**kwargs):
+    #     self.name = f'{self.section.name} {self.index}'
+    #     super(Class,self).save( *args,**kwargs)
 
 
     def __str__(self) -> str:
-        return self.name
+        return f'{self.section.name} {self.index}'
     
 
 class Term(models.Model):

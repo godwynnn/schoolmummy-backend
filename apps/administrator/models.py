@@ -78,3 +78,6 @@ class ChosenPlan(models.Model):
         if self.name == 'Premium':
             self.price=5000
         super(ChosenPlan,self).save()
+
+
+   

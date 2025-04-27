@@ -20,12 +20,10 @@ class ClassSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-        print(instance.id)
         try:
-            representation['section'] = SectionSerializer(Section.objects.get(id= instance.section),many=False).data
+            representation['section'] = SectionSerializer(Section.objects.get(id= instance.section.id),many=False).data
         except Exception as e :
-            pass
-            # print(e)
+            print(e)
         return representation
    
 class StudentSerializer(serializers.ModelSerializer):
@@ -38,12 +36,8 @@ class StudentSerializer(serializers.ModelSerializer):
         representation = representation
         try:
             representation['current_class'] = ClassSerializer(Class.objects.get(id= representation['current_class']),many=False).data
-        except Exception:
-            pass
-        try:
-            representation.update(**UserSerializer(User.objects.get(id= instance.user.id),many=False).data)
-        except Exception:
-            pass
+        except Exception as e:
+            print(e)
         return representation
 
     # def create(self, validated_data):
@@ -72,7 +66,6 @@ class UserSerializer(serializers.ModelSerializer):
         if profile.is_student:
             student = StudentSerializer(Student.objects.get(user=instance.id),many=False).data
             serialized_profile.update(**student)
-        print(serialized_profile)
         return serialized_profile
     
 

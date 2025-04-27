@@ -1,8 +1,8 @@
 from django.contrib import admin
 
-from apps.instructor.models import Teacher
+from .models import Teacher, JoinRequest
 
 # Register your models here.
 
 
-admin.site.register(Teacher)
+admin.site.register([Teacher,JoinRequest])

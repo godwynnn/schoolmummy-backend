@@ -85,3 +85,11 @@ class ClassesView(APIView):
         classes =ClassSerializer(Class.objects.all(),many=True).data
         return Response({'status':'success','classes':classes},status=status.HTTP_200_OK)
     
+
+class SchoolsView(APIView):
+    permission_classes = ([IsAuthenticated])
+
+    def get(self, request):
+        schools =SchoolSerializer(School.objects.all(),many=True).data
+        return Response({'status':'success','schools':schools},status=status.HTTP_200_OK)
+    
