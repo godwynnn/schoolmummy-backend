@@ -438,27 +438,28 @@ class JoinRequestView(APIView):
     permission_classes = ([IsAuthenticated])
 
     def get(self, request):
-        print(request.GET)
         join_request = JoinRequest.objects.get(id=request.GET.get('id'),school__user = request.user)
         serialized_request =  JoinRequestSerializer(join_request,many=False).data
         return Response( {'request':serialized_request, 'status':'success',},status=status.HTTP_202_ACCEPTED)
 
     def post(self, request):
         action = request.data['action']
-        print(request.data)
         join_request = JoinRequest.objects.get(id=request.data['id'],school__user = request.user)
         if action == 'accept':
             join_request.is_accepted = True
             teacher = Teacher.objects.get(user=join_request.user)
-            teacher.school = join_request.school
-            teacher.save()
-            join_email_template = 'administrator/join_request_accepted_email.html'
-            context = {}
-            context['teacher'] = join_request.user        
-            context['url'] = f'{settings.HOST_URL}/teacher/school/{join_request.school.id}'
-            message = render_to_string(join_email_template,context)
-            subject= "Join Request Accepted"
-            threading.Thread(target=resend_sendmail,args=(subject, [teacher.user.email], message,)).start()    
+            if not join_request.school in teacher.schools.all():
+                teacher.schools.add(join_request.school)
+                join_email_template = 'administrator/join_request_accepted_email.html'
+                context = {}
+                context['teacher'] = join_request.user        
+                context['url'] = f'{settings.HOST_URL}/teacher/school/{join_request.school.id}'
+                message = render_to_string(join_email_template,context)
+                subject= "Join Request Accepted"
+                threading.Thread(target=resend_sendmail,args=(subject, [teacher.user.email], message,)).start()   
+            else:
+                return Response( {'error':'Teacher already added', 'status':'error',},status=status.HTTP_202_ACCEPTED)
+
         elif action == 'reject':
             join_request.is_rejected = True
             join_email_template = 'administrator/join_request_rejected_email.html'
@@ -472,6 +473,33 @@ class JoinRequestView(APIView):
         return Response( {'schools':get_all_schools(request), 'status':'success',},status=status.HTTP_202_ACCEPTED)
 
 
+
+class RemoveTeacherFromSchool(APIView):
+
+    permission_classes = ([IsAuthenticated])
+
+
+    def post(self, request):
+        print(request.data)
+        school = School.objects.get(id=request.data['school_id'],user = request.user)
+        teacher = Teacher.objects.get(id=request.data['teacher_id'])
+        teacher.schools.remove(school)
+        for campus in teacher.campuses.all():
+            if campus.school == school:
+                teacher.campuses.remove(campus)
+        # join_email_template = 'administrator/join_request_accepted_email.html'
+        # context = {}
+        # context['teacher'] = join_request.user        
+        # context['url'] = f'{settings.HOST_URL}/teacher/school/{join_request.school.id}'
+        # message = render_to_string(join_email_template,context)
+        # subject= "Join Request Accepted"
+        # threading.Thread(target=resend_sendmail,args=(subject, [teacher.user.email], message,)).start()    
+        return Response( {'schools':get_all_schools(request), 'status':'success',},status=status.HTTP_202_ACCEPTED)
+
+
+
+
+
 class AssignTeacherToSchool(APIView):
     permission_classes=([IsAuthenticated])
 
@@ -482,8 +510,12 @@ class AssignTeacherToSchool(APIView):
         classes = request.data['classes']
         try:
             teacher = Teacher.objects.get(id=teacher_id)
-            teacher.school = School.objects.get(id=school_id,user=request.user)
-            teacher.campus = Campus.objects.get(id=campus_id,school=school_id)
+            school = School.objects.get(id=school_id,user=request.user)
+            if not school in teacher.schools.all():
+                teacher.schools.add(school)
+            campus = Campus.objects.get(id=campus_id,school=teacher.schools)
+            if not campus in teacher.campuses.all():
+                teacher.campuses.add(campus)
         except Exception as e:
             return Response({'status':'error','error':str(e)})
         try:
@@ -502,10 +534,39 @@ class AssignTeacherToCampus(APIView):
     def post(self,request):
         campus_id = request.data['campus']
         teacher_id = request.data['teacher']
+        school_id = request.data['school_id']
         classes = request.data['classes']
         try:
             teacher = Teacher.objects.get(id=teacher_id)
-            teacher.campus = Campus.objects.get(id=campus_id,school=teacher.school.id)
+            campus = Campus.objects.get(id=campus_id,school=school_id)
+            if not campus in teacher.campuses.all():
+                for existing_campus in teacher.campuses.all():
+                    if existing_campus.school in teacher.schools.all():
+                        teacher.campuses.remove(existing_campus)
+                teacher.campuses.add(campus)
+            else:
+                return Response({'status':'error','error':'Teacher already assigned this campus'})
+
+        except Exception as e:
+            return Response({'status':'error','error':str(e)})
+        try:
+            teacher.classes.clear()
+            for class_id in classes:
+                teacher.classes.add(Class.objects.get(id=class_id))
+        except Exception as e:
+            return Response({'status':'error','error':str(e)})
+        teacher.save()
+        return Response({'status':'success','schools':get_all_schools(request)})
+    
+
+class AssignTeacherToClass(APIView):
+    permission_classes=([IsAuthenticated])
+
+    def post(self,request):
+        teacher_id = request.data['teacher']
+        classes = request.data['classes']
+        try:
+            teacher = Teacher.objects.get(id=teacher_id)
         except Exception as e:
             return Response({'status':'error','error':str(e)})
         try:

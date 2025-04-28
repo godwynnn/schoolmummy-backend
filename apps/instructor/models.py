@@ -9,7 +9,7 @@ from apps.authentication.models import User
 class Teacher(models.Model):
     id = models.BigAutoField(primary_key=True)
     user = models.ForeignKey(User, models.CASCADE, default='', blank=True, null=True)
-    school = models.ForeignKey(School, models.SET_NULL, default='', blank=True, null=True)
+    schools = models.ManyToManyField(School, default='', blank=True,)
     course = models.ForeignKey(Courses, models.SET_NULL, default='', blank=True, null=True)
     days = models.ForeignKey(DaysPerWeek, models.SET_NULL, default='', blank=True, null=True)
     is_employed = models.BooleanField(default=False)
@@ -17,7 +17,7 @@ class Teacher(models.Model):
     cv = models.FileField(default='',blank=True)
     appraisal_video_link = models.TextField(default='',max_length=1000,blank=True)
     section = models.ForeignKey(Section, on_delete=models.SET_NULL,null=True, default='')
-    campus = models.ForeignKey(Campus, on_delete=models.SET_NULL,null=True, default='')
+    campuses = models.ManyToManyField(Campus,blank=True, default='')
     subjects = models.CharField(default='',max_length=200,blank=True)
     classes = models.ManyToManyField(Class,default='',blank=True)
     class Meta:

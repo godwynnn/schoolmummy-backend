@@ -25,6 +25,8 @@ urlpatterns = [
     path('join-request',JoinRequestView.as_view(),name='admin_join_request'),
     path('teacher/assign-school',AssignTeacherToSchool.as_view(),name='admin_teacher_assign_school'),
     path('teacher/assign-campus',AssignTeacherToCampus.as_view(),name='admin_teacher_assign_campus'),
+    path('teacher/assign-class',AssignTeacherToClass.as_view(),name='admin_teacher_assign_class'),
+    path('teacher/remove',RemoveTeacherFromSchool.as_view(),name='admin_teacher_remove'),
 
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
  
