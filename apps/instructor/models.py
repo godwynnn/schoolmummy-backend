@@ -9,17 +9,12 @@ from apps.authentication.models import User
 class Teacher(models.Model):
     id = models.BigAutoField(primary_key=True)
     user = models.ForeignKey(User, models.CASCADE, default='', blank=True, null=True)
-    schools = models.ManyToManyField(School, default='', blank=True,)
-    course = models.ForeignKey(Courses, models.SET_NULL, default='', blank=True, null=True)
-    days = models.ForeignKey(DaysPerWeek, models.SET_NULL, default='', blank=True, null=True)
     is_employed = models.BooleanField(default=False)
     date_time_added = models.DateTimeField(auto_now_add=True,null=True, blank=True)
     cv = models.FileField(default='',blank=True)
     appraisal_video_link = models.TextField(default='',max_length=1000,blank=True)
-    section = models.ForeignKey(Section, on_delete=models.SET_NULL,null=True, default='')
-    campuses = models.ManyToManyField(Campus,blank=True, default='')
     subjects = models.CharField(default='',max_length=200,blank=True)
-    classes = models.ManyToManyField(Class,default='',blank=True)
+
     class Meta:
         
         db_table = 'teachers'
@@ -41,12 +36,48 @@ class Teacher(models.Model):
 
 
 
+class TeacherSchoolProfile(models.Model):
+    id = models.BigAutoField(primary_key=True)
+    teacher = models.ForeignKey(Teacher, models.CASCADE, default='', blank=True, null=True)
+    school = models.ForeignKey(School,models.SET_NULL,null=True, default='', blank=True,)
+    date_time_added = models.DateTimeField(auto_now_add=True,null=True, blank=True)
+    section = models.ForeignKey(Section, on_delete=models.SET_NULL,null=True, default='')
+    campuses = models.ManyToManyField(Campus,blank=True, default='')
+    admin_campuses = models.ManyToManyField(Campus,blank=True, default='',related_name='admin_campuses')
+    subjects = models.CharField(default='',max_length=200,blank=True)
+    classes = models.ManyToManyField(Class,default='',blank=True)
+    is_deleted = models.BooleanField(default=False)
+    class Meta:
+        
+        db_table = 'teacher_school_profiles'
+
+
+    def __str__(self):
+        try:
+            return f"{self.teacher.user.first_name} {self.school.name}"
+        except Exception:
+            return str(self.id)
+
+    # def save(self,*args,**kwargs):
+    #     try:
+    #         self.payment_ref=self.payment.payment_ref
+    #     except Exception:
+    #         pass
+
+    #     super(Applications,self).save()
+    def delete(self,*args,**kwargs):
+        self.is_deleted = True
+        super(TeacherSchoolProfile,self).save()
+
+
+
 class JoinRequest(models.Model):
     user=models.ForeignKey(User,on_delete=models.CASCADE,null=True,blank=False)
     school=models.ForeignKey(School,on_delete=models.CASCADE,null=True,blank=False)
     date_time_added = models.DateTimeField(auto_now_add=True)
     is_accepted = models.BooleanField(default=False)
     is_rejected = models.BooleanField(default=False)
+    is_deleted = models.BooleanField(default=False)
 
     class Meta:
         
@@ -60,3 +91,7 @@ class JoinRequest(models.Model):
     #     if self.name == 'Premium':
     #         self.price=5000
     #     super(JoinRequest,self).save()
+
+    def delete(self,*args,**kwargs):
+        self.is_deleted = True
+        super(JoinRequest,self).save()

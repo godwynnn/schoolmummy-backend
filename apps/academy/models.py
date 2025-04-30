@@ -38,6 +38,7 @@ class Campus(models.Model):
     sections = models.CharField(default='',max_length=200,blank=True)
     mode = models.CharField(default='',max_length=200,blank=True)
     gender = models.CharField(default='',max_length=200,blank=True)
+    admins = models.ManyToManyField(User,blank=True, default='')
 
     def __str__(self) -> str:
         return self.name

@@ -471,14 +471,18 @@ class JoinRequestView(APIView):
 
     def post(self,request):
         try:
-            JoinRequest.objects.get(school=request.data['school'],user=request.user,is_accepted=False,is_rejected=False)
+            JoinRequest.objects.get(school=request.data['school'],user=request.user,is_accepted=False,is_rejected=False,is_deleted = False)
             return Response( {'status':'error','error':'You already have a pending request'},status=status.HTTP_202_ACCEPTED)
         except ObjectDoesNotExist:
             try:
-                JoinRequest.objects.get(school=request.data['school'],user=request.user,is_accepted=True,is_rejected=False)
+                JoinRequest.objects.get(school=request.data['school'],user=request.user,is_accepted=True,is_deleted = False)
                 return Response( {'status':'error','error':'Your request has been approved for this school'},status=status.HTTP_202_ACCEPTED)
             except ObjectDoesNotExist:
-                pass
+                try:
+                    JoinRequest.objects.get(school=request.data['school'],user=request.user,is_rejected=True,is_deleted = False)
+                    return Response( {'status':'error','error':'Sorry! Your request was rejected.'},status=status.HTTP_202_ACCEPTED)
+                except ObjectDoesNotExist:
+                    pass
         serializer = JoinRequestSerializer(data=request.data)
         if serializer.is_valid():
             join_request = serializer.save()
