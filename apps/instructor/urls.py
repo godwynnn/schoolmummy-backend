@@ -70,6 +70,11 @@ urlpatterns = [
         cviews.JoinRequestView.as_view(),
         name="instructor_join_request",
     ),
+    path(
+        "school-profiles",
+        cviews.SchoolProfilesView.as_view(),
+        name="instructor_profiles",
+    ),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 
 urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)

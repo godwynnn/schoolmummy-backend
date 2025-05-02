@@ -16,8 +16,8 @@ from apps.accounts.email_sender import EmailSender
 from apps.accounts.threads import EmailThread
 from rest_framework.response import Response
 from apps.administrator.models import Administrator
-from apps.instructor.models import JoinRequest, Teacher
-from apps.instructor.serializer import JoinRequestSerializer
+from apps.instructor.models import JoinRequest, Teacher, TeacherSchoolProfile
+from apps.instructor.serializer import JoinRequestSerializer, TeacherSchoolProfileSerializer
 from apps.student.models import *
 from apps.utils.email_sender import resend_sendmail
 from sms import settings
@@ -63,6 +63,11 @@ def contextObj(request):
     data['session'] = Sessions.objects.get(is_current=True) 
     return data
 
+
+def getAllTeacherSchoolProfile(request):
+    teacher_profiles = TeacherSchoolProfile.objects.filter(teacher__user=request.user,is_deleted=False)
+    serialized_profiles = TeacherSchoolProfileSerializer(teacher_profiles,many=True).data
+    return serialized_profiles
 
 class TeachACourse(InstructorCheck, TemplateView):
     def get(self, request):
@@ -350,7 +355,6 @@ class EditScore(InstructorCheck, APIView):
             try:
                 score_instance.save()
             except IntegrityError as e:
-                print('Great')
                 return JsonResponse({'status':'danger','message':"Score record already exist for this student"})
         else:
             return JsonResponse({'status':'danger','message':score_instance.errors})
@@ -499,3 +503,11 @@ class JoinRequestView(APIView):
         else:
             print(serializer.errors)
             return Response({'status':'error', 'error':str(serializer.error_messages)},status=status.HTTP_400_BAD_REQUEST)
+
+
+
+class SchoolProfilesView(APIView):
+    permission_classes=([IsAuthenticated])
+
+    def get(self, request):
+        return Response( { 'profiles':getAllTeacherSchoolProfile(request), 'status':'success',},status=status.HTTP_202_ACCEPTED)

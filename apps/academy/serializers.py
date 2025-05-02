@@ -3,7 +3,7 @@ from rest_framework import serializers
 from apps.academy.models import Attendance, Campus, Class, School, Section
 from apps.authentication.models import User
 from apps.authentication.serializers import UserSerializer
-from apps.instructor.models import Teacher, TeacherSchoolProfile
+from apps.instructor.models import Teacher, TeacherCampusProfile, TeacherSchoolProfile
 from apps.student.models import Score, Student
 from apps.student.serializers import StudentSerializer
 
@@ -22,6 +22,15 @@ class SectionSerializer(serializers.ModelSerializer):
     class Meta:
         model = Section
         fields = '__all__'
+
+
+
+class TeacherCampusSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = TeacherCampusProfile
+        fields = '__all__'
+
+
 
 class ClassSerializer(serializers.ModelSerializer):
     class Meta:
@@ -60,7 +69,14 @@ class TeacherSerializer(serializers.ModelSerializer):
         representation['last_name'] = user.last_name
         representation['gender'] = user.gender
         representation['email'] = user.email
-        representation['classes'] = ClassSerializer(instance.classes,many=True).data
+        campus_profile = TeacherCampusProfile.objects.filter(teacher=instance.teacher.id,school=instance.school.id,is_deleted= False)
+        representation['campuses'] = TeacherCampusSerializer(campus_profile,many=True).data
+        classes = []
+        for campus in campus_profile:
+            for teacher_class in campus.classes.all():
+                if not teacher_class in classes:
+                    classes.append(teacher_class)
+        representation['classes'] = ClassSerializer(classes,many=True).data
         return representation
     
 
