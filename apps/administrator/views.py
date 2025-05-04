@@ -20,11 +20,11 @@ from django.http import HttpResponseRedirect
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 import json
-from apps.academy.models import Campus, Class
+from apps.academy.models import Campus, Class, Subject
 from apps.academy.serializers import CampusSerializer, SchoolSerializer
 from apps.administrator.serializers import AdminChosenPlanSerializer, AdminPlanSerializer
 from apps.authentication.serializers import UserSerializer
-from apps.instructor.models import JoinRequest, Teacher, TeacherCampusProfile, TeacherSchoolProfile
+from apps.instructor.models import JoinRequest, Teacher, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
 from apps.instructor.serializer import JoinRequestSerializer
 from apps.pay.models import MonthlySubscription
 from apps.pay.serializers import MonthlySubscriptionSerializer
@@ -626,10 +626,41 @@ class AssignTeacherToClass(APIView):
                 return Response({'status':'error','error':'Campus Profile not found for this teacher'})
         except Exception as e:
             return Response({'status':'error','error':str(e)})
+        TeacherClassProfile.objects.filter(campus=campus_id,teacher=teacher_campus_profile.teacher).delete()
+        for class_id in class_ids:
+            campus_class = Class.objects.get(id=class_id)
+            TeacherClassProfile.objects.create(school=teacher_campus_profile.school, campus=teacher_campus_profile.campus,teacher=teacher_campus_profile.teacher,campus_class=campus_class)
+        return Response({'status':'success','schools':get_all_schools(request)})
+
+
+
+class AssignSubjectToTeacher(APIView):
+    permission_classes=([IsAuthenticated])
+
+    def post(self,request):
+        teacher_id = request.data['teacher_id']
+        subject_ids = request.data['subject_ids']
+        class_id = request.data['class_id']
+        campus_id = request.data['campus_id']
+        school_id = request.data['school_id']
         try:
-            teacher_campus_profile.classes.clear()
-            for class_id in class_ids:
-                teacher_campus_profile.classes.add(Class.objects.get(id=class_id))
+            # teacher = Teacher.objects.get(id=teacher_id)
+            try:
+                teacher_school_profile = TeacherSchoolProfile.objects.get(id = teacher_id, school= school_id,is_deleted=False )
+            except ObjectDoesNotExist: 
+                return Response({'status':'error','error':'Teacher Profile not found for this teacher'})
+            try:
+                teacher_campus_profile = TeacherCampusProfile.objects.get(teacher = teacher_school_profile.teacher, school= school_id, campus = campus_id,is_deleted = False )
+            except ObjectDoesNotExist: 
+                return Response({'status':'error','error':'Campus Profile not found for this teacher'})
+        except Exception as e:
+            return Response({'status':'error','error':str(e)})
+        teacher_class = TeacherClassProfile.objects.get(campus=campus_id, campus_class=class_id, teacher=teacher_campus_profile.teacher,is_deleted=False)
+
+        try:
+            teacher_class.subjects.clear()
+            for subject_id in subject_ids:
+                teacher_class.subjects.add(Subject.objects.get(id=subject_id))
         except Exception as e:
             return Response({'status':'error','error':str(e)})
         return Response({'status':'success','schools':get_all_schools(request)})

@@ -15,7 +15,7 @@ def resend_sendmail(subject,recipient_list,message):
 
     subject = subject
     recipient_list = recipient_list
-    from_email = "info@apptomatch.com"
+    from_email = "info@schoolmummy.com"
     message = message
 
 
@@ -40,8 +40,8 @@ def resend_sendmail(subject,recipient_list,message):
 
 
 def sendmail(subject,recipient_list,message,customize = None,**kwargs):
-    SENDER ="Apptomatch"
-    SENDERNAME ="Apptomatch LLC"
+    SENDER ="SchoolMummy"
+    SENDERNAME ="SchoolMummy"
     RECIPIENT  = ', '.join(recipient_list)
     SMTP_USER = settings.SMTP_USER
     SMTP_PASSWORD = settings.SMTP_PASSWORD

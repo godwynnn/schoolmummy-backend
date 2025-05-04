@@ -1,5 +1,5 @@
 from django.db import models
-from apps.academy.models import Campus, Class, Courses, DaysPerWeek, School,Section
+from apps.academy.models import Campus, Class, Courses, DaysPerWeek, School,Section, Subject
 from apps.authentication.models import User
 
 # Create your models here.
@@ -75,13 +75,44 @@ class TeacherCampusProfile(models.Model):
     section = models.ForeignKey(Section, on_delete=models.SET_NULL,null=True, default='')
     campus = models.ForeignKey(Campus,models.SET_NULL,null=True, blank=True, default='')
     is_admin = models.BooleanField(default=False)
-    subjects = models.CharField(default='',max_length=200,blank=True)
-    classes = models.ManyToManyField(Class,default='',blank=True)
     is_deleted = models.BooleanField(default=False)
 
     class Meta:
         
         db_table = 'teacher_campus_profile'
+
+
+    def __str__(self):
+        try:
+            return f"{self.teacher.user.first_name} {self.school.name}"
+        except Exception:
+            return str(self.id)
+
+    # def save(self,*args,**kwargs):
+    #     try:
+    #         self.payment_ref=self.payment.payment_ref
+    #     except Exception:
+    #         pass
+
+    #     super(Applications,self).save()
+    def delete(self,*args,**kwargs):
+        self.is_deleted = True
+        super(TeacherCampusProfile,self).save()
+
+
+class TeacherClassProfile(models.Model):
+    id = models.BigAutoField(primary_key=True)
+    teacher = models.ForeignKey(Teacher, models.CASCADE, default='', blank=True, null=True)
+    school = models.ForeignKey(School,models.SET_NULL,null=True, default='', blank=True,)
+    date_time_added = models.DateTimeField(auto_now_add=True,null=True, blank=True)
+    campus = models.ForeignKey(Campus,models.SET_NULL,null=True, blank=True, default='')
+    subjects = models.ManyToManyField(Subject, default='',blank=True)
+    campus_class = models.ForeignKey(Class,models.SET_NULL,null=True, default='',blank=True)
+    is_deleted = models.BooleanField(default=False)
+
+    class Meta:
+        
+        db_table = 'teacher_class_profile'
 
 
     def __str__(self):

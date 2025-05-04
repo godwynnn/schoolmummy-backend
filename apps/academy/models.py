@@ -10,6 +10,91 @@ from apps.utils.files import upload_school_file, upload_user_avatar
 
 
 
+class Sessions(models.Model):
+    month = models.CharField(default='',blank=True,max_length=20)
+    start_date = models.DateField(default=datetime.now, blank=True)
+    end_date = models.DateField(default=datetime.now,blank=True)
+    foundation_start_date = models.DateField(default=datetime.now,blank=True)
+    foundation_end_date = models.DateField(default=datetime.now,blank=True)
+    tuition_fee = models.IntegerField(default=0)
+    name = models.CharField(max_length=200,default='',blank=True)
+    start_year = models.IntegerField(default=0)
+    end_year = models.IntegerField(default=0)
+    is_current = models.BooleanField(default=False)
+    is_past = models.BooleanField(default=False)
+
+
+    class Meta:
+        db_table = 'sessions'
+
+
+    def __str__(self):
+        return f'{self.name}'
+    
+    def save(self, *args,**kwargs):
+        self.name = f'{self.start_year}/{self.end_year}'
+        if datetime.now().month >= 9 and self.start_year == datetime.now().year:
+            past_sessions = Sessions.objects.filter(is_current=True).update(is_current = False)
+            self.is_current = True
+        if self.end_year < datetime.now().year:
+            self.is_past = True
+        super(Sessions,self).save( *args,**kwargs)
+
+        
+class Section(models.Model):
+    name = models.CharField(max_length=200,default='',blank=False)
+    index = models.IntegerField(default=0)
+
+    def __str__(self) -> str:
+        return self.name
+    
+
+    def save(self, *args,**kwargs):
+        super(Section,self).save( *args,**kwargs)
+
+
+
+    
+class Class(models.Model):
+    # name = models.CharField(default='',max_length=50,blank=True)
+    index = models.IntegerField(default=0)
+    section = models.ForeignKey(Section, on_delete=models.SET_NULL,null=True, default=None,blank=True)
+    subjects_taken = models.IntegerField(default=0)
+
+    # def save(self, *args,**kwargs):
+    #     self.name = f'{self.section.name} {self.index}'
+    #     super(Class,self).save( *args,**kwargs)
+
+
+    def __str__(self) -> str:
+        return f'{self.section.name} {self.index}'
+
+class Term(models.Model):
+    name = models.CharField(default='',max_length=200,blank=True)
+    session = models.ForeignKey(Sessions,on_delete=models.CASCADE,blank=True, default='')
+    index = models.IntegerField(default=0)
+    start_date = models.DateField(default=datetime.now, blank=True)
+    end_date = models.DateField(default=datetime.now,blank=True)
+    is_current = models.BooleanField(default=False)
+    is_past = models.BooleanField(default=False)
+
+    def __str__(self) -> str:
+        return f"{self.session.name} {self.name}"
+
+    def save(self, *args,**kwargs):
+        terms = ['First','Second','Third']
+        self.name = f"{terms[self.index-1]} Term"
+        super(Term,self).save( *args,**kwargs)
+
+class Subject(models.Model):
+    name = models.CharField(default='',max_length=200,blank=True)
+    teacher = models.ForeignKey(User,on_delete=models.SET_NULL, null=True,blank=True, default='')
+
+
+    def __str__(self) -> str:
+        return self.name
+
+
 
 class School(models.Model):
     user = models.ForeignKey(User,on_delete=models.SET_NULL,null=True,blank=True)
@@ -17,7 +102,7 @@ class School(models.Model):
     location = models.CharField(default='',max_length=500,blank=True)
     school_id = models.CharField(default='',max_length=200,blank=True)
     logo = models.ImageField(upload_to=upload_school_file, blank=True, null=True)
-    sections = models.CharField(default='',max_length=200,blank=True)
+    sections = models.ManyToManyField(Section, default='',max_length=200,blank=True)
     mode = models.CharField(default='',max_length=200,blank=True)
     gender = models.CharField(default='',max_length=200,blank=True)
 
@@ -35,7 +120,7 @@ class Campus(models.Model):
     latitude = models.CharField(default='',max_length=20,blank=True)
     campus_id = models.CharField(default='',max_length=200,blank=True)
     photo = models.ImageField(upload_to=upload_school_file, blank=True, null=True)
-    sections = models.CharField(default='',max_length=200,blank=True)
+    sections = models.ManyToManyField(Section, default='',max_length=200,blank=True)
     mode = models.CharField(default='',max_length=200,blank=True)
     gender = models.CharField(default='',max_length=200,blank=True)
     admins = models.ManyToManyField(User,blank=True, default='')
@@ -98,35 +183,7 @@ class Levels(models.Model):
 
 
 
-class Sessions(models.Model):
-    month = models.CharField(default='',blank=True,max_length=20)
-    start_date = models.DateField(default=datetime.now, blank=True)
-    end_date = models.DateField(default=datetime.now,blank=True)
-    foundation_start_date = models.DateField(default=datetime.now,blank=True)
-    foundation_end_date = models.DateField(default=datetime.now,blank=True)
-    tuition_fee = models.IntegerField(default=0)
-    name = models.CharField(max_length=200,default='',blank=True)
-    start_year = models.IntegerField(default=0)
-    end_year = models.IntegerField(default=0)
-    is_current = models.BooleanField(default=False)
-    is_past = models.BooleanField(default=False)
 
-
-    class Meta:
-        db_table = 'sessions'
-
-
-    def __str__(self):
-        return f'{self.name}'
-    
-    def save(self, *args,**kwargs):
-        self.name = f'{self.start_year}/{self.end_year}'
-        if datetime.now().month >= 9 and self.start_year == datetime.now().year:
-            past_sessions = Sessions.objects.filter(is_current=True).update(is_current = False)
-            self.is_current = True
-        if self.end_year < datetime.now().year:
-            self.is_past = True
-        super(Sessions,self).save( *args,**kwargs)
 
 class DaysPerWeek(models.Model):
     days = models.CharField(default='',blank=True,max_length=100)
@@ -276,59 +333,6 @@ class Assignments(models.Model):
             return self.id
 
 
-class Section(models.Model):
-    name = models.CharField(max_length=200,default='',blank=False)
-    index = models.IntegerField(default=0)
-
-    def __str__(self) -> str:
-        return self.name
-    
-
-    def save(self, *args,**kwargs):
-        super(Section,self).save( *args,**kwargs)
-
-
-
-class Class(models.Model):
-    # name = models.CharField(default='',max_length=50,blank=True)
-    index = models.IntegerField(default=0)
-    section = models.ForeignKey(Section, on_delete=models.SET_NULL,null=True, default=None,blank=True)
-    subjects_taken = models.IntegerField(default=0)
-    campus = models.ForeignKey(Campus,null=True,on_delete=models.SET_NULL,blank=True)
-
-    # def save(self, *args,**kwargs):
-    #     self.name = f'{self.section.name} {self.index}'
-    #     super(Class,self).save( *args,**kwargs)
-
-
-    def __str__(self) -> str:
-        return f'{self.section.name} {self.index}'
-    
-
-class Term(models.Model):
-    name = models.CharField(default='',max_length=200,blank=True)
-    session = models.ForeignKey(Sessions,on_delete=models.CASCADE,blank=True, default='')
-    index = models.IntegerField(default=0)
-    start_date = models.DateField(default=datetime.now, blank=True)
-    end_date = models.DateField(default=datetime.now,blank=True)
-    is_current = models.BooleanField(default=False)
-    is_past = models.BooleanField(default=False)
-
-    def __str__(self) -> str:
-        return f"{self.session.name} {self.name}"
-
-    def save(self, *args,**kwargs):
-        terms = ['First','Second','Third']
-        self.name = f"{terms[self.index-1]} Term"
-        super(Term,self).save( *args,**kwargs)
-
-class Subject(models.Model):
-    name = models.CharField(default='',max_length=200,blank=True)
-    teacher = models.ForeignKey(User,on_delete=models.SET_NULL, null=True,blank=True, default='')
-
-
-    def __str__(self) -> str:
-        return self.name
 
 
 class Attendance(models.Model):

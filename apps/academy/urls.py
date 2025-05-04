@@ -11,6 +11,7 @@ from .views import *
 urlpatterns = [
     path('classes', ClassesView.as_view(), name='academy_classes'),
     path('schools', SchoolsView.as_view(), name='academy_schools'),
+    path('subjects', SubjectsView.as_view(), name='academy_subjects'),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
  
 urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)

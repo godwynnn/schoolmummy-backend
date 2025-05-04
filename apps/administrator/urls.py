@@ -26,6 +26,7 @@ urlpatterns = [
     path('teacher/assign-school',AssignTeacherToSchool.as_view(),name='admin_teacher_assign_school'),
     path('teacher/assign-campus',AssignTeacherToCampus.as_view(),name='admin_teacher_assign_campus'),
     path('teacher/assign-class',AssignTeacherToClass.as_view(),name='admin_teacher_assign_class'),
+    path('teacher/assign-subject',AssignSubjectToTeacher.as_view(),name='admin_teacher_assign_subject'),
     path('teacher/remove',RemoveTeacherFromSchool.as_view(),name='admin_teacher_remove'),
     path('make-campus-admin',MakeAdminCampus.as_view(),name='admin_make_campus_admin'),
 
