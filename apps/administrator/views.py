@@ -544,6 +544,8 @@ class AssignTeacherToCampus(APIView):
                 return Response({'status':'error','error':'Teacher Profile not found for this school'})
             
             exsiting_teacher_campus_profiles = TeacherCampusProfile.objects.filter(teacher=teacher_school_profile.teacher, school=teacher_school_profile.school,is_deleted=False )
+            
+            TeacherClassProfile.objects.filter(campus__in=campus_ids,teacher=teacher_school_profile.teacher).delete()
             for campus in exsiting_teacher_campus_profiles:
                 if campus.id not in campus_ids:
                     campus.delete()

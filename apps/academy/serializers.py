@@ -107,7 +107,8 @@ class TeacherSerializer(serializers.ModelSerializer):
         subjects = []
         for teacher_class in representation['classes']:
             for subject in teacher_class['subjects']:
-                subjects.append(subject['name'])
+                if subject['name'] not in subjects:
+                    subjects.append(subject['name'])
         representation['subjects'] = subjects
         return representation
     
