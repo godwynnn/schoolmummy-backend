@@ -46,8 +46,8 @@ urlpatterns = [
         name="instructor_subject_scores",
     ),
     path(
-        "add-score/<int:class_id>/<int:subject_id>",
-        cviews.AddScore.as_view(),
+        "scores",
+        cviews.Scores.as_view(),
         name="instructor_add_score",
     ),
     path(

@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from apps.academy.models import Attendance, Campus, Class, School, Section, Subject
+from apps.academy.models import Attendance, Campus, Class, School, Section, Subject, Term
 from apps.authentication.models import User
 from apps.authentication.serializers import UserSerializer
 from apps.instructor.models import Teacher, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
@@ -24,9 +24,16 @@ class SubjectSerializer(serializers.ModelSerializer):
         model = Subject
         fields = '__all__'
 
+
 class SectionSerializer(serializers.ModelSerializer):
     class Meta:
         model = Section
+        fields = '__all__'
+
+
+class TermSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Term
         fields = '__all__'
 
 

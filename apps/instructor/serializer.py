@@ -1,10 +1,10 @@
 from rest_framework import serializers
 
-from apps.academy.models import Campus, Class, School, Section
+from apps.academy.models import Campus, Class, School, Section, Subject
 from apps.authentication.models import User
 from apps.authentication.serializers import UserSerializer
-from apps.student.models import Student
-from .models import Teacher,JoinRequest, TeacherCampusProfile, TeacherSchoolProfile
+from apps.student.models import Score, Student
+from .models import Teacher,JoinRequest, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
 
 
 class SchoolSerializer(serializers.ModelSerializer):
@@ -50,6 +50,30 @@ class CampusSerializer(serializers.ModelSerializer):
         model = Campus
         fields = '__all__'
 
+class SubjectSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Subject
+        fields = '__all__'
+        
+class TeacherClassProfileSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = TeacherClassProfile
+        fields = '__all__'
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        representation['class'] = ClassSerializer(instance.campus_class,many=False).data
+        # classes = []
+        # for campus in campus_profile:
+        #     for teacher_class in campus.classes.all():
+        #         if not teacher_class in classes:
+        #             classes.append(teacher_class)
+        representation['subjects'] = SubjectSerializer(instance.subjects,many=True).data
+        representation['students'] =StudentSerializer(Student.objects.filter(campus=instance.campus.id,current_class=instance.campus_class.id),many=True).data
+
+        return representation
+    
+
 class TeacherCampusProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = TeacherCampusProfile
@@ -58,13 +82,24 @@ class TeacherCampusProfileSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-        representation['classes'] = ClassSerializer(instance.classes,many=True).data
+        representation['class_profiles'] = TeacherClassProfileSerializer(TeacherClassProfile.objects.filter(campus = instance.campus.id),many=True).data
         representation['campus'] = CampusSerializer(instance.campus,many=False).data
-        representation['students'] =StudentSerializer(Student.objects.filter(campus=instance.campus.id,current_class__in=instance.classes.all()),many=True).data
+        representation['students'] =StudentSerializer(Student.objects.filter(campus=instance.campus.id),many=True).data
 
         return representation
 
 
+class ScoreSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Score
+        fields = '__all__'
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        representation['student'] =StudentSerializer(instance.student,many=False).data
+
+        return representation
+    
 class ClassSerializer(serializers.ModelSerializer):
     class Meta:
         model = Class

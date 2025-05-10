@@ -49,7 +49,9 @@ class CreateSession():
     def task(self,**kwargs):
         if datetime.datetime.now().month>=7:
             session = Sessions.objects.get_or_create(start_year=datetime.datetime.now().year,end_year=datetime.datetime.now().year+1)
-           
+        else:
+            session = Sessions.objects.get_or_create(start_year=datetime.datetime.now().year-1,end_year=datetime.datetime.now().year)
+
 
 class CreateTerm():
     def __init__(self,**kwargs) -> None:
@@ -144,7 +146,6 @@ class SendScheduledEmail():
             threading.Thread(sendmail,args=(receiver_emails[:500], message, message, email.subject)).start()
         else:
             if pending_ids:
-                print(pending_ids)
                 file_name = email.subject.lower().strip().replace(' ','_')
                 template_path = f'ads_email/templates/emails/{file_name}.html'
                 email_template = open(template_path, 'w')

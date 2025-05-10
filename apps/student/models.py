@@ -147,16 +147,18 @@ class StudentCourses(models.Model):
 
 
 class Score(models.Model):
-    student = models.ForeignKey(Student,on_delete=models.SET_NULL,null=True)
+    student = models.ForeignKey(Student,on_delete=models.CASCADE,null=True)
     subject = models.ForeignKey(Subject,on_delete=models.SET_NULL,null=True, default='')
     ca = models.IntegerField(default=0)
     test = models.IntegerField(default=0)
-    exam = models.IntegerField(default=0)
+    mid_term_project = models.IntegerField(default=0)
+    mid_term_exam = models.IntegerField(default=0)
+    final_exam = models.IntegerField(default=0)
     total = models.IntegerField(default=0)
     grade = models.CharField(default='',blank=True,max_length=10)
     comment= models.CharField(default='',max_length=200,blank=True)
-    term = models.ForeignKey(Term,on_delete=models.DO_NOTHING,default = '')
-    student_class = models.ForeignKey(Class,on_delete=models.SET_NULL,null=True,blank=True,default='')
+    term = models.ForeignKey(Term,on_delete=models.SET_NULL,null=True,default = '')
+    student_class = models.ForeignKey(Class,on_delete=models.SET_NULL,null=True,default='')
 
     class Meta:
         constraints = [
@@ -190,9 +192,38 @@ class Score(models.Model):
             self.grade = 'F'
 
     def save(self,*args,**kwargs):
-        self.total = self.ca + self.test +self.exam
+        self.total = self.ca + self.test +self.mid_term_exam +self.mid_term_project +self.final_exam
         self.set_grade()
         super(Score,self).save()
+
+
+
+    def __str__(self):
+        try:
+            return f"{self.student.user.first_name} {self.subject.name} {self.total}"
+        except Exception:
+            return str(self.id)
+
+
+
+class Result(models.Model):
+    student = models.ForeignKey(Student,on_delete=models.SET_NULL,null=True)
+    scores = models.ManyToManyField(Score,default='')
+    term = models.ForeignKey(Term,on_delete=models.DO_NOTHING,default = '')
+    student_class = models.ForeignKey(Class,on_delete=models.SET_NULL,null=True,blank=True,default='')
+    comment= models.CharField(default='',max_length=200,blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['student','term'],name='unique_result')
+        ]
+
+        db_table = 'result'
+
+
+    def save(self,*args,**kwargs):
+
+        super(Result,self).save()
 
 
 

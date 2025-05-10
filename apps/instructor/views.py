@@ -17,17 +17,15 @@ from apps.accounts.threads import EmailThread
 from rest_framework.response import Response
 from apps.administrator.models import Administrator
 from apps.instructor.models import JoinRequest, Teacher, TeacherSchoolProfile
-from apps.instructor.serializer import JoinRequestSerializer, TeacherSchoolProfileSerializer
+from apps.instructor.serializer import JoinRequestSerializer, ScoreSerializer, TeacherSchoolProfileSerializer
 from apps.student.models import *
 from apps.utils.email_sender import resend_sendmail
 from sms import settings
 from apps.authentication.models import User
-from apps.student.serializers import ScoreSerializer
 from django.db.utils import IntegrityError
 from rest_framework.views import APIView, status
 import openpyxl
 from rest_framework.permissions import IsAuthenticated,AllowAny
-
 import pandas as pd
 from django.conf import settings
 
@@ -294,42 +292,36 @@ class Dashboard(InstructorCheck, TemplateView):
     
 
 
-class AddScore(InstructorCheck, TemplateView):
+class Scores(APIView):
+    permission_classes = ([IsAuthenticated])
 
-    def get(self,request,class_id,subject_id):
-        template = 'instructor/add_score.html'
-        context = contextObj(request)
-        try:
-            current_class = Class.objects.get(id = class_id)
-        except ObjectDoesNotExist:
-            return JsonResponse({'form':"<p class='text-danger'>Class not found>/p>"})
-        students = Student.objects.filter(current_class=current_class)
-        context['students'] = students    
-        context['class'] = current_class        
-        subject = Subject.objects.get(teacher = request.user,id=subject_id)
-        context['subject'] = subject
-        context['term'] = Term.objects.get(is_current = True)
-        form  = render_to_string(template,context,request)
-        return JsonResponse({'form':form})
+    def get(self,request):  
+        term_id = request.GET.get('term_id')
+        subject_id = request.GET.get('subject_id')
+        class_id = request.GET.get('class_id')
+        scores = ScoreSerializer(Score.objects.filter(term=term_id,student_class=class_id),many=True).data
+        return Response({'scores':scores,'status':'success'})
     
-    def post(self,request,class_id,subject_id):
-        context =contextObj(request)
-        score_instance = ScoreSerializer(data = request.POST)
-        if score_instance.is_valid():
+    def post(self,request):
+        score = ScoreSerializer(data=request.data)
+        if score.is_valid():
             try:
-                score_instance.save()
-            except IntegrityError as e:
-                return JsonResponse({'status':'danger','message':"Score record already exist for this student"})
-        else:
-            return JsonResponse({'status':'danger','message':score_instance.errors})
-        scores = Score.objects.filter(student_class = class_id,subject = subject_id,term = score_instance.instance.term)
-        context['scores'] = scores
-        context['subject'] = Subject.objects.get(id=subject_id)
-        context['class'] = Class.objects.get(id=class_id)
+                score = score.save()
+            except Exception as e:
+                if 'unique' in str(e).lower():
+                    error = "Student's Score already added!"
+                else:
+                    error = str(e)
+                return Response({'status':'error','error':error})
 
-        template = 'instructor/score_items.html'
-        scores_html  = render_to_string(template,context,request)
-        return JsonResponse({'status':'success','message':"Score added successfully <i class='fa fa-check-circle'></i>",'html':scores_html})
+            result = Result.objects.get_or_create(student=score.student,term=score.term,student_class=score.student_class)[0]
+            if score not in result.scores.all():
+                result.scores.add(score)
+            scores = ScoreSerializer(Score.objects.filter(student_class = score.student_class,term=score.term),many=True).data
+            return Response({'status':'success','scores':scores})
+        else:
+            return Response({'status':'error','error':score.errors})
+
         
     
 class EditScore(InstructorCheck, APIView):
