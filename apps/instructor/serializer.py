@@ -97,7 +97,9 @@ class ScoreSerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         representation = super().to_representation(instance)
         representation['student'] =StudentSerializer(instance.student,many=False).data
-
+        user = User.objects.get(id=instance.student.user.id)
+        representation['first_name']=user.first_name
+        representation['last_name'] = user.last_name
         return representation
     
 class ClassSerializer(serializers.ModelSerializer):

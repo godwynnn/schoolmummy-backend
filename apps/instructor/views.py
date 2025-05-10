@@ -322,6 +322,34 @@ class Scores(APIView):
         else:
             return Response({'status':'error','error':score.errors})
 
+    def put(self,request):
+        score = Score.objects.get(id=request.data['id'])
+        score = ScoreSerializer(instance = score, data=request.data)
+        if score.is_valid():
+            try:
+                score = score.save()
+            except Exception as e:
+                if 'unique' in str(e).lower():
+                    error = "Student's Score already added!"
+                else:
+                    error = str(e)
+                return Response({'status':'error','error':error})
+            scores = ScoreSerializer(Score.objects.filter(student_class = score.student_class,term=score.term),many=True).data
+            return Response({'status':'success','scores':scores})
+        else:
+            return Response({'status':'error','error':score.errors})
+        
+    def delete(self,request):
+        try:
+            score = Score.objects.get(id=request.data['id'])
+            score.delete()
+            scores = ScoreSerializer(Score.objects.filter(student_class = score.student_class,term=score.term),many=True).data
+            return Response({'status':'success','scores':scores})
+        except ObjectDoesNotExist:
+        
+         return Response({'status':'error','error':'Score does not exist'})
+       
+
         
     
 class EditScore(InstructorCheck, APIView):
