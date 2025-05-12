@@ -15,7 +15,7 @@ def resend_sendmail(subject,recipient_list,message):
 
     subject = subject
     recipient_list = recipient_list
-    from_email = "info@schoolmummy.com"
+    from_email = "team@schoolmummy.com"
     message = message
 
 
