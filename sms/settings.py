@@ -35,10 +35,11 @@ ENV = config('ENV')
 
 ALLOWED_HOSTS = ['api.schoolmummy.com', '127.0.0.1',]
 CSRF_TRUSTED_ORIGINS = [
-    'https://schoolmummy.com', 'https://api.schoolmummy.com',
+   'https://api.schoolmummy.com', 'https://app.schoolmummy.com','http://127.0.0.1:5173','http://localhost:5173'
 ]
 CORS_ALLOWED_ORIGINS = [
-    'https://api.schoolmummy.com'
+    "http://localhost:5173",
+    'https://app.schoolmummy.com'
 ]
 
 CORS_ALLOW_CREDENTIALS = True
