@@ -33,15 +33,12 @@ DEBUG = bool(config('DEBUG'))
 ENV = config('ENV')
 
 
-ALLOWED_HOSTS = ['api.sms.com', '127.0.0.1',]
+ALLOWED_HOSTS = ['api.schoolmummy.com', '127.0.0.1',]
 CSRF_TRUSTED_ORIGINS = [
-    'https://sms.com', 'https://api.sms.com', 'https://sms-backend.vercel.app','http://127.0.0.1:5173','http://localhost:5173'
+    'https://schoolmummy.com', 'https://api.schoolmummy.com',
 ]
 CORS_ALLOWED_ORIGINS = [
-    "http://localhost:5173",
-    'https://sms-backend.vercel.app',
-    'https://sms.com',
-    'https://api.sms.com'
+    'https://api.schoolmummy.com'
 ]
 
 CORS_ALLOW_CREDENTIALS = True
