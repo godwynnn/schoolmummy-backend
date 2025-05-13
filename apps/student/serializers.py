@@ -26,6 +26,26 @@ class ScoreSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
+class TermSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Term
+        fields = '__all__'
+
+
+class ResultSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Result
+        fields = '__all__'
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        representation['scores'] = ScoreSerializer(instance.scores,many=True).data
+        representation['class'] = ClassSerializer(instance.student_class,many=False).data
+        representation['term'] = TermSerializer(instance.term,many=False).data
+        representation['str'] = f'{instance.student_class.section.name} {instance.student_class.index}  {instance.term.name}'
+        return representation
+
+
 class ApplicationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Applications

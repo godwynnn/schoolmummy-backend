@@ -14,9 +14,9 @@ urlpatterns = [
 
     path('add-course', cviews.AddCourse.as_view(), name='student_add_course'),
     path('scores', cviews.MyScoreView.as_view(), name='student_scores'),
-    path('result/<str:class_id>/<str:term_id>', cviews.Result.as_view(), name='student_result'),
+    # path('result/<str:class_id>/<str:term_id>', cviews.Result.as_view(), name='student_result'),
     path('result/<str:class_id>/<str:term_id>/download', cviews.DownloadResult.as_view(), name='student_download_result'),
-    path('results', cviews.MyResultView.as_view(), name='student_results'),
+    path('results', cviews.Results.as_view(), name='student_results'),
     path('courses', cviews.FindCourse.as_view(), name='student_courses'),
     path('classrooms', cviews.StudentClassrooms.as_view(), name='student_my_classrooms'),
     path('category-courses', cviews.CategoryCourses.as_view(), name='student_category_courses'),

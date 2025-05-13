@@ -1,7 +1,6 @@
 import calendar
 import io
-import os
-import re
+from rest_framework.permissions import IsAuthenticated,AllowAny
 from django.shortcuts import render, redirect
 from django.core.exceptions import ObjectDoesNotExist
 from django.urls import reverse
@@ -18,6 +17,7 @@ from apps.student.serializers import (
     ApplicationSerializer,
     CategorySerializer,
     CourseSerializer,
+    ResultSerializer,
 )
 from .models import *
 from sms import settings
@@ -538,45 +538,27 @@ def get_student(request):
     return student
 
 
-class MyResultView( StudentCheck, TemplateView):
-
+class Results( APIView):
+    permission_classes= ([IsAuthenticated])
     def get(self, request):
-        html = "student/results.html"
-        context = contextObj(request)
-        student = get_student(request)
-        scores = Score.objects.filter(student=student)
-        results = []
-        for score in scores:
-            if [score.term, score.student_class] in results:
-                pass
-            else:
-                results.append([score.term, score.student_class])
-        results.sort(key=lambda x: x[0].session.start_date)
-        current_term = Term.objects.get(is_current=True)
-        scores = Score.objects.filter(term=current_term, student__user=request.user)
-        context["scores"] = scores
-        context["term"] = current_term
-        context["results"] = results
-        context["class"] = student.current_class
-        context["title"] = "My scores | Algoridm Academy"
-
-        return render(request, html, context)
+        results = ResultSerializer(Result.objects.filter(student__user=request.user).order_by('student_class__index'),many=True).data
+        return Response({'results':results,'status':'success'},status=status.HTTP_200_OK)
 
 
-class Result( StudentCheck, TemplateView):
-    def get(self, request, class_id, term_id):
-        html = "student/result.html"
-        context = contextObj(request)
-        student = get_student(request)
-        result_class = Class.objects.get(id=class_id)
-        term = Term.objects.get(id=term_id)
-        scores = Score.objects.filter(
-            term=term, student=student, student_class=class_id
-        )
-        context["scores"] = scores
-        context["term"] = term
-        context["class"] = result_class
-        return render(request, html, context)
+# class Result( StudentCheck, TemplateView):
+#     def get(self, request, class_id, term_id):
+#         html = "student/result.html"
+#         context = contextObj(request)
+#         student = get_student(request)
+#         result_class = Class.objects.get(id=class_id)
+#         term = Term.objects.get(id=term_id)
+#         scores = Score.objects.filter(
+#             term=term, student=student, student_class=class_id
+#         )
+#         context["scores"] = scores
+#         context["term"] = term
+#         context["class"] = result_class
+#         return render(request, html, context)
 
 
 class DownloadResult( StudentCheck, TemplateView):

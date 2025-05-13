@@ -165,8 +165,8 @@ class SchoolView(APIView):
     def post(self,request):
         school = SchoolSerializer(data=request.data)
         if school.is_valid():
-            school.save()
-            return Response({'status':'success','schools':get_all_schools(request)},status=status.HTTP_200_OK)
+            school=school.save()
+            return Response({'status':'success','school':SchoolSerializer(school,many=False).data, 'schools':get_all_schools(request)},status=status.HTTP_200_OK)
         else:
             print('Data error')
             return Response({'status':'error','error':str(school.errors)},status=status.HTTP_400_BAD_REQUEST)

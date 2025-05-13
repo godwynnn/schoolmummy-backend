@@ -10,7 +10,7 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 
-from apps.academy.serializers import ClassSerializer, SchoolSerializer, SubjectSerializer, TermSerializer
+from apps.academy.serializers import ClassSerializer, SchoolSerializer, SectionSerializer, SubjectSerializer, TermSerializer
 from .models import *
 from sms import settings
 
@@ -84,7 +84,17 @@ class ClassesView(APIView):
     def get(self, request):
         classes =ClassSerializer(Class.objects.all(),many=True).data
         return Response({'status':'success','classes':classes},status=status.HTTP_200_OK)
+
+
+
+class SectionsView(APIView):
+    permission_classes = ([IsAuthenticated])
+
+    def get(self, request):
+        classes =SectionSerializer(Section.objects.all(),many=True).data
+        return Response({'status':'success','sections':classes},status=status.HTTP_200_OK)
     
+
 class SubjectsView(APIView):
     permission_classes = ([IsAuthenticated])
 

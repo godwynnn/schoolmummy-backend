@@ -138,7 +138,7 @@ class Logout(APIView):
 
 
 
-BUSINESS_NAME = "Lyron Energy"
+BUSINESS_NAME = "SchoolMummy"
 
 
 def generate_verification_code(user):
@@ -229,34 +229,35 @@ class SetEmail(APIView):
 
     queryset = Security.objects.all()
     serializer_class = SecuritySerializer
-    permission_classes = ([IsAuthenticated])
+    permission_classes = ()
 
 
     def post(self, request):
         verification_code = request.data['code']
         email = request.data['email']
         # '154914'
-        try:
-            user= request.user
+        if request.user.is_authenticated:
+                user= request.user
+        else:
             try:
-                verification = VerificationCode.objects.get(user=user)
-                if check_password(verification_code,verification.code):
-                    user.email = email
-                    user.username = email
-                    user.save()
-                    verification.delete()
-                    return Response({'user':getUserData(request),'status':'success'},status=status.HTTP_202_ACCEPTED)
-                else:
-                    data= {'error':'Invalid verification code','status':'error'}
-                return Response(data,status=status.HTTP_202_ACCEPTED)
-
+                user= User.objects.get(email=email)
             except ObjectDoesNotExist:
-                return Response({'status':'error','error':'Bad request'},status=status.HTTP_404_NOT_FOUND)
+                return Response({'status':'error','error':'User not found'},status=status.HTTP_404_NOT_FOUND)
 
+        try:
+            verification = VerificationCode.objects.get(user=user)
+            if check_password(verification_code,verification.code):
+                user.email = email
+                user.username = email
+                user.save()
+                verification.delete()
+                return Response({'user':getUserData(request),'status':'success'},status=status.HTTP_202_ACCEPTED)
+            else:
+                data= {'error':'Invalid verification code','status':'error'}
+            return Response(data,status=status.HTTP_202_ACCEPTED)
 
         except ObjectDoesNotExist:
-            return Response({'status':'error','error':'User not found'},status=status.HTTP_404_NOT_FOUND)
-
+            return Response({'status':'error','error':'Bad request'},status=status.HTTP_404_NOT_FOUND)
 
 
 

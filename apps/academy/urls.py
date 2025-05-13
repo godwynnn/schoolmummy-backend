@@ -10,6 +10,7 @@ from .views import *
 
 urlpatterns = [
     path('classes', ClassesView.as_view(), name='academy_classes'),
+    path('sections', SectionsView.as_view(), name='academy_sections'),
     path('schools', SchoolsView.as_view(), name='academy_schools'),
     path('subjects', SubjectsView.as_view(), name='academy_subjects'),
     path('terms', TermsView.as_view(), name='academy_terms'),

@@ -102,7 +102,7 @@ class School(models.Model):
     location = models.CharField(default='',max_length=500,blank=True)
     school_id = models.CharField(default='',max_length=200,blank=True)
     logo = models.ImageField(upload_to=upload_school_file, blank=True, null=True)
-    sections = models.ManyToManyField(Section, default='',max_length=200,blank=True)
+    sections = models.ManyToManyField(Section, default='',blank=True)
     mode = models.CharField(default='',max_length=200,blank=True)
     gender = models.CharField(default='',max_length=200,blank=True)
 
