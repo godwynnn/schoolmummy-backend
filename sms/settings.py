@@ -148,8 +148,10 @@ if ENV == 'dev':
             'NAME': BASE_DIR / 'db.sqlite3',
         }
     }
+    HOST_URL=config('DEV_HOST_URL')
 
 elif ENV == 'prod':
+    HOST_URL=config('PROD_HOST_URL')
     DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.mysql',
@@ -241,7 +243,7 @@ SMTP_USER = config('SMTP_USER')
 SMTP_HOST = config('SMTP_HOST')
 SMTP_PASSWORD=config('SMTP_PASSWORD')
 SMTP_PORT=config('SMTP_PORT')
-HOST_URL=config('HOST_URL')
+
 
 
 # EMAIL_CREDENTIALS = {
