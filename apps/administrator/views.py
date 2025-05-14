@@ -295,13 +295,12 @@ class AdminCampuses(APIView):
     def post(self,request):
         campus  = CampusSerializer(data=request.data)
         if campus.is_valid():
-            campus.save()
-            return Response({'status':'success','schools':get_all_schools(request)},status=status.HTTP_200_OK)
+            campus = campus.save()
+            return Response({'status':'success','campus':CampusSerializer(campus,many=False).data,'schools':get_all_schools(request)},status=status.HTTP_200_OK)
         else:
             return Response({'status':'error','error':campus.errors},status=status.HTTP_200_OK)
 
     def put(self,request):
-        print(request.data)
         campus = Campus.objects.get(id=request.data['id'])
         campus  = CampusSerializer(instance=campus, data=request.data)
         if campus.is_valid():
