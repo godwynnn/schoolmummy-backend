@@ -20,9 +20,27 @@ class CategorySerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
+class SubjectSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Subject
+        fields = '__all__'
+
+
 class ScoreSerializer(serializers.ModelSerializer):
     class Meta:
         model = Score
+        fields = '__all__'
+
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        representation['subject'] = SubjectSerializer(instance.subject,many=False).data
+        return representation
+    
+
+class SessionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Sessions
         fields = '__all__'
 
 
@@ -30,6 +48,12 @@ class TermSerializer(serializers.ModelSerializer):
     class Meta:
         model = Term
         fields = '__all__'
+
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        representation['session'] = SessionSerializer(instance.session,many=False).data
+        return representation
 
 
 class ResultSerializer(serializers.ModelSerializer):
