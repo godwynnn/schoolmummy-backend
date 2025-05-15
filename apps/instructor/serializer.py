@@ -138,7 +138,7 @@ class TeacherSchoolProfileSerializer(serializers.ModelSerializer):
         representation = super().to_representation(instance)
         representation['school'] = SchoolSerializer(School.objects.get(id=instance.school.id),many=False).data
         representation['campuses'] = TeacherCampusProfileSerializer(TeacherCampusProfile.objects.filter(is_deleted=False, teacher=instance.teacher.id,school=instance.school),many=True).data
-
+        
         return representation
 
 

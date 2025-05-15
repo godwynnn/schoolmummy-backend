@@ -369,9 +369,9 @@ def send_verification_email(user:User):
     code.code= make_password(code_digits)
     code.save()
     print(code_digits)
-    message = """<p>Hi there!, <br> <br>Thank you for joing <b>Lyron  Energy</>. <br> <br>
+    message = """<p>Hi there!, <br> <br>Thank you for joing <b>SchoolMummy  </>. <br> <br>
     <b>Use """ + code_digits + """ as your activation code</b></p>"""
-    subject = 'Lyron  Energy - Account creation'
+    subject = 'SchoolMummy   - Account creation'
     threading.Thread(target=resend_sendmail,args=(subject, [user.email], message,)).start()
     return True
 

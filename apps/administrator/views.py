@@ -593,15 +593,15 @@ class MakeAdminCampus(APIView):
             for campus in school_campuses:
                 if teacher_school_profile.teacher.user in campus.admins.all():
                     campus.admins.remove(teacher_school_profile.teacher.user)
-                   
+            teacher_campus_profiles = TeacherCampusProfile.objects.filter(teacher=teacher_school_profile.teacher,campus__school=school_id,is_deleted=False)
+            for profile in teacher_campus_profiles:
+                profile.is_admin = False
+                profile.save()
             for campus_id in campus_ids:
                 campus = Campus.objects.get(id=campus_id,school=school_id)
-                for existing_campus in teacher_school_profile.admin_campuses.all():
-                    if existing_campus.id not in campus_ids:
-                        teacher_school_profile.admin_campuses.remove(existing_campus)
-                if not campus in teacher_school_profile.admin_campuses.all():
-                    teacher_school_profile.admin_campuses.add(campus)
-                    
+                teacher_campus_profile = TeacherCampusProfile.objects.get(teacher=teacher_school_profile.teacher,campus=campus,is_deleted=False)
+                teacher_campus_profile.is_admin = True
+                teacher_campus_profile.save()
                 if not teacher_school_profile.teacher.user in campus.admins.all():
                     campus.admins.add(teacher_school_profile.teacher.user)
         except Exception as e:

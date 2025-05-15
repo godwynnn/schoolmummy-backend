@@ -5300,7 +5300,7 @@ window.tinymce.Resource.add("tinymce.plugins.emoticons", {
     category: "objects"
   },
   battery: {
-    keywords: [ "power", "energy", "sustain" ],
+    keywords: [ "power", "", "sustain" ],
     char: '<img data-emoticon="true" style="width:1em;height:1em;margin:0 .05em 0 .1em;vertical-align:-.1em" draggable="false" alt="\ud83d\udd0b" src="1f50b.png"/>',
     fitzpatrick_scale: false,
     category: "objects"

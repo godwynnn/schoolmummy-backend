@@ -16,8 +16,8 @@ from apps.accounts.email_sender import EmailSender
 from apps.accounts.threads import EmailThread
 from rest_framework.response import Response
 from apps.administrator.models import Administrator
-from apps.instructor.models import JoinRequest, Teacher, TeacherSchoolProfile
-from apps.instructor.serializer import JoinRequestSerializer, ScoreSerializer, TeacherSchoolProfileSerializer
+from apps.instructor.models import JoinRequest, Teacher, TeacherCampusProfile, TeacherSchoolProfile
+from apps.instructor.serializer import CampusSerializer, JoinRequestSerializer, ScoreSerializer, TeacherCampusProfileSerializer, TeacherSchoolProfileSerializer
 from apps.student.models import *
 from apps.utils.email_sender import resend_sendmail
 from sms import settings
@@ -64,7 +64,10 @@ def contextObj(request):
 
 def getAllTeacherSchoolProfile(request):
     teacher_profiles = TeacherSchoolProfile.objects.filter(teacher__user=request.user,is_deleted=False)
-    serialized_profiles = TeacherSchoolProfileSerializer(teacher_profiles,many=True).data
+    teacher_campuses = TeacherCampusProfile.objects.filter(teacher__user=request.user,is_deleted=False)
+    serialized_profiles = {}
+    serialized_profiles['school_profiles'] = TeacherSchoolProfileSerializer(teacher_profiles,many=True).data
+    serialized_profiles['campus_profiles'] = TeacherCampusProfileSerializer(teacher_campuses,many=True).data
     return serialized_profiles
 
 class TeachACourse(InstructorCheck, TemplateView):
