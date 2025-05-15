@@ -163,6 +163,7 @@ class SchoolView(APIView):
         return Response({'status':'success','schools':get_all_schools(request)},status=status.HTTP_200_OK)
     
     def post(self,request):
+        print(request.data)
         school = SchoolSerializer(data=request.data)
         if school.is_valid():
             school=school.save()
@@ -172,6 +173,7 @@ class SchoolView(APIView):
             return Response({'status':'error','error':str(school.errors)},status=status.HTTP_400_BAD_REQUEST)
         
     def put(self,request):
+        print(request.data)
         school = School.objects.get(id=request.data['id'])
         school = SchoolSerializer(instance=school, data=request.data)
         if school.is_valid():
