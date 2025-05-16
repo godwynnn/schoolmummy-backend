@@ -303,7 +303,7 @@ class AdminCampuses(APIView):
             return Response({'status':'error','error':campus.errors},status=status.HTTP_200_OK)
 
     def put(self,request):
-        campus = Campus.objects.get(id=request.data['id'])
+        campus = Campus.objects.get(id=request.data['campus_id'])
         campus  = CampusSerializer(instance=campus, data=request.data)
         if campus.is_valid():
             campus.save()
