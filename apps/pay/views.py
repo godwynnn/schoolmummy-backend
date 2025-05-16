@@ -16,6 +16,7 @@ from django import forms
 from django.utils.decorators import method_decorator
 from django.utils import timezone
 import datetime
+from pytz import utc
 from rest_framework.permissions import IsAuthenticated,AllowAny
 from apps.administrator.models import AdminPlan, Administrator, ChosenPlan
 from apps.authentication.models import Profile
@@ -465,8 +466,8 @@ class ConfirmPayment(APIView):
                     payment.status = 'success'
                     payment.reference = reference
                     payment.is_paid = True
-                    payment.date_time_paid = datetime.datetime.now()
-                    payment.date_time_approved = datetime.datetime.now()
+                    payment.date_time_paid = datetime.datetime.now(utc)
+                    payment.date_time_approved = datetime.datetime.now(utc)
                     payment.save()
                     payment_serializer_class = PaymentSerializer(payment,many=False)
                     Thread(target=activate_subscription,args=(payment,)).start()
@@ -502,8 +503,8 @@ class Webhook(View):
                 payment.status = 'success'
                 payment.is_paid=True
                 payment.payment_ref = payment.payment_id
-                payment.date_time_paid = datetime.datetime.now()
-                payment.date_time_approved = datetime.datetime.now()
+                payment.date_time_paid = datetime.datetime.now(utc)
+                payment.date_time_approved = datetime.datetime.now(utc)
                 payment.save()
                 user= payment.user
                 profile = Profile.objects.get(user=user)

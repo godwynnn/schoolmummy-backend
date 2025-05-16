@@ -3,6 +3,7 @@ from django.db import models
 from django.contrib.auth.models import AbstractUser, PermissionsMixin,BaseUserManager
 # Create your models here.
 from django.utils.translation import gettext_lazy as _
+from pytz import utc
 from apps.utils.files import upload_user_avatar
 
 
@@ -117,8 +118,8 @@ class Security(models.Model):
 
         if self.suspension_count>2:
             self.briefly_suspended = True
-            self.time_suspended =  datetime.datetime.now()
-            self.time_suspended_timestamp = datetime.datetime.now().timestamp()
+            self.time_suspended =  datetime.datetime.now(utc)
+            self.time_suspended_timestamp = datetime.datetime.now(utc).timestamp()
         secret_question=''
         for char in self.secret_question:
             if char ==  '?':

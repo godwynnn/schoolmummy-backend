@@ -124,6 +124,7 @@ class Campus(models.Model):
     mode = models.CharField(default='',max_length=200,blank=True)
     gender = models.CharField(default='',max_length=200,blank=True)
     admins = models.ManyToManyField(User,blank=True, default='')
+    attendace_mode = models.CharField(max_length=20,blank=True,default='',choices=(('gr_code','qr_code'),('location','location')))
 
     def __str__(self) -> str:
         return self.name
@@ -337,11 +338,15 @@ class Assignments(models.Model):
 
 class Attendance(models.Model):
     user= models.ForeignKey(User, on_delete=models.SET_NULL,null=True,blank=True)
-    clock_in_date_time = models.DateTimeField(auto_now_add=True)
-    clock_out_date_time = models.DateTimeField(auto_now=True)
+    clock_in_date_time = models.DateTimeField(null=True)
+    clock_out_date_time = models.DateTimeField(null=True)
     is_clocked_in = models.BooleanField(default=False)
     is_clocked_out = models.BooleanField(default=False)
+    campus = models.ForeignKey(Campus,on_delete=models.SET_NULL,blank=False,default='',null=True)
 
     def __str__(self) -> str:
         return f'{self.user.get_full_name()} {self.clock_in_date_time}'
 
+    class Meta:
+        
+        db_table = 'attendances'

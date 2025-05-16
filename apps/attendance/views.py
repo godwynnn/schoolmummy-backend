@@ -7,6 +7,7 @@ from os.path import normpath
 from django.http import FileResponse, JsonResponse
 from django.urls import reverse
 from django.shortcuts import render
+from pytz import utc
 from rest_framework.response import Response
 from rest_framework.views import APIView, status
 from django.core.exceptions import ObjectDoesNotExist
@@ -17,6 +18,10 @@ from apps.authentication.models import User
 from django.template.loader import render_to_string
 from apps.instructor.models import Teacher
 from django.contrib.auth.decorators import login_required
+from rest_framework.views import APIView, status
+from rest_framework.permissions import IsAuthenticated,AllowAny
+
+
 
 def get_qrcode(code,filename):
 
@@ -54,7 +59,7 @@ def contextObj(request):
 @login_required
 def get_attendances(request,date,status,campus):
     if not date:
-        date = datetime.datetime.now().date()
+        date = datetime.datetime.now(utc).date()
     else:
         date = datetime.datetime.strptime(date,'%Y-%m-%d').date()
     attendances = list(Attendance.objects.filter(clock_in_date_time__date = date))
@@ -113,48 +118,30 @@ class SmartMarkAttendance(APIView):
 
 
 
-class MarkAttendance(APIView):
-    def get(self,request,action):
-        template = 'attendance/mark_attendance.html'
+class Attendances(APIView):
+    permission_classes = ([IsAuthenticated])
 
-        context = contextObj(request)
-        context['campus'] = Profile.objects.get(user = request.user).campus
-        return render(request,template,context)
-    
+    def get(self,request):
+        # campus_id = request.data['campus_id']
+        attendances =AttendanceSerializer(Attendance.objects.filter(user=request.user),many=True).data
+        return Response({'status':'success','attendances':attendances})
 
-    def post(self,request,action):
-        user_id = request.POST['user_id']
+    def post(self,request):
+        campus_id = request.data['campus_id']
         try:
-            user = User.objects.get(user_id = user_id)        
+            attendance = Attendance.objects.get(user = request.user,clock_in_date_time__date=datetime.datetime.now(utc).date(),campus=campus_id)
+            if attendance.is_clocked_out:
+                return Response({'status':'error','error':'You already clocked out'},status=status.HTTP_200_OK)
+            attendance.clock_out_date_time =  datetime.datetime.now(utc)
+            attendance.is_clocked_out = True
+            attendance.save()
+            message = 'You Clocked Out successfully'
         except ObjectDoesNotExist:
-            message= 'Record not found'
-            context['user_not_found'] = True   
-
-        template = 'attendance/attendance_marked.html'
-        context = contextObj(request)
-        context['user'] = user        
-        if action == 'clock_in':
-            try:
-                Attendance.objects.get(user = user,clock_in_date_time__date=datetime.datetime.now().date(),is_clocked_in = True)
-                message ='Your attendance record for today already exist'
-
-            except ObjectDoesNotExist:
-                Attendance.objects.create(user =user,date_time = datetime.datetime.now(),is_clocked_in = True)
-                message = 'Your clocked in successfully'
-        elif action == 'clock_out':
-            try:
-                attendance = Attendance.objects.get(user = user,clock_in_date_time__date=datetime.datetime.now().date(),is_clocked_in = True)
-                attendance.is_clocked_out = True
-                attendance.clock_out_date_time = datetime.datetime.now()
-                attendance.save()
-                message ='You clocked out successfully'
-            except ObjectDoesNotExist:
-                Attendance.objects.create(user =user,clock_in_date_time = datetime.datetime.now(),is_clocked_in = True)
-                message = 'You clocked in successfully'
-
-        context['message'] = message
-        html = render_to_string(template,context,request)
-        return JsonResponse(data={'html':html})
+            campus = Campus.objects.get(id=campus_id)
+            message = 'You Clocked In successfully'
+            Attendance.objects.create(user =request.user,clock_in_date_time= datetime.datetime.now(utc),is_clocked_in = True,campus=campus)
+        attendances =AttendanceSerializer(Attendance.objects.filter(user=request.user),many=True).data
+        return Response({'status':'success','attendances':attendances,'message':message})
 
 
 
@@ -176,7 +163,7 @@ class Dashboard(APIView):
 
         template = 'attendance/dashboard.html'
         try:
-            today_attendance = Attendance.objects.get(user=request.user,clock_in_date_time__date = datetime.datetime.now().date())
+            today_attendance = Attendance.objects.get(user=request.user,clock_in_date_time__date = datetime.datetime.now(utc).date())
             clocked_in = True
             if today_attendance.is_clocked_out:
                 clocked_out = True
@@ -201,7 +188,7 @@ class Record(APIView):
         # print(profile)
         # print(f'dat is {date}')
         attendances = get_attendances(request, date,status,campus)
-        date = date or datetime.datetime.now().date()
+        date = date or datetime.datetime.now(utc).date()
         attendance_obj = {'attendances':attendances,'day':date}
         template = 'attendance/record_template.html'
         context = contextObj(request)

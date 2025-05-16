@@ -5,9 +5,9 @@ from . import views as aviews
 
 
 urlpatterns = [
-    path('mark', aviews.SmartMarkAttendance.as_view(), name='smart_mark_attendance'),
+    # path('mark', aviews.SmartMarkAttendance.as_view(), name='smart_mark_attendance'),
 
-    path('mark/<str:action>', aviews.MarkAttendance.as_view(), name='mark_attendance'),
+    path('attendances', aviews.Attendances.as_view(), name='mark_attendance'),
     path('dashboard', aviews.Dashboard.as_view(), name='attendance_dashboard'),
     path('campus-qrcode', aviews.CampusQRCode.as_view(), name='campus_qrcode'),
     path('campus-qrcode/download', aviews.DownloadCampusQRCode.as_view(), name='download_campus_qrcode'),

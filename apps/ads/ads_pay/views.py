@@ -13,6 +13,7 @@ from django.http import HttpResponseRedirect
 from django.conf import settings
 from django import forms
 import datetime
+from pytz import utc
 import requests
 from apps.ads.ads_auth.views import CustomLoginRequiredMixin
 from .models import AdsPayments
@@ -191,8 +192,8 @@ class ConfirmPayment(APIView):
             payment.status = 'success'
             payment.is_paid=True
             payment.payment_ref = payment_ref
-            payment.date_time_paid = datetime.datetime.now()
-            payment.date_time_approved = datetime.datetime.now()
+            payment.date_time_paid = datetime.datetime.now(utc)
+            payment.date_time_approved = datetime.datetime.now(utc)
             payment.save()
             messages.success(request, message='Your payment of ' +
                 payment.currency+str(payment.amount)+' was successful')
