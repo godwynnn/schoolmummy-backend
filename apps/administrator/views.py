@@ -404,10 +404,11 @@ class PlanView(APIView):
 
     def get(self,request):
 
-        plan = ChosenPlan.objects.filter(user=request.user).order_by('date_time_added').last()
-        plan = AdminChosenPlanSerializer(plan,many=False).data
-        if not plan:
-            plan=''
+        plans = ChosenPlan.objects.filter(user=request.user).order_by('date_time_added')
+        plan=''
+        if plans:
+            plan = plans.last()
+            plan = AdminChosenPlanSerializer(plan,many=False).data
         return Response({'plan':plan,'status':'success'},status=status.HTTP_200_OK)
 
     def post(self,request):
