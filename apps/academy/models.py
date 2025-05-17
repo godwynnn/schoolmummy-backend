@@ -105,7 +105,7 @@ class School(models.Model):
     sections = models.ManyToManyField(Section, default='',blank=True)
     mode = models.CharField(default='',max_length=200,blank=True)
     gender = models.CharField(default='',max_length=200,blank=True)
-
+    require_result_pin = models.BooleanField(default=False)
     
     def __str__(self) -> str:
         return self.name

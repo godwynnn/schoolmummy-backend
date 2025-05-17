@@ -538,6 +538,28 @@ def get_student(request):
     return student
 
 
+class AttachResultToPin( APIView):
+    permission_classes= ([IsAuthenticated])
+
+    def put(self, request):
+        print(request.data)
+        try:
+            pin = ResultPin.objects.get(pin=request.data['pin'])
+        except ObjectDoesNotExist:
+            return Response({'error':'Invalid PIN','status':'error'},status=status.HTTP_404_NOT_FOUND)
+        try:
+            result = Result.objects.get(id=request.data['result_id'],student__campus=pin.campus)
+        except ObjectDoesNotExist:
+            return Response({'error':'Invalid Result','status':'error'},status=status.HTTP_404_NOT_FOUND)
+        result.pin = pin
+        pin.is_used = True
+        pin.save()
+        result.save()
+        results = ResultSerializer(Result.objects.filter(student__user=request.user).order_by('student_class__index'),many=True).data
+        return Response({'results':results,'status':'success'},status=status.HTTP_200_OK)
+
+    
+
 class Results( APIView):
     permission_classes= ([IsAuthenticated])
     def get(self, request):

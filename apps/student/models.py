@@ -140,7 +140,7 @@ class StudentCourses(models.Model):
 
     def save(self,*args,**kwargs):
         try:
-            self.payment_ref=self.payment.payment_ref
+            self.payment_ref=self.payment.reference
         except Exception:
             pass
         super(StudentCourses,self).save()
@@ -205,6 +205,34 @@ class Score(models.Model):
             return str(self.id)
 
 
+class ResultPin(models.Model):
+    pin = models.CharField(max_length=200,default='',blank=False,db_default='')
+    campus = models.ForeignKey(Campus,on_delete=models.SET_NULL,null=True,blank=False)
+    is_used = models.BooleanField(default=False)
+    use_count = models.IntegerField(default=0)
+
+
+    def save(self,*args,**kwargs):
+        if not self.pin:
+            school_initials = ''
+            school_name_words = self.campus.school.name.strip().split(' ')
+            for word in school_name_words:
+                school_initials+=word[0]
+                while True:
+                    pin =  f'{school_initials}{datetime.now().year}{str(round(random.random() * 99999999999999999999))[:10]}'
+                    try:
+                        ResultPin.objects.get(pin = pin )
+                    except ObjectDoesNotExist:
+                        self.pin = pin
+                        break
+        super(ResultPin,self).save()
+
+
+    def __str__(self):
+        try:
+            return self.pin
+        except Exception:
+            return str(self.id)
 
 class Result(models.Model):
     student = models.ForeignKey(Student,on_delete=models.SET_NULL,null=True)
@@ -212,7 +240,8 @@ class Result(models.Model):
     term = models.ForeignKey(Term,on_delete=models.DO_NOTHING,default = '')
     student_class = models.ForeignKey(Class,on_delete=models.SET_NULL,null=True,blank=True,default='')
     comment= models.CharField(default='',max_length=200,blank=True)
-
+    pin = models.ForeignKey(ResultPin,on_delete=models.SET_NULL,null=True,blank=True)
+    
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=['student','term'],name='unique_result')
@@ -229,6 +258,6 @@ class Result(models.Model):
 
     def __str__(self):
         try:
-            return f"{self.student.user.first_name} {self.subject.name} {self.total}"
+            return f"{self.student.user.first_name}"
         except Exception:
             return str(self.id)

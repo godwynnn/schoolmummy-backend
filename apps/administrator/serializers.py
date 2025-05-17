@@ -1,12 +1,19 @@
 from rest_framework import serializers
 
 from apps.administrator.models import AdminPlan, ChosenPlan
+from apps.student.models import ResultPin
 
 
 
 class AdminPlanSerializer(serializers.ModelSerializer):
     class Meta:
         model = AdminPlan
+        fields = '__all__'
+
+
+class ResultPinSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ResultPin
         fields = '__all__'
 
 

@@ -22,13 +22,13 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 import json
 from apps.academy.models import Campus, Class, Subject
 from apps.academy.serializers import CampusSerializer, SchoolSerializer
-from apps.administrator.serializers import AdminChosenPlanSerializer, AdminPlanSerializer
+from apps.administrator.serializers import AdminChosenPlanSerializer, AdminPlanSerializer, ResultPinSerializer
 from apps.authentication.serializers import UserSerializer
 from apps.instructor.models import JoinRequest, Teacher, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
 from apps.instructor.serializer import JoinRequestSerializer
 from apps.pay.models import MonthlySubscription
 from apps.pay.serializers import MonthlySubscriptionSerializer
-from apps.student.models import Score, Student
+from apps.student.models import ResultPin, Score, Student
 from apps.student.serializers import StudentSerializer
 from apps.utils.email_sender import resend_sendmail
 from .models import *
@@ -173,8 +173,7 @@ class SchoolView(APIView):
             return Response({'status':'error','error':str(school.errors)},status=status.HTTP_400_BAD_REQUEST)
         
     def put(self,request):
-        print(request.data)
-        school = School.objects.get(id=request.data['id'])
+        school = School.objects.get(id=request.data['school_id'])
         school = SchoolSerializer(instance=school, data=request.data)
         if school.is_valid():
             school.save()
@@ -667,3 +666,23 @@ class AssignSubjectToTeacher(APIView):
         except Exception as e:
             return Response({'status':'error','error':str(e)})
         return Response({'status':'success','schools':get_all_schools(request)})
+
+
+class ResultPinView(APIView):
+
+    queryset = ResultPin.objects.all()
+    permission_classes = ([IsAuthenticated])
+
+    def get(self, request):
+        pins = ResultPin.objects.filter(campus=request.GET.get('campus_id'),campus__school__user = request.user)
+        serialized_pin =  ResultPinSerializer(pins,many=True).data
+        return Response( {'pins':serialized_pin, 'status':'success',},status=status.HTTP_202_ACCEPTED)
+
+    def post(self, request):
+        campus_id = request.data['campus_id']
+        number = int(request.data['number'])
+        for x in range(number):
+            ResultPin.objects.create(campus = Campus.objects.get(id=campus_id))
+        pins = ResultPin.objects.filter(campus=campus_id,campus__school__user = request.user)
+        serialized_pin =  ResultPinSerializer(pins,many=True).data
+        return Response( {'pins':serialized_pin, 'status':'success',},status=status.HTTP_202_ACCEPTED)

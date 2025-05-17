@@ -2,7 +2,7 @@ from rest_framework import serializers
 from django.contrib.auth.models import AnonymousUser, User
 from rest_framework.authtoken.models import Token
 
-from apps.academy.models import Categories, Courses, Class, Section
+from apps.academy.models import Categories, Courses, Class, School, Section
 from apps.authentication.serializers import UserSerializer
 from .models import *
 
@@ -56,6 +56,21 @@ class TermSerializer(serializers.ModelSerializer):
         return representation
 
 
+class SchoolSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = School
+        fields = '__all__'
+
+class CampusSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Campus
+        fields = '__all__'
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        representation['school'] = SchoolSerializer(instance.school,many=False).data        
+        return representation
+    
 class ResultSerializer(serializers.ModelSerializer):
     class Meta:
         model = Result
@@ -65,6 +80,7 @@ class ResultSerializer(serializers.ModelSerializer):
         representation = super().to_representation(instance)
         representation['scores'] = ScoreSerializer(instance.scores,many=True).data
         representation['class'] = ClassSerializer(instance.student_class,many=False).data
+        representation['campus'] = CampusSerializer(instance.student.campus,many=False).data
         representation['term'] = TermSerializer(instance.term,many=False).data
         representation['str'] = f'{instance.student_class.section.name} {instance.student_class.index}  {instance.term.name}'
         return representation

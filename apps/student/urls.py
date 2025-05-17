@@ -26,6 +26,7 @@ urlpatterns = [
     path('courses-categories-list', cviews.CoursesAndCategories.as_view(), name='courses_categories_list'),
     path('', cviews.StudentDashboard.as_view(), name='student_dashboard'),
     path('schools', cviews.SchoolView.as_view(), name='student_schools'),
+    path('attach-result-to-pin', cviews.AttachResultToPin.as_view(), name='student_attach_pin'),
 
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
  
