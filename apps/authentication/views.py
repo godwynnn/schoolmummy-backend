@@ -45,9 +45,12 @@ class CustomTokenObtainPairView(TokenObtainPairView, APIView):
             except ObjectDoesNotExist:
                 try:
                     user = User.objects.get(username=email)
+
                 except ObjectDoesNotExist:
                     return Response({'status':'error','error':'Your account does not exist'},status=status.HTTP_404_NOT_FOUND)
             # request_data = 
+            if not user.is_active:
+                return Response({'status':'error','in_active':True,'user':UserSerializer(user,many=False).data},status=status.HTTP_200_OK)
             request.data['email'] = user.email
             if check_password(password,user.password):
                 response = super().post(request, *args, **kwargs)
@@ -203,6 +206,7 @@ class SetPassword(APIView):
         verification_code = request.data['code']
         email = request.data['email']
         # '154914'
+        print(request.data)
         try:
             user= User.objects.get(email=email)
             try:
@@ -217,7 +221,7 @@ class SetPassword(APIView):
                 return Response(data,status=status.HTTP_202_ACCEPTED)
 
             except ObjectDoesNotExist:
-                return Response({'status':'error','error':'Bad request'},status=status.HTTP_404_NOT_FOUND)
+                return Response({'status':'error','error':'Invalid code'},status=status.HTTP_404_NOT_FOUND)
 
 
         except ObjectDoesNotExist:
@@ -280,7 +284,7 @@ class ChangePassword(APIView):
 
 
 
-class VerifyPasswordRequestCode(APIView):
+class VerifyCode(APIView):
 
     queryset = Security.objects.all()
     serializer_class = SecuritySerializer
@@ -299,9 +303,9 @@ class VerifyPasswordRequestCode(APIView):
                     return Response({'status':'success'},status=status.HTTP_202_ACCEPTED)
 
                 else:
-                    return Response({'error':'Invalid verification code','status':'error'},status=status.HTTP_400_BAD_REQUEST)
+                    return Response({'error':'Invalid verification code','status':'error'},status=status.HTTP_404_NOT_FOUND)
             except ObjectDoesNotExist:
-                return Response({'status':'error','error':'Bad request'},status=status.HTTP_400_BAD_REQUEST)
+                return Response({'status':'error','error':'Invalid code'},status=status.HTTP_404_NOT_FOUND)
         except ObjectDoesNotExist:
             return Response({'status':'error','error':'User not found'},status=status.HTTP_404_NOT_FOUND)
 

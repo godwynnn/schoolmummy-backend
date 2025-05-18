@@ -34,16 +34,29 @@ class Student(models.Model):
     def save(self,*args,**kwargs):
         if not self.sidn:
             school_initials = ''
-            school_name_words = self.campus.school.name.strip().split(' ')
-            for word in school_name_words:
-                school_initials+=word[0]
-            while True:
-                sidn =  f'{school_initials}/{self.current_class.index}/{str(round(random.random() * 9999999999999999))[:5]}/{datetime.now().year}'
-                try:
-                    Student.objects.get(sidn = sidn )
-                except ObjectDoesNotExist:
-                    self.sidn = sidn
-                    break
+            if self.campus:
+                school_name_words = self.campus.school.name.strip().split(' ')
+                for word in school_name_words:
+                    school_initials+=word[0]
+                while True:
+                    sidn =  f'{school_initials}/{self.current_class.index}/{str(round(random.random() * 9999999999999999))[:5]}/{datetime.now().year}'
+                    try:
+                        Student.objects.get(sidn = sidn )
+                    except ObjectDoesNotExist:
+                        self.sidn = sidn
+                        break
+            else:
+                student_name_words_initials= ''
+                student_name_words = self.user.get_full_name().strip().split(' ')
+                for word in student_name_words:
+                    student_name_words_initials+=word[0]
+                while True:
+                    sidn =  f'{student_name_words_initials}/{str(round(random.random() * 9999999999999999))[:5]}/{datetime.now().year}'
+                    try:
+                        Student.objects.get(sidn = sidn )
+                    except ObjectDoesNotExist:
+                        self.sidn = sidn
+                        break
         if not self.password:
             self.password = str(round(random.random() * 9999999999999999))[:10]
 
