@@ -2,7 +2,9 @@ venv/
 db.sqlite3
 uploads/
 media/videos
+media/user
 products/
+media/
 .idea/
 __pycache__/
 db.sqlite3
