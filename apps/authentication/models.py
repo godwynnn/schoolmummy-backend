@@ -221,6 +221,6 @@ class Profile(models.Model):
             self.is_owner = False
             self.is_admin = False
             self.is_student = True  
-        super(Profile,self).save()
+        super(Profile,self).save(*args,**kwargs)
 
 

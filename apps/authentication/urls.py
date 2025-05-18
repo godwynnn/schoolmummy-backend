@@ -16,6 +16,7 @@ urlpatterns = [
     path('user', authviews.UserView.as_view(),name='user'),
     path('update', authviews.UpdateProfileView.as_view(),name='users'),
     path('set-profile', authviews.SetProfileView.as_view(),name='set_profile'),
+    path('upload-avatar', authviews.UploadAvatarView.as_view(),name='upload_avatar'),
     path('users', authviews.AllUserView.as_view(),name='users'),
     path('signup', authviews.Signup.as_view(),name='signup'),
     path('user/delete/all', authviews.DeleteAllUsersView.as_view(),name='delete_all_user'),
