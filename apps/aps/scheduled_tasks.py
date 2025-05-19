@@ -1,9 +1,12 @@
+import calendar
 import secrets
 import string
 import threading
+from apps.administrator.models import Administrator, ChosenPlan
 from apps.email.models import ApprovalCode, Email, ScheduledEmail, get_all_receivers
 from apps.academy.models import Class, Sessions, Term
 from apps.email.email_sender import sendmail
+from apps.pay.models import MonthlySubscription, Payments
 from .models import *
 from dateutil.relativedelta import *
 from .threads import TaskRunner
@@ -123,7 +126,7 @@ class SendScheduledEmail():
 
         for scheduled_email in self.scheduled_emails:
             try:
-                paid_invoice = EmailInvoice.objects.get(scheduled_email = scheduled_email,payment__is_paid = True)
+                paid_subscription = Emailsubscription.objects.get(scheduled_email = scheduled_email,payment__is_paid = True)
                 TaskRunner(self.task,scheduled_email=scheduled_email).start()
             except ObjectDoesNotExist as e:
                     continue
@@ -163,3 +166,64 @@ class SendScheduledEmail():
                             message = render_to_string(f'emails/{file_name}.html',email_context)                    
                             threading.Thread(sendmail,args=(receiver_emails, message, message, email.subject)).start()
                             batch_sent+=1
+
+
+
+class CreateAdminMonthlySubscriptions:
+    def __init__(self) -> None:
+       
+        TaskRunner(self.task).start()
+            
+    def task(self,**kwargs):
+        admins = Administrator.objects.all()
+        for admin in admins:
+            plan = ChosenPlan.objects.filter(user=admin.user).order_by('date_time_added').last()
+            if plan:
+                if plan.name == 'Free':
+                    continue
+                elif plan.name == 'Premium':
+                    start_date = plan.date_time_added.date()
+                    expiry_date = start_date + relativedelta(months=+1)
+                    subscription_upto_date = False
+                    while not subscription_upto_date:
+                        future_subscriptions = MonthlySubscription.objects.filter(user=admin.user,
+                                expiry_date__gt = timezone.now().date()).count()
+                        if future_subscriptions > 0:
+                            subscription_upto_date= True
+                        else:
+
+                            existing_subscriptions = MonthlySubscription.objects.filter(user=admin.user, start_date=start_date,
+                                expiry_date = expiry_date).count()
+                            if existing_subscriptions > 0:
+                                start_date = expiry_date
+                                expiry_date = start_date + relativedelta(months=+1)                            
+                                payment = Payments.objects.create(user = admin.user, amount=plan.price,
+                                                                  purpose = f'{calendar.month_name[start_date.month]} {start_date.year}, {plan.name} Subscription')
+                                MonthlySubscription.objects.create(user=admin.user, payment=payment, start_date = start_date,
+                                            expiry_date =expiry_date) 
+                            else:
+                                payment = Payments.objects.create(user = admin.user, amount=plan.price,purpose = f'{calendar.month_name[start_date.month]} {start_date.year}, {plan.name} Subscription')
+                                MonthlySubscription.objects.create(user=admin.user, payment=payment, start_date = start_date,
+                                            expiry_date =expiry_date) 
+
+
+class UpdateAdminPremiumStatus:
+    def __init__(self) -> None:
+       
+        TaskRunner(self.task).start()
+            
+    def task(self,**kwargs):
+        admins = Administrator.objects.all()
+        for admin in admins:
+            plan = ChosenPlan.objects.filter(user=admin.user).order_by('date_time_added').last()
+            if plan:
+                if plan.name == 'Free':
+                    continue
+                elif plan.name == 'Premium':
+                    unpaid_subscriptions = MonthlySubscription.objects.filter(user=admin.user,payment__is_paid=False, expiry_date__lt=timezone.now().date() ).count()
+                    if unpaid_subscriptions > 0:
+                        plan.is_expired=True
+                        plan.save()
+                    else:
+                        plan.is_expired = False
+                        plan.save()

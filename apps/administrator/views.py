@@ -19,8 +19,10 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 import json
 from apps.academy.models import Campus
 from apps.academy.serializers import CampusSerializer, SchoolSerializer
-from apps.administrator.serializers import AdminPlanSerializer
+from apps.administrator.serializers import AdminChosenPlanSerializer, AdminPlanSerializer
 from apps.instructor.models import Teacher
+from apps.pay.models import MonthlySubscription
+from apps.pay.serializers import MonthlySubscriptionSerializer
 from apps.student.models import Score, Student
 from apps.student.serializers import StudentSerializer
 from .models import *
@@ -332,20 +334,36 @@ class PlanView(APIView):
     permission_classes = ([IsAuthenticated])
 
     def get(self,request):
-        plan = AdminPlanSerializer(Administrator.objects.get(user=request.user).current_plan,many=False).data
+
+        plan = ChosenPlan.objects.filter(user=request.user).order_by('date_time_added').last()
+        plan = AdminChosenPlanSerializer(plan,many=False).data
+        if not plan:
+            plan=''
         return Response({'plan':plan,'status':'success'},status=status.HTTP_200_OK)
 
     def post(self,request):
         try:
-            plan = AdminPlan.objects.get(name=str(request.data['name']).lower())
-            admin = Administrator.objects.get(user=request.user)
-            admin.current_plan = plan
-            admin.save()
-            serialized_plan = AdminPlanSerializer(plan,many=False).data
+            # plan = AdminPlan.objects.get(name=str(request.data['name']).lower())
+            chosen_plan = ChosenPlan.objects.create(user=request.user,name=request.data['name'])
+            serialized_plan = AdminChosenPlanSerializer(chosen_plan,many=False).data
             return Response({'plan':serialized_plan,'status':'success'},status=status.HTTP_200_OK)
         except ObjectDoesNotExist:
             return Response({'status':'error','error':'Plan not found'},status=status.HTTP_200_OK)
   
+
+class InovicesView(APIView):
+
+    queryset = User.objects.all()
+    permission_classes = ([IsAuthenticated])
+
+    def get(self,request):
+
+        invoices = MonthlySubscription.objects.filter(user=request.user).order_by('-date_time_added')
+        invoices = MonthlySubscriptionSerializer(invoices,many=True).data
+        print(invoices)
+        return Response({'invoices':invoices,'status':'success'},status=status.HTTP_200_OK)
+
+
 
 
     

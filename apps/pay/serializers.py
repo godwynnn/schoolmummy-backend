@@ -16,3 +16,14 @@ class TransferSerializer(serializers.ModelSerializer):
         model = Transfers
         fields = '__all__'
 
+
+class MonthlySubscriptionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = MonthlySubscription
+        fields = '__all__'
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        representation['payment'] = PaymentSerializer(Payments.objects.get(id= instance.payment.id),many=False).data
+        print(representation)
+        return representation

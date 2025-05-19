@@ -1,4 +1,5 @@
 import sys
+from threading import Thread
 from time import sleep
 from django.contrib.auth import login, authenticate, logout
 from django.db.models import query
@@ -13,8 +14,11 @@ from django.http import HttpResponseRedirect
 from django.conf import settings
 from django import forms
 from django.utils.decorators import method_decorator
+from django.utils import timezone
 import datetime
 from rest_framework.permissions import IsAuthenticated,AllowAny
+from apps.administrator.models import AdminPlan, Administrator, ChosenPlan
+from apps.authentication.models import Profile
 from apps.pay.models import Wallets
 import requests
 from apps.student.models import Applications,ClassRooms, StudentCourses
@@ -90,6 +94,33 @@ def import_string(dotted_path):
             % (module_path, class_name)
         ) from err
 
+
+
+def activate_plan(monthly_subscription:MonthlySubscription):
+    user = monthly_subscription.user
+    profile = Profile.objects.get(user=user)
+    if profile.is_admin:
+        admin = Administrator.objects.get(user=user)
+        plan = ChosenPlan.objects.filter(user=admin.user).order_by('date_time_added').last()
+        if plan:
+            if plan.name == 'Free':
+                pass
+            elif plan.name == 'Premium':
+                unpaid_subscriptions = MonthlySubscription.objects.filter(user=admin.user,payment__is_paid=False, expiry_date__lt=timezone.now().date() ).count()
+                if unpaid_subscriptions > 0:
+                    plan.is_expired=True
+                    plan.save()
+                else:
+                    plan.is_expired = False
+                    plan.save()
+
+def activate_subscription(payment):
+    try:
+        monthly_subscription = MonthlySubscription.objects.get(payment=payment)
+        monthly_subscription.save()
+        Thread(target=activate_plan,args=(monthly_subscription,)).start()
+    except Exception:
+        pass
 
 
 class TransferToAccount():
@@ -438,14 +469,7 @@ class ConfirmPayment(APIView):
                     payment.date_time_approved = datetime.datetime.now()
                     payment.save()
                     payment_serializer_class = PaymentSerializer(payment,many=False)
-                    try:
-                        monthly_subscription = MonthlySubscription.objects.get(payment=payment)
-                        monthly_subscription.start_date = datetime.datetime.now().date()
-                        monthly_subscription.is_active=True
-                        monthly_subscription.expiry_date = (datetime.datetime.now().today() + relativedelta(months=+1)).date()
-                        monthly_subscription.save()
-                    except Exception:
-                        pass
+                    Thread(target=activate_subscription,args=(payment,)).start()
                     return Response({'payment':payment_serializer_class.data,'status':'success'},status=status.HTTP_200_OK)
                 else:
                     payment.status = verification_response['data']['status']
@@ -453,10 +477,9 @@ class ConfirmPayment(APIView):
                 return Response({'status':'error',
                                 'error':f"Your payment of + {payment.currency} {payment.amount} was not successful. Error: {payment.status}"}, 
                                 status=status.HTTP_400_BAD_REQUEST)
-            except Exception:
+            except Exception as e:
                 return Response({'status':'error',
-                                'error':f"Your payment of + {payment.currency} {payment.amount} was not successful. Error: {payment.status}"}, 
-                                status=status.HTTP_400_BAD_REQUEST)
+                                'error':f'Error occured {e}'})
 
 
 class Webhook(View):

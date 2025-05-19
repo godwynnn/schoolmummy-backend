@@ -226,5 +226,10 @@ class MonthlySubscription(models.Model):
         if self.expiry_date:
             if self.expiry_date < datetime.datetime.now().date():
                 self.is_active = False
-                self.is_expired = True    
+                self.is_expired = True  
+                self.is_used = True  
+            else:
+                self.is_active = True
+                self.is_expired = False  
+                self.is_used = False  
         super(MonthlySubscription,self).save()
