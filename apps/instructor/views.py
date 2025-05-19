@@ -324,7 +324,7 @@ class Scores(APIView):
                     error = "Student's Score already added!"
                 else:
                     error = str(e)
-                return Response({'status':'error','error':error}, status=status.HTTP_400_BAD_REQUEST)
+                return Response({'status':'error','error':str(error)}, status=status.HTTP_400_BAD_REQUEST)
 
             result = Result.objects.get_or_create(student=score.student,term=score.term,student_class=score.student_class)[0]
             if score not in result.scores.all():
