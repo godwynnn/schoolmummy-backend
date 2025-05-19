@@ -23,7 +23,7 @@ class Student(models.Model):
     created_by= models.ForeignKey(User,on_delete=models.SET_NULL,null=True, default='',related_name='created_by')
     password = models.CharField(max_length=100, default='')
     mode = models.CharField(max_length=100, default='')
-
+    is_deleted = models.BooleanField(default=False)
     def __str__(self) -> str:
         try:
             return self.user.get_full_name()
@@ -62,7 +62,11 @@ class Student(models.Model):
 
         super(Student,self).save()
 
-    
+    def delete(self,*args,**kwargs):
+        self.is_deleted = True
+        super(Student,self).save()
+
+
 class Applications(models.Model):
     id = models.BigAutoField(primary_key=True)
     user = models.ForeignKey(User, models.CASCADE, default='', blank=True, null=True)

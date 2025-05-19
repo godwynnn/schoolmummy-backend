@@ -71,7 +71,7 @@ urlpatterns = [
         name="instructor_join_request",
     ),
     path(
-        "school-profiles",
+        "profiles",
         cviews.SchoolProfilesView.as_view(),
         name="instructor_profiles",
     ),

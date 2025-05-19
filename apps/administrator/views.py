@@ -22,7 +22,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 import json
 from apps.academy.models import Campus, Class, Subject
 from apps.academy.serializers import CampusSerializer, SchoolSerializer
-from apps.administrator.serializers import AdminChosenPlanSerializer, AdminPlanSerializer, ResultPinSerializer
+from apps.administrator.serializers import AdminChosenPlanSerializer, AdminPlanSerializer, ResultPinSerializer, TeacherSchoolProfileSerializer, TeacherSerializer
 from apps.authentication.serializers import UserSerializer
 from apps.instructor.models import JoinRequest, Teacher, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
 from apps.instructor.serializer import JoinRequestSerializer
@@ -137,23 +137,6 @@ class Academy(AdminCheck, TemplateView):
                 return JsonResponse(context)
             view_instance = class_view()
             return view_instance.get(request)
-        return render(request, template, context)
-
-
-
-class AdminDashboard(AdminCheck, TemplateView):
-
-    def get(self, request):
-        template = 'academy/dashboard.html'
-        context = contextObj(request)
-        user = request.user
-        try:
-            context['title'] = 'Dashboard | Algoridm Academy'
-        except AttributeError:
-            pass
-        # return render(request, html, context)
-        # scores_html  = render_to_string(template,context,request)
-        # context['html'] = scores_html
         return render(request, template, context)
 
 
@@ -439,8 +422,11 @@ class JoinRequestView(APIView):
     permission_classes = ([IsAuthenticated])
 
     def get(self, request):
-        join_request = JoinRequest.objects.get(id=request.GET.get('id'),school__user = request.user,is_deleted=False)
-        serialized_request =  JoinRequestSerializer(join_request,many=False).data
+        try:
+            join_request = JoinRequest.objects.get(id=request.GET.get('id'),school__user = request.user,is_deleted=False)
+            serialized_request =  JoinRequestSerializer(join_request,many=False).data
+        except ObjectDoesNotExist:
+            return Response( {'error':'Request not found', 'status':'error',},status=status.HTTP_404_NOT_FOUND)
         return Response( {'request':serialized_request, 'status':'success',},status=status.HTTP_202_ACCEPTED)
 
     def post(self, request):
@@ -687,3 +673,21 @@ class ResultPinView(APIView):
         pins = ResultPin.objects.filter(campus=campus_id,campus__school__user = request.user)
         serialized_pin =  ResultPinSerializer(pins,many=True).data
         return Response( {'pins':serialized_pin, 'status':'success',},status=status.HTTP_202_ACCEPTED)
+
+
+
+class Dashboard(APIView):
+
+    permission_classes = ([IsAuthenticated])
+
+    def get(self, request):
+        join_requests =  JoinRequestSerializer(JoinRequest.objects.filter(school__user= request.user).order_by('-date_time_added'),many=True).data
+        teachers = TeacherSchoolProfileSerializer(TeacherSchoolProfile.objects.filter(school__user= request.user,is_deleted=False),many=True).data
+        students = StudentSerializer(Student.objects.filter(campus__school__user= request.user,is_deleted=False),many=True).data
+        schools = SchoolSerializer(School.objects.filter(user= request.user,is_deleted=False),many=True).data
+        dashboard = {}
+        dashboard['teacher_join_requests'] = join_requests
+        dashboard['students'] = students
+        dashboard['teachers'] = teachers
+        dashboard['schools'] = schools
+        return Response( {'dashboard':dashboard, 'status':'success',},status=status.HTTP_202_ACCEPTED)

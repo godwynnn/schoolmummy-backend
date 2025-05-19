@@ -11,7 +11,7 @@ from .views import *
 urlpatterns = [
     path('', Academy.as_view(), name='academy'),
 
-    path('dashboard', AdminDashboard.as_view(), name='admin_dashboard'),
+    path('dashboard', Dashboard.as_view(), name='admin_dashboard'),
     path('schools', SchoolView.as_view(), name='admin_school'),
     path('students', StudentView.as_view(), name='admin_students'),
     path('plan', PlanView.as_view(), name='admin_plan'),

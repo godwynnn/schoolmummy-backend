@@ -12,13 +12,15 @@ from django.contrib import messages
 from django.views.generic.base import TemplateView
 from django.contrib.auth.mixins import LoginRequiredMixin
 from apps.academy.models import School
+from apps.academy.serializers import SchoolSerializer
 from apps.accounts.email_sender import EmailSender
 from apps.accounts.threads import EmailThread
 from rest_framework.response import Response
 from apps.administrator.models import Administrator
 from apps.instructor.models import JoinRequest, Teacher, TeacherCampusProfile, TeacherSchoolProfile
-from apps.instructor.serializer import CampusSerializer, JoinRequestSerializer, ScoreSerializer, TeacherCampusProfileSerializer, TeacherSchoolProfileSerializer
+from apps.instructor.serializer import CampusSerializer, JoinRequestSerializer, ResultSerializer, ScoreSerializer, TeacherCampusProfileSerializer, TeacherSchoolProfileSerializer
 from apps.student.models import *
+from apps.student.serializers import StudentSerializer
 from apps.utils.email_sender import resend_sendmail
 from sms import settings
 from apps.authentication.models import User
@@ -65,9 +67,13 @@ def contextObj(request):
 def getAllTeacherSchoolProfile(request):
     teacher_profiles = TeacherSchoolProfile.objects.filter(teacher__user=request.user,is_deleted=False)
     teacher_campuses = TeacherCampusProfile.objects.filter(teacher__user=request.user,is_deleted=False)
+    campuses = []
+    for campus in teacher_campuses:
+        campuses.append(campus.campus)
     serialized_profiles = {}
     serialized_profiles['school_profiles'] = TeacherSchoolProfileSerializer(teacher_profiles,many=True).data
     serialized_profiles['campus_profiles'] = TeacherCampusProfileSerializer(teacher_campuses,many=True).data
+    serialized_profiles['reports'] = ResultSerializer(Result.objects.filter(student__campus__in=campuses),many=True).data
     return serialized_profiles
 
 class TeachACourse(InstructorCheck, TemplateView):
@@ -277,21 +283,24 @@ class ClassScoreContentsView(InstructorCheck, TemplateView):
         return JsonResponse({'html':html})
     
 
-class Dashboard(InstructorCheck, TemplateView):
+
+class Dashboard(APIView):
+
+    permission_classes = ([IsAuthenticated])
 
     def get(self, request):
-        html = 'instructor/dashboard.html'
-        context = contextObj(request)
-        classrooms  = ClassRooms.objects.filter(instructor=request.user)
-        try:
-            current_session = Sessions.objects.get(is_current = True)
-            context['current_session'] = current_session
-        except ObjectDoesNotExist:
-            context['current_session'] = ''
- 
-        context['title'] = 'Dashboard | Algoridm Academy'
-        context['classrooms'] = classrooms
-        return render(request, html, context)
+        join_requests =  JoinRequestSerializer(JoinRequest.objects.filter(user= request.user).order_by('-date_time_added'),many=True).data
+        school_profiles = TeacherSchoolProfile.objects.filter(teacher__user= request.user,is_deleted=False)
+        serialized_school_profiles = TeacherSchoolProfileSerializer(school_profiles,many=True).data
+        school_ids = []
+        for profile in school_profiles:
+            school_ids.append(profile.school)
+        students = StudentSerializer(Student.objects.filter(campus__school__in= school_ids,is_deleted=False),many=True).data
+        dashboard = {}
+        dashboard['teacher_join_requests'] = join_requests
+        dashboard['students'] = students
+        dashboard['schools'] = serialized_school_profiles
+        return Response( {'dashboard':dashboard, 'status':'success',},status=status.HTTP_202_ACCEPTED)
     
 
 
@@ -315,15 +324,15 @@ class Scores(APIView):
                     error = "Student's Score already added!"
                 else:
                     error = str(e)
-                return Response({'status':'error','error':error})
+                return Response({'status':'error','error':error}, status=status.HTTP_400_BAD_REQUEST)
 
             result = Result.objects.get_or_create(student=score.student,term=score.term,student_class=score.student_class)[0]
             if score not in result.scores.all():
                 result.scores.add(score)
             scores = ScoreSerializer(Score.objects.filter(student_class = score.student_class,term=score.term),many=True).data
-            return Response({'status':'success','scores':scores})
+            return Response({'status':'success','scores':scores},status=status.HTTP_200_OK)
         else:
-            return Response({'status':'error','error':score.errors})
+            return Response({'status':'error','error':str(score.errors)}, status=status.HTTP_400_BAD_REQUEST)
 
     def put(self,request):
         score = Score.objects.get(id=request.data['id'])
@@ -530,6 +539,12 @@ class JoinRequestView(APIView):
 
 
 class SchoolProfilesView(APIView):
+    permission_classes=([IsAuthenticated])
+
+    def get(self, request):
+        return Response( { 'profiles':getAllTeacherSchoolProfile(request), 'status':'success',},status=status.HTTP_202_ACCEPTED)
+    
+class StudentReport(APIView):
     permission_classes=([IsAuthenticated])
 
     def get(self, request):
