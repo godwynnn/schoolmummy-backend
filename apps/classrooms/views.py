@@ -22,8 +22,8 @@ from django.http import HttpResponseRedirect
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from apps.academy.models import Modules, Topics
-from apps.accounts.email_sender import EmailSender
-from apps.accounts.threads import EmailThread
+from apps.account.email_sender import EmailSender
+from apps.account.threads import EmailThread
 from apps.classrooms.serializers import ClassroomAssignmentSerializer, MessageSerializer, ModuleSerializer
 from apps.instructor.models import Teacher
 from apps.pay.models import PartnerCommisions

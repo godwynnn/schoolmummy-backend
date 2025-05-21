@@ -29,7 +29,7 @@ urlpatterns = [
     path('auth/',include('apps.authentication.urls')),
     path('pay/',include('apps.pay.urls')),
     path('academy/',include('apps.academy.urls')),
-    # path('ads/',include('apps.ads.urls')),
+    path('account/',include('apps.account.urls')),
     path('teacher/',include('apps.instructor.urls')),
     path('attendance/',include('apps.attendance.urls')),
     path('',include('apps.classrooms.urls')),

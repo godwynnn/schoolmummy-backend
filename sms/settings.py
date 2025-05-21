@@ -63,6 +63,7 @@ INSTALLED_APPS = [
     'apps.student',
     'apps.classrooms',
     'apps.instructor',
+    'apps.account',
     'apps.aps',
     'apps.email',
     'django_cleanup.apps.CleanupConfig',
@@ -114,6 +115,19 @@ SIMPLE_JWT = {
     'AUTH_COOKIE_SAMESITE': 'Lax',  # Adjust according to your needs
 
 }
+
+from rest_framework.settings import api_settings
+
+
+# REST_KNOX={
+#     'SECURE_HASH_ALGORITHM': 'cryptography.hazmat.primitives.hashes.SHA512',
+#     'AUTH_TOKEN_CHARACTER_LENGTH':20,
+#     'TOKEN_TTL':timedelta(days=7),
+#     'USER_SERIALIZER':'knox.serializer.UserSerializer',
+#     'TOKEN_LIMIT_PER_USER':None,
+#     'AUTO_REFRESH':True,
+#     'EXPIRY_DATETIME_FORMAT':api_settings.DATETIME_FORMAT,
+# }
 
 CSRF_COOKIE_SECURE = False
 SESSION_COOKIE_SECURE = False

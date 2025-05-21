@@ -13,8 +13,8 @@ from django.views.generic.base import TemplateView
 from django.contrib.auth.mixins import LoginRequiredMixin
 from apps.academy.models import School
 from apps.academy.serializers import SchoolSerializer
-from apps.accounts.email_sender import EmailSender
-from apps.accounts.threads import EmailThread
+from apps.account.email_sender import EmailSender
+from apps.account.threads import EmailThread
 from rest_framework.response import Response
 from apps.administrator.models import Administrator
 from apps.instructor.models import JoinRequest, Teacher, TeacherCampusProfile, TeacherSchoolProfile

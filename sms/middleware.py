@@ -6,9 +6,9 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.utils.decorators import method_decorator
-from apps.academy.models import Campus, Profile, School
+from apps.academy.models import Campus, School
 from apps.student.models import Applications, Student
-from apps.accounts.views import CustomLoginRequiredMixin
+from apps.account.views import CustomLoginRequiredMixin
 
 IGNORE_PATHS = ['media','admin','maintenance-mode','expired','login','sign-up','logout']
 

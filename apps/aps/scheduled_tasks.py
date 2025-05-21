@@ -2,7 +2,8 @@ import calendar
 import secrets
 import string
 import threading
-from apps.administrator.models import Administrator, ChosenPlan
+from apps.account.models import Plan
+from apps.administrator.models import Administrator
 from apps.email.models import ApprovalCode, Email, ScheduledEmail, get_all_receivers
 from apps.academy.models import Class, Sessions, Term
 from apps.email.email_sender import sendmail
@@ -178,11 +179,11 @@ class CreateAdminMonthlySubscriptions:
     def task(self,**kwargs):
         admins = Administrator.objects.all()
         for admin in admins:
-            plan = ChosenPlan.objects.filter(user=admin.user).order_by('date_time_added').last()
+            plan = Plan.objects.filter(user=admin.user).order_by('date_time_added').last()
             if plan:
-                if plan.name == 'Free':
+                if plan.name.lower() == 'starter':
                     continue
-                elif plan.name == 'Premium':
+                else:
                     start_date = plan.date_time_added.date()
                     expiry_date = start_date + relativedelta(months=+1)
                     subscription_upto_date = False
@@ -192,7 +193,6 @@ class CreateAdminMonthlySubscriptions:
                         if future_subscriptions > 0:
                             subscription_upto_date= True
                         else:
-
                             existing_subscriptions = MonthlySubscription.objects.filter(user=admin.user, start_date=start_date,
                                 expiry_date = expiry_date).count()
                             if existing_subscriptions > 0:
@@ -208,7 +208,7 @@ class CreateAdminMonthlySubscriptions:
                                             expiry_date =expiry_date) 
 
 
-class UpdateAdminPremiumStatus:
+class UpdateAdminPaidStatus:
     def __init__(self) -> None:
        
         TaskRunner(self.task).start()
@@ -216,11 +216,11 @@ class UpdateAdminPremiumStatus:
     def task(self,**kwargs):
         admins = Administrator.objects.all()
         for admin in admins:
-            plan = ChosenPlan.objects.filter(user=admin.user).order_by('date_time_added').last()
+            plan = Plan.objects.filter(user=admin.user).order_by('date_time_added').last()
             if plan:
-                if plan.name == 'Free':
+                if plan.name == 'starter':
                     continue
-                elif plan.name == 'Premium':
+                else:
                     unpaid_subscriptions = MonthlySubscription.objects.filter(user=admin.user,payment__is_paid=False, expiry_date__lt=timezone.now().date() ).count()
                     if unpaid_subscriptions > 0:
                         plan.is_expired=True

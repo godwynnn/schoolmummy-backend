@@ -22,7 +22,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 import json
 from apps.academy.models import Campus, Class, Subject
 from apps.academy.serializers import CampusSerializer, SchoolSerializer
-from apps.administrator.serializers import AdminChosenPlanSerializer, AdminPlanSerializer, ResultPinSerializer, TeacherSchoolProfileSerializer, TeacherSerializer
+from apps.administrator.serializers import ResultPinSerializer, TeacherSchoolProfileSerializer, TeacherSerializer
 from apps.authentication.serializers import UserSerializer
 from apps.instructor.models import JoinRequest, Teacher, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
 from apps.instructor.serializer import JoinRequestSerializer
@@ -380,41 +380,29 @@ class AdminStudentProfile(AdminCheck, TemplateView):
     
 
 
-class PlanView(APIView):
+# class PlanView(APIView):
 
-    queryset = User.objects.all()
-    permission_classes = ([IsAuthenticated])
+#     queryset = User.objects.all()
+#     permission_classes = ([IsAuthenticated])
 
-    def get(self,request):
+#     def get(self,request):
 
-        plans = ChosenPlan.objects.filter(user=request.user).order_by('date_time_added')
-        plan=''
-        if plans:
-            plan = plans.last()
-            plan = AdminChosenPlanSerializer(plan,many=False).data
-        return Response({'plan':plan,'status':'success'},status=status.HTTP_200_OK)
+#         plans = ChosenPlan.objects.filter(user=request.user).order_by('date_time_added')
+#         plan=''
+#         if plans:
+#             plan = plans.last()
+#             plan = AdminChosenPlanSerializer(plan,many=False).data
+#         return Response({'plan':plan,'status':'success'},status=status.HTTP_200_OK)
 
-    def post(self,request):
-        try:
-            # plan = AdminPlan.objects.get(name=str(request.data['name']).lower())
-            chosen_plan = ChosenPlan.objects.create(user=request.user,name=request.data['name'])
-            serialized_plan = AdminChosenPlanSerializer(chosen_plan,many=False).data
-            return Response({'plan':serialized_plan,'status':'success'},status=status.HTTP_200_OK)
-        except ObjectDoesNotExist:
-            return Response({'status':'error','error':'Plan not found'},status=status.HTTP_200_OK)
+#     def post(self,request):
+#         try:
+#             # plan = AdminPlan.objects.get(name=str(request.data['name']).lower())
+#             chosen_plan = ChosenPlan.objects.create(user=request.user,name=request.data['name'])
+#             serialized_plan = AdminChosenPlanSerializer(chosen_plan,many=False).data
+#             return Response({'plan':serialized_plan,'status':'success'},status=status.HTTP_200_OK)
+#         except ObjectDoesNotExist:
+#             return Response({'status':'error','error':'Plan not found'},status=status.HTTP_200_OK)
   
-
-class InovicesView(APIView):
-
-    queryset = User.objects.all()
-    permission_classes = ([IsAuthenticated])
-
-    def get(self,request):
-
-        invoices = MonthlySubscription.objects.filter(user=request.user).order_by('-date_time_added')
-        invoices = MonthlySubscriptionSerializer(invoices,many=True).data
-        return Response({'invoices':invoices,'status':'success'},status=status.HTTP_200_OK)
-
 
 class JoinRequestView(APIView):
 

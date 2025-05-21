@@ -79,7 +79,7 @@ def get_redirect_url(request):
 
 
 class ClassesView(APIView):
-    permission_classes = ([IsAuthenticated])
+    # permission_classes = ([IsAuthenticated])
 
     def get(self, request):
         classes =ClassSerializer(Class.objects.all(),many=True).data
@@ -88,7 +88,7 @@ class ClassesView(APIView):
 
 
 class SectionsView(APIView):
-    permission_classes = ([IsAuthenticated])
+    # permission_classes = ([IsAuthenticated])
 
     def get(self, request):
         classes =SectionSerializer(Section.objects.all(),many=True).data
@@ -96,7 +96,7 @@ class SectionsView(APIView):
     
 
 class SubjectsView(APIView):
-    permission_classes = ([IsAuthenticated])
+    # permission_classes = ([IsAuthenticated])
 
     def get(self, request):
         subjects =SubjectSerializer(Subject.objects.all(),many=True).data
@@ -104,16 +104,18 @@ class SubjectsView(APIView):
     
 
 class SchoolsView(APIView):
-    permission_classes = ([IsAuthenticated])
+    # permission_classes = ([IsAuthenticated])
 
     def get(self, request):
         schools =SchoolSerializer(School.objects.all(),many=True).data
         return Response({'status':'success','schools':schools},status=status.HTTP_200_OK)
     
 class TermsView(APIView):
-    permission_classes = ([IsAuthenticated])
+    permission_classes = ([AllowAny])
 
     def get(self, request):
         terms =TermSerializer(Term.objects.all(),many=True).data
         return Response({'status':'success','terms':terms},status=status.HTTP_200_OK)
-    
+
+
+

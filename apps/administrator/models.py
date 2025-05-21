@@ -57,27 +57,4 @@ class Administrator(models.Model):
     #     super(Applications,self).save()
 
 
-
-class ChosenPlan(models.Model):
-    user=models.ForeignKey(User,on_delete=models.SET_NULL,null=True,blank=False)
-    name = models.CharField(default='',max_length=50)
-    date_time_added = models.DateTimeField(auto_now_add=True)
-    is_active = models.BooleanField(default=True)
-    is_expired = models.BooleanField(default=False)
-    price = models.FloatField(default=0)
-
-    class Meta:
-        
-        db_table = 'chosenplan'
-
-
-    def __str__(self):
-        return self.user.get_full_name() + ' '+ str(self.name)
-
-    def save(self,*args,**kwargs):
-        if self.name == 'Premium':
-            self.price=5000
-        super(ChosenPlan,self).save()
-
-
    

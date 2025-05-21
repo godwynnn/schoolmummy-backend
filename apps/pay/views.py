@@ -18,7 +18,8 @@ from django.utils import timezone
 import datetime
 from pytz import utc
 from rest_framework.permissions import IsAuthenticated,AllowAny
-from apps.administrator.models import AdminPlan, Administrator, ChosenPlan
+from apps.account.models import Plan
+from apps.administrator.models import AdminPlan, Administrator
 from apps.authentication.models import Profile
 from apps.pay.models import Wallets
 import requests
@@ -102,7 +103,7 @@ def activate_plan(monthly_subscription:MonthlySubscription):
     profile = Profile.objects.get(user=user)
     if profile.is_admin:
         admin = Administrator.objects.get(user=user)
-        plan = ChosenPlan.objects.filter(user=admin.user).order_by('date_time_added').last()
+        plan = Plan.objects.filter(user=admin.user).order_by('date_time_added').last()
         if plan:
             if plan.name == 'Free':
                 pass
