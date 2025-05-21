@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from apps.academy.models import Campus, Class, School, Section, Sessions, Subject, Term
+from apps.administrator.models import TeacherInvite
 from apps.authentication.models import User
 from apps.authentication.serializers import UserSerializer
 from apps.student.models import Result, Score, Student
@@ -19,7 +20,17 @@ class SchoolSerializer(serializers.ModelSerializer):
         return representation
     
 
+class TeacherInviteSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = TeacherInvite
+        fields = '__all__'
 
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        representation['user'] = UserSerializer(instance.user,many=False).data
+        representation['school'] = SchoolSerializer(instance.school,many=False).data
+        return representation
+    
 class SectionSerializer(serializers.ModelSerializer):
     class Meta:
         model = Section

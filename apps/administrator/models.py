@@ -58,3 +58,29 @@ class Administrator(models.Model):
 
 
    
+
+
+class TeacherInvite(models.Model):
+    user=models.ForeignKey(User,on_delete=models.CASCADE,null=True,blank=False)
+    school=models.ForeignKey(School,on_delete=models.CASCADE,null=True,blank=False)
+    date_time_added = models.DateTimeField(auto_now_add=True)
+    is_accepted = models.BooleanField(default=False)
+    is_rejected = models.BooleanField(default=False)
+    is_deleted = models.BooleanField(default=False)
+
+    class Meta:
+        
+        db_table = 'teacherinvites'
+
+
+    def __str__(self):
+        return self.user.get_full_name() + ' '+ str(self.school.name)
+
+    # def save(self,*args,**kwargs):
+    #     if self.name == 'Premium':
+    #         self.price=5000
+    #     super(JoinRequest,self).save()
+
+    def delete(self,*args,**kwargs):
+        self.is_deleted = True
+        super(TeacherInvite,self).save()

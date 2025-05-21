@@ -72,7 +72,12 @@ urlpatterns = [
     ),
     path(
         "profiles",
-        cviews.SchoolProfilesView.as_view(),
+        cviews.TeacherProfilesView.as_view(),
+        name="instructor_profiles",
+    ),
+    path(
+        "invite",
+        cviews.TeacherInviteView.as_view(),
         name="instructor_profiles",
     ),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

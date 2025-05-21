@@ -22,7 +22,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 import json
 from apps.academy.models import Campus, Class, Subject
 from apps.academy.serializers import CampusSerializer, SchoolSerializer
-from apps.administrator.serializers import ResultPinSerializer, TeacherSchoolProfileSerializer, TeacherSerializer
+from apps.administrator.serializers import ResultPinSerializer, TeacherInviteSerializer, TeacherSchoolProfileSerializer, TeacherSerializer
 from apps.authentication.serializers import UserSerializer
 from apps.instructor.models import JoinRequest, Teacher, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
 from apps.instructor.serializer import JoinRequestSerializer
@@ -458,19 +458,12 @@ class RemoveTeacherFromSchool(APIView):
     def post(self, request):
         teacher_profile = TeacherSchoolProfile.objects.get(id=request.data['teacher_id'], school__user = request.user)
         teacher_profile.delete()
-        join_request = JoinRequest.objects.get(school = teacher_profile.school, user=teacher_profile.teacher.user,is_deleted=False)
-        join_request.delete()
-        # join_email_template = 'administrator/join_request_accepted_email.html'
-        # context = {}
-        # context['teacher'] = join_request.user        
-        # context['url'] = f'{settings.HOST_URL}/teacher/school/{join_request.school.id}'
-        # message = render_to_string(join_email_template,context)
-        # subject= "Join Request Accepted"
-        # threading.Thread(target=resend_sendmail,args=(subject, [teacher.user.email], message,)).start()    
+        try:
+            join_request = JoinRequest.objects.get(school = teacher_profile.school, user=teacher_profile.teacher.user,is_deleted=False)
+            join_request.delete()
+        except Exception:
+            pass
         return Response( {'schools':get_all_schools(request), 'status':'success',},status=status.HTTP_202_ACCEPTED)
-
-
-
 
 
 class AssignTeacherToSchool(APIView):
@@ -679,3 +672,54 @@ class Dashboard(APIView):
         dashboard['teachers'] = teachers
         dashboard['schools'] = schools
         return Response( {'dashboard':dashboard, 'status':'success',},status=status.HTTP_202_ACCEPTED)
+    
+
+class InviteTeacherView(APIView):
+
+    queryset = TeacherInvite.objects.all()
+    permission_classes = ([IsAuthenticated])
+
+    def get(self, request):
+        join_request = JoinRequestSerializer(id=request.data['id'],many=False).data
+        return Response( {'request':join_request, 'status':'success',},status=status.HTTP_202_ACCEPTED)
+
+
+    def post(self,request):
+
+        try:
+            email = request.data['teacher_email']
+            user = User.objects.get(email=email)
+            teacher = Teacher.objects.get(user=user)
+        except ObjectDoesNotExist:
+            return Response( {'status':'error','error':'Teacher with provided email address not found'},status=status.HTTP_404_NOT_FOUND)
+        try:
+            school_id = request.data['school_id']
+            school = School.objects.get(id=school_id)
+        except ObjectDoesNotExist:
+            return Response( {'status':'error','error':'School not found'},status=status.HTTP_404_NOT_FOUND)
+        try:
+            TeacherInvite.objects.get(school=school_id,user__email=email,is_accepted=False,is_rejected=False,is_deleted = False)
+            return Response( {'status':'error','error':'You sent an invite already'},status=status.HTTP_400_BAD_REQUEST)
+        except ObjectDoesNotExist:
+            pass
+            # try:
+            #     TeacherInvite.objects.get(school=school_id,user__email=email,is_accepted=True,is_deleted = False)
+            #     return Response( {'status':'error','error':'Your invite has been accepted by this teacher'},status=status.HTTP_400_BAD_REQUEST)
+            # except ObjectDoesNotExist:
+            #     try:
+            #         TeacherInvite.objects.get(school=school_id,user__email=email,is_rejected=True,is_deleted = False)
+            #         return Response( {'status':'error','error':'Sorry! Your invite was rejected.'},status=status.HTTP_400_BAD_REQUEST)
+            #     except ObjectDoesNotExist:
+            #         pass
+            teacher_invite = TeacherInvite.objects.create(user=user,school=school)
+            invite_email_template = 'administrator/teacher_invite_email.html'
+            context = {}
+            context['teacher'] = teacher        
+            context['school'] = school   
+            context['url'] = f'{settings.HOST_URL}/teacher/invite/{teacher_invite.id}'
+            message = render_to_string(invite_email_template,context)
+            subject= "School Invitation - SchoolMummy"
+            threading.Thread(target=resend_sendmail,args=(subject, [teacher.user.email], message,)).start()
+            return Response( {'status':'success',},status=status.HTTP_202_ACCEPTED)
+        except Exception as e:
+            return Response({'status':'error', 'error':str(e)},status=status.HTTP_400_BAD_REQUEST)

@@ -16,9 +16,9 @@ from apps.academy.serializers import SchoolSerializer
 from apps.account.email_sender import EmailSender
 from apps.account.threads import EmailThread
 from rest_framework.response import Response
-from apps.administrator.models import Administrator
+from apps.administrator.models import Administrator, TeacherInvite
 from apps.instructor.models import JoinRequest, Teacher, TeacherCampusProfile, TeacherSchoolProfile
-from apps.instructor.serializer import CampusSerializer, JoinRequestSerializer, ResultSerializer, ScoreSerializer, TeacherCampusProfileSerializer, TeacherSchoolProfileSerializer
+from apps.instructor.serializer import CampusSerializer, JoinRequestSerializer, ResultSerializer, ScoreSerializer, TeacherCampusProfileSerializer, TeacherInviteSerializer, TeacherSchoolProfileSerializer
 from apps.student.models import *
 from apps.student.serializers import StudentSerializer
 from apps.utils.email_sender import resend_sendmail
@@ -538,7 +538,7 @@ class JoinRequestView(APIView):
 
 
 
-class SchoolProfilesView(APIView):
+class TeacherProfilesView(APIView):
     permission_classes=([IsAuthenticated])
 
     def get(self, request):
@@ -549,3 +549,51 @@ class StudentReport(APIView):
 
     def get(self, request):
         return Response( { 'profiles':getAllTeacherSchoolProfile(request), 'status':'success',},status=status.HTTP_202_ACCEPTED)
+
+
+
+class TeacherInviteView(APIView):
+
+    queryset = TeacherInvite.objects.all()
+    permission_classes = ([IsAuthenticated])
+
+    def get(self, request):
+        try:
+            invitation = TeacherInvite.objects.get(id=request.GET.get('invite_id'))
+            serialized_invitation = TeacherInviteSerializer(invitation,many=False).data
+            return Response( {'invitation':serialized_invitation, 'status':'success',},status=status.HTTP_202_ACCEPTED)
+        except ObjectDoesNotExist:
+            return Response( {'error':'Invitation not found', 'status':'error',},status=status.HTTP_404_NOT_FOUND)
+
+
+    def post(self, request):
+        action = request.data['action']
+        invitation = TeacherInvite.objects.get(id=request.data['invite_id'],user = request.user)
+        if action == 'accept':
+            invitation.is_accepted = True
+            teacher = Teacher.objects.get(user=invitation.user)
+            try:
+                TeacherSchoolProfile.objects.get(teacher__user =invitation.user, school=invitation.school,is_deleted= False )
+                return Response( {'error':'Teacher already added', 'status':'error',},status=status.HTTP_202_ACCEPTED)
+            except ObjectDoesNotExist:
+                TeacherSchoolProfile.objects.create(teacher = teacher, school=invitation.school )
+                join_email_template = 'instructor/invitation_accepted_email.html'
+                context = {}
+                context['teacher'] = invitation.user        
+                context['admin'] = invitation.school.user        
+                context['url'] = f'{settings.HOST_URL}/admin/teacher/{invitation.school.id}/{teacher.id}'
+                message = render_to_string(join_email_template,context)
+                subject= "Invitation Accepted - SchoolMummy"
+                threading.Thread(target=resend_sendmail,args=(subject, [invitation.school.user.email], message,)).start()   
+
+        elif action == 'reject':
+            invitation.is_rejected = True
+            join_email_template = 'instructor/invitation_rejected_email.html'
+            context = {}
+            context['teacher'] = invitation.user        
+            context['admin'] = invitation.school.user        
+            message = render_to_string(join_email_template,context)
+            subject= "Invitation Rejected - SchoolMummy"
+            threading.Thread(target=resend_sendmail,args=(subject, [invitation.school.user.email], message,)).start()    
+        invitation.save()
+        return Response( {'profiles':getAllTeacherSchoolProfile(request), 'status':'success','is_accepted':action=='accept'},status=status.HTTP_202_ACCEPTED)
