@@ -222,7 +222,7 @@ class Score(models.Model):
             return str(self.id)
 
 
-class ResultPin(models.Model):
+class ReportPin(models.Model):
     pin = models.CharField(max_length=200,default='',blank=False,db_default='')
     campus = models.ForeignKey(Campus,on_delete=models.SET_NULL,null=True,blank=False)
     is_used = models.BooleanField(default=False)
@@ -238,11 +238,11 @@ class ResultPin(models.Model):
                 while True:
                     pin =  f'{school_initials}{datetime.now().year}{str(round(random.random() * 99999999999999999999))[:10]}'
                     try:
-                        ResultPin.objects.get(pin = pin )
+                        ReportPin.objects.get(pin = pin )
                     except ObjectDoesNotExist:
                         self.pin = pin
                         break
-        super(ResultPin,self).save()
+        super(ReportPin,self).save()
 
 
     def __str__(self):
@@ -251,25 +251,25 @@ class ResultPin(models.Model):
         except Exception:
             return str(self.id)
 
-class Result(models.Model):
+class Report(models.Model):
     student = models.ForeignKey(Student,on_delete=models.SET_NULL,null=True)
     scores = models.ManyToManyField(Score,default='')
     term = models.ForeignKey(Term,on_delete=models.DO_NOTHING,default = '')
     student_class = models.ForeignKey(Class,on_delete=models.SET_NULL,null=True,blank=True,default='')
     comment= models.CharField(default='',max_length=200,blank=True)
-    pin = models.ForeignKey(ResultPin,on_delete=models.SET_NULL,null=True,blank=True)
+    pin = models.ForeignKey(ReportPin,on_delete=models.SET_NULL,null=True,blank=True)
     
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=['student','term'],name='unique_result')
+            models.UniqueConstraint(fields=['student','term'],name='unique_report')
         ]
 
-        db_table = 'result'
+        db_table = 'report'
 
 
     def save(self,*args,**kwargs):
 
-        super(Result,self).save()
+        super(Report,self).save()
 
 
 

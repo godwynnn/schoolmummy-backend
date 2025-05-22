@@ -22,13 +22,13 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 import json
 from apps.academy.models import Campus, Class, Subject
 from apps.academy.serializers import CampusSerializer, SchoolSerializer
-from apps.administrator.serializers import ResultPinSerializer, TeacherInviteSerializer, TeacherSchoolProfileSerializer, TeacherSerializer
+from apps.administrator.serializers import ReportPinSerializer, TeacherInviteSerializer, TeacherSchoolProfileSerializer, TeacherSerializer
 from apps.authentication.serializers import UserSerializer
 from apps.instructor.models import JoinRequest, Teacher, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
 from apps.instructor.serializer import JoinRequestSerializer
 from apps.pay.models import MonthlySubscription
 from apps.pay.serializers import MonthlySubscriptionSerializer
-from apps.student.models import ResultPin, Score, Student
+from apps.student.models import ReportPin, Score, Student
 from apps.student.serializers import StudentSerializer
 from apps.utils.email_sender import resend_sendmail
 from .models import *
@@ -636,23 +636,23 @@ class AssignSubjectToTeacher(APIView):
         return Response({'status':'success','schools':get_all_schools(request)})
 
 
-class ResultPinView(APIView):
+class ReportPinView(APIView):
 
-    queryset = ResultPin.objects.all()
+    queryset = ReportPin.objects.all()
     permission_classes = ([IsAuthenticated])
 
     def get(self, request):
-        pins = ResultPin.objects.filter(campus=request.GET.get('campus_id'),campus__school__user = request.user)
-        serialized_pin =  ResultPinSerializer(pins,many=True).data
+        pins = ReportPin.objects.filter(campus=request.GET.get('campus_id'),campus__school__user = request.user)
+        serialized_pin =  ReportPinSerializer(pins,many=True).data
         return Response( {'pins':serialized_pin, 'status':'success',},status=status.HTTP_202_ACCEPTED)
 
     def post(self, request):
         campus_id = request.data['campus_id']
         number = int(request.data['number'])
         for x in range(number):
-            ResultPin.objects.create(campus = Campus.objects.get(id=campus_id))
-        pins = ResultPin.objects.filter(campus=campus_id,campus__school__user = request.user)
-        serialized_pin =  ResultPinSerializer(pins,many=True).data
+            ReportPin.objects.create(campus = Campus.objects.get(id=campus_id))
+        pins = ReportPin.objects.filter(campus=campus_id,campus__school__user = request.user)
+        serialized_pin =  ReportPinSerializer(pins,many=True).data
         return Response( {'pins':serialized_pin, 'status':'success',},status=status.HTTP_202_ACCEPTED)
 
 

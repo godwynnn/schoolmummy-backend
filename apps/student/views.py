@@ -17,7 +17,7 @@ from apps.student.serializers import (
     ApplicationSerializer,
     CategorySerializer,
     CourseSerializer,
-    ResultSerializer,
+    ReportSerializer,
 )
 from .models import *
 from sms import settings
@@ -538,67 +538,67 @@ def get_student(request):
     return student
 
 
-class AttachResultToPin( APIView):
+class AttachReportToPin( APIView):
     permission_classes= ([IsAuthenticated])
 
     def put(self, request):
         print(request.data)
         try:
-            pin = ResultPin.objects.get(pin=request.data['pin'])
+            pin = ReportPin.objects.get(pin=request.data['pin'])
         except ObjectDoesNotExist:
             return Response({'error':'Invalid PIN','status':'error'},status=status.HTTP_404_NOT_FOUND)
         try:
-            result = Result.objects.get(id=request.data['result_id'],student__campus=pin.campus)
+            report = Report.objects.get(id=request.data['report_id'],student__campus=pin.campus)
         except ObjectDoesNotExist:
-            return Response({'error':'Invalid Result','status':'error'},status=status.HTTP_404_NOT_FOUND)
-        result.pin = pin
+            return Response({'error':'Invalid Report','status':'error'},status=status.HTTP_404_NOT_FOUND)
+        report.pin = pin
         pin.is_used = True
         pin.save()
-        result.save()
-        results = ResultSerializer(Result.objects.filter(student__user=request.user).order_by('student_class__index'),many=True).data
-        return Response({'results':results,'status':'success'},status=status.HTTP_200_OK)
+        report.save()
+        reports = ReportSerializer(Report.objects.filter(student__user=request.user).order_by('student_class__index'),many=True).data
+        return Response({'reports':reports,'status':'success'},status=status.HTTP_200_OK)
 
     
 
-class Results( APIView):
+class Reports( APIView):
     permission_classes= ([IsAuthenticated])
     def get(self, request):
-        results = ResultSerializer(Result.objects.filter(student__user=request.user).order_by('student_class__index'),many=True).data
-        return Response({'results':results,'status':'success'},status=status.HTTP_200_OK)
+        reports = ReportSerializer(Report.objects.filter(student__user=request.user).order_by('student_class__index'),many=True).data
+        return Response({'reports':reports,'status':'success'},status=status.HTTP_200_OK)
 
 
-# class Result( StudentCheck, TemplateView):
+# class Report( StudentCheck, TemplateView):
 #     def get(self, request, class_id, term_id):
-#         html = "student/result.html"
+#         html = "student/report.html"
 #         context = contextObj(request)
 #         student = get_student(request)
-#         result_class = Class.objects.get(id=class_id)
+#         report_class = Class.objects.get(id=class_id)
 #         term = Term.objects.get(id=term_id)
 #         scores = Score.objects.filter(
 #             term=term, student=student, student_class=class_id
 #         )
 #         context["scores"] = scores
 #         context["term"] = term
-#         context["class"] = result_class
+#         context["class"] = report_class
 #         return render(request, html, context)
 
 
-class DownloadResult( StudentCheck, TemplateView):
+class DownloadReport( StudentCheck, TemplateView):
     def get(self, request, class_id, term_id):
-        html = "student/result.html"
+        html = "student/report.html"
         context = contextObj(request)
         student = get_student(request)
-        result_class = Class.objects.get(id=class_id)
+        report_class = Class.objects.get(id=class_id)
         term = Term.objects.get(id=term_id)
         scores = Score.objects.filter(
             term=term, student=student, student_class=class_id
         )
         context["scores"] = scores
         context["term"] = term
-        context["class"] = result_class
+        context["class"] = report_class
         html = render_to_string(html, context, request)
         buffer = io.BytesIO(create_pdf(html))
-        filename = f'{result_class.name}{term.name}'.replace(' ','')
+        filename = f'{report_class.name}{term.name}'.replace(' ','')
         filename = f'{filename}.pdf'
         return FileResponse(buffer, as_attachment=True, filename=filename)
 

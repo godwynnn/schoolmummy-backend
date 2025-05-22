@@ -60,6 +60,7 @@ class CustomTokenObtainPairView(TokenObtainPairView, APIView):
                 res = Response()
                 res.data = {}
                 res.data['status'] = 'success'
+                res.data['user'] = UserSerializer(user,many=False).data
                 res.set_cookie(
                     key='access_token',
                     value=str(access_token),
@@ -387,7 +388,7 @@ class ResendVerificationCode(APIView):
 
 
     def post(self,request):
-        email = request.data['email']
+        email = str(request.data['email']).lower()
         try:
             user = User.objects.get(email=email)
             send_verification_email(user)

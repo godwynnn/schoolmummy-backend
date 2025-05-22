@@ -3,7 +3,7 @@ from rest_framework import serializers
 from apps.administrator.models import AdminPlan, TeacherInvite
 from apps.authentication.serializers import UserSerializer
 from apps.instructor.models import Teacher, TeacherSchoolProfile
-from apps.student.models import ResultPin
+from apps.student.models import ReportPin
 
 
 
@@ -39,7 +39,7 @@ class TeacherInviteSerializer(serializers.ModelSerializer):
         representation['user'] = UserSerializer(instance.user,many=False).data
         return representation
 
-class ResultPinSerializer(serializers.ModelSerializer):
+class ReportPinSerializer(serializers.ModelSerializer):
     class Meta:
-        model = ResultPin
+        model = ReportPin
         fields = '__all__'

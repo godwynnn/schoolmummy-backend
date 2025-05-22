@@ -18,7 +18,7 @@ from apps.account.threads import EmailThread
 from rest_framework.response import Response
 from apps.administrator.models import Administrator, TeacherInvite
 from apps.instructor.models import JoinRequest, Teacher, TeacherCampusProfile, TeacherSchoolProfile
-from apps.instructor.serializer import CampusSerializer, JoinRequestSerializer, ResultSerializer, ScoreSerializer, TeacherCampusProfileSerializer, TeacherInviteSerializer, TeacherSchoolProfileSerializer
+from apps.instructor.serializer import CampusSerializer, JoinRequestSerializer, ReportSerializer, ScoreSerializer, TeacherCampusProfileSerializer, TeacherInviteSerializer, TeacherSchoolProfileSerializer
 from apps.student.models import *
 from apps.student.serializers import StudentSerializer
 from apps.utils.email_sender import resend_sendmail
@@ -73,7 +73,7 @@ def getAllTeacherSchoolProfile(request):
     serialized_profiles = {}
     serialized_profiles['school_profiles'] = TeacherSchoolProfileSerializer(teacher_profiles,many=True).data
     serialized_profiles['campus_profiles'] = TeacherCampusProfileSerializer(teacher_campuses,many=True).data
-    serialized_profiles['reports'] = ResultSerializer(Result.objects.filter(student__campus__in=campuses),many=True).data
+    serialized_profiles['reports'] = ReportSerializer(Report.objects.filter(student__campus__in=campuses),many=True).data
     return serialized_profiles
 
 class TeachACourse(InstructorCheck, TemplateView):
@@ -326,9 +326,9 @@ class Scores(APIView):
                     error = str(e)
                 return Response({'status':'error','error':str(error)}, status=status.HTTP_400_BAD_REQUEST)
 
-            result = Result.objects.get_or_create(student=score.student,term=score.term,student_class=score.student_class)[0]
-            if score not in result.scores.all():
-                result.scores.add(score)
+            report = Report.objects.get_or_create(student=score.student,term=score.term,student_class=score.student_class)[0]
+            if score not in report.scores.all():
+                report.scores.add(score)
             scores = ScoreSerializer(Score.objects.filter(student_class = score.student_class,term=score.term),many=True).data
             return Response({'status':'success','scores':scores},status=status.HTTP_200_OK)
         else:

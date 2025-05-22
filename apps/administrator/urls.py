@@ -28,7 +28,7 @@ urlpatterns = [
     path('teacher/assign-subject',AssignSubjectToTeacher.as_view(),name='admin_teacher_assign_subject'),
     path('teacher/remove',RemoveTeacherFromSchool.as_view(),name='admin_teacher_remove'),
     path('make-campus-admin',MakeAdminCampus.as_view(),name='admin_make_campus_admin'),
-    path('pins',ResultPinView.as_view(),name='admin_result_pins'),
+    path('pins',ReportPinView.as_view(),name='admin_report_pins'),
     path('teacher/invite',InviteTeacherView.as_view(),name='admin_invite_teacher'),
 
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

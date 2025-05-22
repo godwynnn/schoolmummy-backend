@@ -4,7 +4,7 @@ from apps.academy.models import Campus, Class, School, Section, Sessions, Subjec
 from apps.administrator.models import TeacherInvite
 from apps.authentication.models import User
 from apps.authentication.serializers import UserSerializer
-from apps.student.models import Result, Score, Student
+from apps.student.models import Report, Score, Student
 from .models import Teacher,JoinRequest, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
 
 
@@ -171,9 +171,9 @@ class TermSerializer(serializers.ModelSerializer):
         representation['session'] = SessionSerializer(instance.session,many=False).data
         return representation
 
-class ResultSerializer(serializers.ModelSerializer):
+class ReportSerializer(serializers.ModelSerializer):
     class Meta:
-        model = Result
+        model = Report
         fields = '__all__'
 
     def to_representation(self, instance):
