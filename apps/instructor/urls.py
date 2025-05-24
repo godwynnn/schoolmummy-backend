@@ -80,6 +80,11 @@ urlpatterns = [
         cviews.TeacherInviteView.as_view(),
         name="instructor_profiles",
     ),
+    path(
+        "report",
+        cviews.StudentReport.as_view(),
+        name="instructor_report",
+    ),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 
 urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)

@@ -551,6 +551,20 @@ class StudentReport(APIView):
         return Response( { 'profiles':getAllTeacherSchoolProfile(request), 'status':'success',},status=status.HTTP_202_ACCEPTED)
 
 
+    def put(self,request):
+        print(request.data)
+        try:
+            report =Report.objects.get(id=request.data['report_id'],student = request.data['student_id'])
+            report = ReportSerializer(instance = report, data=request.data)
+            if report.is_valid():
+                report = report.save()
+                return Response({'status':'success','profiles':getAllTeacherSchoolProfile(request)}, status=status.HTTP_200_OK)
+            else:
+                return Response({'status':'error','error':str(report.errors)},status=status.HTTP_400_BAD_REQUEST)
+        except ObjectDoesNotExist:
+                
+                return Response({'status':'error','error':'Report not found'},status=status.HTTP_404_NOT_FOUND)
+        
 
 class TeacherInviteView(APIView):
 

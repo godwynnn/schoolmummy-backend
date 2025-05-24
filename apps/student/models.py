@@ -258,6 +258,9 @@ class Report(models.Model):
     student_class = models.ForeignKey(Class,on_delete=models.SET_NULL,null=True,blank=True,default='')
     comment= models.CharField(default='',max_length=200,blank=True)
     pin = models.ForeignKey(ReportPin,on_delete=models.SET_NULL,null=True,blank=True)
+    days_present = models.IntegerField(default=0)
+    days_absent = models.IntegerField(default=0)
+    term_days = models.IntegerField(default=60)
     
     class Meta:
         constraints = [
