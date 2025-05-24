@@ -6,6 +6,7 @@ from apps.authentication.models import User
 from apps.authentication.serializers import UserSerializer
 from apps.student.models import Report, Score, Student
 from .models import Teacher,JoinRequest, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
+from django.core.exceptions import ObjectDoesNotExist
 
 
 class SchoolSerializer(serializers.ModelSerializer):
@@ -51,7 +52,7 @@ class StudentSerializer(serializers.ModelSerializer):
         except Exception:
             pass
         try:
-            representation.update(**UserSerializer(User.objects.get(id= instance.user.id),many=False).data)
+            representation['user'] =UserSerializer(User.objects.get(id= instance.user.id),many=False).data
         except Exception:
             pass
         return representation
@@ -69,7 +70,6 @@ class CampusSerializer(serializers.ModelSerializer):
         for campus_teacher in campus_teachers:
             teachers.append(campus_teacher.teacher)
         representation['teachers'] = TeacherSerializer(teachers,many=True).data
-        
         return representation
     
 
@@ -194,9 +194,10 @@ class TeacherSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-        user = User.objects.get(id=instance.user.id)
-        representation['first_name']=user.first_name
-        representation['last_name'] = user.last_name
+        try:
+            representation['user'] = UserSerializer(instance.user,many=False).data
+        except ObjectDoesNotExist:
+            pass
         # representation['profiles'] = (TeacherSchoolProfile(School.objects.get(id=instance.school.id),many=False).data)
         return representation
     

@@ -21,7 +21,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.core.exceptions import ObjectDoesNotExist
 from django.contrib.auth.hashers import check_password,make_password
 from django.conf import settings
-from apps.authentication.models import PasswordResetCode, User, VerificationCode
+from apps.authentication.models import DeletedUser, PasswordResetCode, User, VerificationCode
 import secrets
 import string
 from django.template.loader import render_to_string
@@ -521,7 +521,22 @@ class UserView(APIView):
 
     def get(self,request):
         return Response({'data':getUserData(request),'status':'success'},status=status.HTTP_200_OK)
+    
+    def delete(self,request):
+        user = request.user   
+        profile = Profile.objects.get(user=user)
+        profile_type = ''
+        if profile.is_teacher:
+            profile_type = 'teacher'
+        elif profile.is_student:
+            profile_type = 'student'
+        elif profile.is_admin:
+            profile_type = 'admin'
         
+        deleted_user =  DeletedUser.objects.create(first_name = user.first_name,last_name = user.last_name,phone_number = user.phone_number,
+                                                   profile_type=profile_type,email=user.email,date_of_birth=user.date_of_birth)
+        user.delete()
+        return Response({"status": "success"},status=status.HTTP_200_OK)
 
 
 class UpdateProfileView(APIView):

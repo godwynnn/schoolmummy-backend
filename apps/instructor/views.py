@@ -611,3 +611,49 @@ class TeacherInviteView(APIView):
             threading.Thread(target=resend_sendmail,args=(subject, [invitation.school.user.email], message,)).start()    
         invitation.save()
         return Response( {'profiles':getAllTeacherSchoolProfile(request), 'status':'success','is_accepted':action=='accept'},status=status.HTTP_202_ACCEPTED)
+    
+
+
+class InviteTeacherView(APIView):
+
+    queryset = TeacherInvite.objects.all()
+    permission_classes = ([IsAuthenticated])
+
+    def get(self, request):
+        join_request = JoinRequestSerializer(id=request.data['id'],many=False).data
+        return Response( {'request':join_request, 'status':'success',},status=status.HTTP_202_ACCEPTED)
+
+
+    def post(self,request):
+
+        try:
+            email = request.data['teacher_email']
+            user = User.objects.get(email=email)
+            teacher = Teacher.objects.get(user=user)
+        except ObjectDoesNotExist:
+            return Response( {'status':'error','error':'Teacher with provided email address not found'},status=status.HTTP_404_NOT_FOUND)
+        try:
+            school_id = request.data['school_id']
+            campus_id = request.data['campus_id']
+            campus_profile = TeacherCampusProfile.objects.get(school=school_id,campus=campus_id,is_admin = True)
+            school = campus_profile.school
+        except ObjectDoesNotExist:
+            return Response( {'status':'error','error':'School not found'},status=status.HTTP_404_NOT_FOUND)
+        try:
+            TeacherInvite.objects.get(school=school_id,user__email=email,is_accepted=False,is_rejected=False,is_deleted = False)
+            return Response( {'status':'error','error':'An invite have been sent already'},status=status.HTTP_400_BAD_REQUEST)
+        except ObjectDoesNotExist:
+            pass
+
+            teacher_invite = TeacherInvite.objects.create(user=user,school=school,invited_by = request.user)
+            invite_email_template = 'administrator/teacher_invite_email.html'
+            context = {}
+            context['teacher'] = teacher        
+            context['school'] = school   
+            context['url'] = f'{settings.HOST_URL}/teacher/invite/{teacher_invite.id}'
+            message = render_to_string(invite_email_template,context)
+            subject= "School Invitation - SchoolMummy"
+            threading.Thread(target=resend_sendmail,args=(subject, [teacher.user.email], message,)).start()
+            return Response( {'status':'success',},status=status.HTTP_202_ACCEPTED)
+        except Exception as e:
+            return Response({'status':'error', 'error':str(e)},status=status.HTTP_400_BAD_REQUEST)

@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from apps.academy.models import Class, Section
-from apps.authentication.models import Profile, Security, User
+from apps.authentication.models import DeletedUser, Profile, Security, User
 from rest_framework.authtoken.models import Token
 from knox.models import AuthToken
 from django.core.exceptions import ObjectDoesNotExist
@@ -84,6 +84,12 @@ class UserTwoFactorSerializer(serializers.ModelSerializer):
 class ProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model=Profile
+        fields='__all__'
+
+
+class DeletedUserSerializer(serializers.ModelSerializer):
+    class Meta:
+        model= DeletedUser
         fields='__all__'
 
 

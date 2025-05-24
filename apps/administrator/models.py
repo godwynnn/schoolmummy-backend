@@ -67,7 +67,7 @@ class TeacherInvite(models.Model):
     is_accepted = models.BooleanField(default=False)
     is_rejected = models.BooleanField(default=False)
     is_deleted = models.BooleanField(default=False)
-
+    invited_by = models.ForeignKey(User,on_delete=models.CASCADE,null=True,blank=False,related_name='invited_by')
     class Meta:
         
         db_table = 'teacherinvites'

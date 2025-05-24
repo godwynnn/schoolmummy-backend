@@ -146,7 +146,6 @@ class SchoolView(APIView):
         return Response({'status':'success','schools':get_all_schools(request)},status=status.HTTP_200_OK)
     
     def post(self,request):
-        print(request.data)
         school = SchoolSerializer(data=request.data)
         if school.is_valid():
             school=school.save()
@@ -694,24 +693,15 @@ class InviteTeacherView(APIView):
             return Response( {'status':'error','error':'Teacher with provided email address not found'},status=status.HTTP_404_NOT_FOUND)
         try:
             school_id = request.data['school_id']
-            school = School.objects.get(id=school_id)
+            school = School.objects.get(id=school_id,user=request.user)
         except ObjectDoesNotExist:
             return Response( {'status':'error','error':'School not found'},status=status.HTTP_404_NOT_FOUND)
         try:
             TeacherInvite.objects.get(school=school_id,user__email=email,is_accepted=False,is_rejected=False,is_deleted = False)
             return Response( {'status':'error','error':'You sent an invite already'},status=status.HTTP_400_BAD_REQUEST)
         except ObjectDoesNotExist:
-            pass
-            # try:
-            #     TeacherInvite.objects.get(school=school_id,user__email=email,is_accepted=True,is_deleted = False)
-            #     return Response( {'status':'error','error':'Your invite has been accepted by this teacher'},status=status.HTTP_400_BAD_REQUEST)
-            # except ObjectDoesNotExist:
-            #     try:
-            #         TeacherInvite.objects.get(school=school_id,user__email=email,is_rejected=True,is_deleted = False)
-            #         return Response( {'status':'error','error':'Sorry! Your invite was rejected.'},status=status.HTTP_400_BAD_REQUEST)
-            #     except ObjectDoesNotExist:
-            #         pass
-            teacher_invite = TeacherInvite.objects.create(user=user,school=school)
+
+            teacher_invite = TeacherInvite.objects.create(user=user,school=school,invited_by = request.user)
             invite_email_template = 'administrator/teacher_invite_email.html'
             context = {}
             context['teacher'] = teacher        

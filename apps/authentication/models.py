@@ -61,16 +61,17 @@ class User(AbstractUser, PermissionsMixin):
     phone_number = models.CharField(max_length=200,default='',blank=True)
     email = models.EmailField(default='',unique=True,blank=True)
     password = models.CharField(_("password"), max_length=128,blank=True)
-
     username = models.CharField(max_length=200,default='',blank=True)
     gender = models.CharField(max_length=200,default='',blank=True)
     date_of_birth = models.DateField(default=None,null=True)
+    date_time_added = models.DateTimeField(auto_now_add=True,null=True,)
     is_active = models.BooleanField(_("active"),
         default=False,
         help_text=_(
             "Designates whether this user should be treated as active. "
             "Unselect this instead of deleting accounts."
         ),)
+    is_deleted = models.BooleanField(default=False)
     objects = MyUserManager()
     
     USERNAME_FIELD = "email"
@@ -79,7 +80,18 @@ class User(AbstractUser, PermissionsMixin):
     def __str__(self):
         return self.email
     
-
+class DeletedUser(models.Model):
+    first_name = models.CharField(max_length=200,default='',blank=False,)    
+    last_name = models.CharField(max_length=200,default='',blank=False)
+    phone_number = models.CharField(max_length=200,default='',blank=True)
+    email = models.EmailField(default='',unique=True,blank=True)
+    gender = models.CharField(max_length=200,default='',blank=True)
+    date_of_birth = models.DateField(default=None,null=True)
+    profile_type = models.CharField(default='',max_length=200,blank=True)
+    date_time_added = models.DateTimeField(auto_now_add=True,null= True, )
+    def __str__(self):
+        return self.email
+    
 
 class VerificationCode(models.Model):
     user=models.ForeignKey(User,on_delete=models.CASCADE,default='')
@@ -158,6 +170,7 @@ class Profile(models.Model):
     is_head_teacher= models.BooleanField(default=False)
     status = models.CharField(max_length=50,default='',blank=True,choices=STATUSES)
     is_school = models.BooleanField(default=False)
+    is_deleted = models.BooleanField(default=False)
 
     def __str__(self):
         return str(self.user.email)
@@ -224,3 +237,7 @@ class Profile(models.Model):
         super(Profile,self).save(*args,**kwargs)
 
 
+
+    def delete(self):
+        self.is_deleted = True
+        super(Profile,self).save()

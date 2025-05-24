@@ -124,7 +124,7 @@ class StudentSerializer(serializers.ModelSerializer):
         except Exception:
             pass
         try:
-            representation.update(**UserSerializer(User.objects.get(id= instance.user.id),many=False).data)
+            representation['user']  = UserSerializer(User.objects.get(id= instance.user.id),many=False).data
         except Exception:
             pass
         return representation
