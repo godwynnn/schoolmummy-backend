@@ -49,7 +49,7 @@ class PlanView(APIView):
                 pass
             chosen_plan = Plan.objects.create(user=request.user, name=request.data['name'])
             serialized_plan = PlanSerializer(chosen_plan,many=False).data
-            return Response({'plan':serialized_plan,'status':'success'},status=status.HTTP_200_OK)
+            return self.get(request)
         except ObjectDoesNotExist:
             return Response({'status':'error','error':'Plan not found'},status=status.HTTP_200_OK)
   

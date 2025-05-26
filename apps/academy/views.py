@@ -38,8 +38,8 @@ class AdminCheck():
 
 
 def create_pdf(html:str):
-    image_paths = re.findall('src="(\S+?.png)"', html)
-    image_paths += re.findall('src="(\S+?.jpg)"', html)
+    image_paths = ""
+    image_paths += ""
     # print(image_paths)
     old_paths = image_paths
     for image_path in image_paths:
@@ -79,7 +79,8 @@ def get_redirect_url(request):
 
 
 class ClassesView(APIView):
-    permission_classes = ([AllowAny])
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request):
         classes =ClassSerializer(Class.objects.all(),many=True).data
@@ -88,7 +89,8 @@ class ClassesView(APIView):
 
 
 class SectionsView(APIView):
-    permission_classes = ([AllowAny])
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request):
         classes =SectionSerializer(Section.objects.all(),many=True).data
@@ -96,7 +98,8 @@ class SectionsView(APIView):
     
 
 class SubjectsView(APIView):
-    permission_classes = ([AllowAny])
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request):
         subjects =SubjectSerializer(Subject.objects.all(),many=True).data
@@ -104,14 +107,16 @@ class SubjectsView(APIView):
     
 
 class SchoolsView(APIView):
-    permission_classes = ([AllowAny])
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request):
         schools =SchoolSerializer(School.objects.all(),many=True).data
         return Response({'status':'success','schools':schools},status=status.HTTP_200_OK)
     
 class TermsView(APIView):
-    permission_classes = ([AllowAny])
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request):
         terms =TermSerializer(Term.objects.all(),many=True).data
