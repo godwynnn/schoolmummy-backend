@@ -627,7 +627,7 @@ class InviteTeacherView(APIView):
     def post(self,request):
 
         try:
-            email = request.data['teacher_email']
+            email = str(request.data['teacher_email']).lower()
             user = User.objects.get(email=email)
             teacher = Teacher.objects.get(user=user)
         except ObjectDoesNotExist:
