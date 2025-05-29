@@ -97,7 +97,7 @@ class Subject(models.Model):
 
 
 class School(models.Model):
-    user = models.ForeignKey(User,on_delete=models.SET_NULL,null=True,blank=True)
+    user = models.ForeignKey(User,on_delete=models.CASCADE,null=True,blank=True)
     name = models.CharField(default='',max_length=200,blank=True)
     location = models.CharField(default='',max_length=500,blank=True)
     school_id = models.CharField(default='',max_length=200,blank=True)
@@ -114,7 +114,7 @@ class School(models.Model):
 
 
 class Campus(models.Model):
-    school = models.ForeignKey(School,on_delete=models.SET_NULL,null = True)
+    school = models.ForeignKey(School,on_delete=models.CASCADE,null = True)
     name = models.CharField(default='',max_length=200,blank=True)
     address = models.CharField(default='',max_length=500,blank=True)
     longitude = models.CharField(default='',max_length=20,blank=True)

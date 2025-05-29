@@ -74,6 +74,7 @@ def getAllTeacherSchoolProfile(request):
     serialized_profiles['school_profiles'] = TeacherSchoolProfileSerializer(teacher_profiles,many=True).data
     serialized_profiles['campus_profiles'] = TeacherCampusProfileSerializer(teacher_campuses,many=True).data
     serialized_profiles['reports'] = ReportSerializer(Report.objects.filter(student__campus__in=campuses),many=True).data
+    serialized_profiles['invitations'] = TeacherInviteSerializer(TeacherInvite.objects.filter(user=request.user).order_by('-date_time_added'),many=True).data
     return serialized_profiles
 
 class TeachACourse(InstructorCheck, TemplateView):
@@ -289,7 +290,7 @@ class Dashboard(APIView):
     permission_classes = ([IsAuthenticated])
 
     def get(self, request):
-        join_requests =  JoinRequestSerializer(JoinRequest.objects.filter(user= request.user).order_by('-date_time_added'),many=True).data
+        invitations =  TeacherInviteSerializer(TeacherInvite.objects.filter(user= request.user).order_by('-date_time_added'),many=True).data
         school_profiles = TeacherSchoolProfile.objects.filter(teacher__user= request.user,is_deleted=False)
         serialized_school_profiles = TeacherSchoolProfileSerializer(school_profiles,many=True).data
         school_ids = []
@@ -297,7 +298,7 @@ class Dashboard(APIView):
             school_ids.append(profile.school)
         students = StudentSerializer(Student.objects.filter(campus__school__in= school_ids,is_deleted=False),many=True).data
         dashboard = {}
-        dashboard['teacher_join_requests'] = join_requests
+        dashboard['teacher_invitations'] = invitations
         dashboard['students'] = students
         dashboard['schools'] = serialized_school_profiles
         return Response( {'dashboard':dashboard, 'status':'success',},status=status.HTTP_202_ACCEPTED)

@@ -33,7 +33,7 @@ class PlanView(APIView):
     def get(self,request):
 
         plans = Plan.objects.filter(user=request.user).order_by('date_time_added')
-        plan=''
+        plan=False
         if plans:
             plan = plans.last()
             plan = PlanSerializer(plan,many=False).data

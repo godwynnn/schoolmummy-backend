@@ -84,7 +84,7 @@ class DeletedUser(models.Model):
     first_name = models.CharField(max_length=200,default='',blank=False,)    
     last_name = models.CharField(max_length=200,default='',blank=False)
     phone_number = models.CharField(max_length=200,default='',blank=True)
-    email = models.EmailField(default='',unique=True,blank=True)
+    email = models.EmailField(default='',blank=True)
     gender = models.CharField(max_length=200,default='',blank=True)
     date_of_birth = models.DateField(default=None,null=True)
     profile_type = models.CharField(default='',max_length=200,blank=True)
@@ -238,6 +238,6 @@ class Profile(models.Model):
 
 
 
-    def delete(self):
-        self.is_deleted = True
-        super(Profile,self).save()
+    # def delete(self):
+    #     self.is_deleted = True
+    #     super(Profile,self).save()

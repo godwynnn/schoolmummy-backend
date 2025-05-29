@@ -41,15 +41,15 @@ class CustomTokenObtainPairView(TokenObtainPairView, APIView):
             email = str(request.data["email"]).lower().strip()
             password = str(request.data["password"]).strip()
             try:
-                user = User.objects.get(email = email)
+                user = User.objects.get(email = email,is_deleted = False)
             except ObjectDoesNotExist:
                 try:
-                    user = User.objects.get(username=email)
+                    user = User.objects.get(username=email, is_deleted=False)
 
                 except ObjectDoesNotExist:
-                    return Response({'status':'error','error':'Your account does not exist'},status=status.HTTP_404_NOT_FOUND)
+                    return Response({'status':'error','error':'Invalid credentials'},status=status.HTTP_404_NOT_FOUND)
             # request_data = 
-            if not user.is_active:
+            if not user.is_active: 
                 return Response({'status':'error','in_active':True,'user':UserSerializer(user,many=False).data},status=status.HTTP_200_OK)
             request.data['email'] = user.email
             if check_password(password,user.password):
@@ -81,7 +81,7 @@ class CustomTokenObtainPairView(TokenObtainPairView, APIView):
                 # res.data.update(tokens)
                 return res
             
-            return Response({'status':'error','error':'Invalid credentials'})
+            return Response({'status':'error','error':'Invalid credentials'},status=status.HTTP_404_NOT_FOUND)
 
         except Exception as e:
 
@@ -535,6 +535,8 @@ class UserView(APIView):
         
         deleted_user =  DeletedUser.objects.create(first_name = user.first_name,last_name = user.last_name,phone_number = user.phone_number,
                                                    profile_type=profile_type,email=user.email,date_of_birth=user.date_of_birth)
+        # user.is_active = False
+        # user.is_deleted = True
         user.delete()
         return Response({"status": "success"},status=status.HTTP_200_OK)
 
@@ -644,12 +646,11 @@ class Signup(APIView):
 
     def post(self,request):
         try:
-            user = User.objects.get(email =str(request.data['email']).lower().strip())
+            user = User.objects.get(email =str(request.data['email']).lower().strip(),is_deleted=False)
             return Response({'status':'error','error':'User with email already exist'},status=status.HTTP_200_OK)
         except ObjectDoesNotExist:
             pass
-        data =  {**request.data}
-        serializer = UserSerializer(data=data)
+        serializer = UserSerializer(data=request.data)
         if serializer.is_valid():
             user = serializer.save()
             user.email = str(user.email).lower().strip()

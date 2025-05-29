@@ -155,6 +155,6 @@ class JoinRequest(models.Model):
     #         self.price=5000
     #     super(JoinRequest,self).save()
 
-    def delete(self,*args,**kwargs):
-        self.is_deleted = True
-        super(JoinRequest,self).save()
+    # def delete(self,*args,**kwargs):
+    #     self.is_deleted = True
+    #     super(JoinRequest,self).save()
