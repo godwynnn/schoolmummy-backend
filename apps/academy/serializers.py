@@ -71,7 +71,7 @@ class CampusSerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         representation = super().to_representation(instance)
         representation['students'] = StudentSerializer(Student.objects.filter(campus= instance.id),many=True).data
-        representation['teachers'] = TeacherSerializer(TeacherSchoolProfile.objects.filter(campuses= instance.id,is_deleted= False),many=True).data
+        representation['teachers'] = TeacherSchoolProfileSerializer(TeacherSchoolProfile.objects.filter(campuses= instance.id,is_deleted= False),many=True).data
         representation['sections'] = SectionSerializer(instance.sections,many=True).data
 
         return representation
@@ -97,7 +97,7 @@ class TeacherClassProfileSerializer(serializers.ModelSerializer):
     
 
 
-class TeacherSerializer(serializers.ModelSerializer):
+class TeacherSchoolProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = TeacherSchoolProfile
         fields = '__all__'
@@ -127,7 +127,7 @@ class SchoolSerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         representation = super().to_representation(instance)
         representation['campuses'] = CampusSerializer(Campus.objects.filter(school= instance.id),many=True).data
-        representation['teachers'] = TeacherSerializer(TeacherSchoolProfile.objects.filter(school= instance.id,is_deleted=False),many=True).data
+        representation['teachers'] = TeacherSchoolProfileSerializer(TeacherSchoolProfile.objects.filter(school= instance.id,is_deleted=False),many=True).data
         representation['sections'] = SectionSerializer(instance.sections,many=True).data
         representation['students'] = StudentSerializer(Student.objects.filter(campus__school=instance.id),many=True).data
 

@@ -11,6 +11,7 @@ from . import views as cviews
 urlpatterns = [
     path("", cviews.Dashboard.as_view(), name="instructor_dashboard"),
     path("dashboard", cviews.Dashboard.as_view(), name="instructor_dashboard"),
+    path("students", cviews.StudentView.as_view(), name="instructor_students"),
     path("classes", cviews.Classes.as_view(), name="instructor_classes"),
     path(
         "class/<str:class_id>", cviews.ClassView.as_view(), name="instructor_class_view"
@@ -78,7 +79,12 @@ urlpatterns = [
     path(
         "invite",
         cviews.TeacherInviteView.as_view(),
-        name="instructor_profiles",
+        name="",
+    ),
+      path(
+        "teacher-profile",
+        cviews.TeacherView.as_view(),
+        name="admin_teacher_teacher_profile",
     ),
     path(
         "report",
@@ -90,6 +96,10 @@ urlpatterns = [
         cviews.InviteTeacherView.as_view(),
         name="instructor_invite_teacher",
     ),
+    path('assign-class',cviews.AssignTeacherToClass.as_view(),name='admin_teacher_assign_class'),
+    path('assign-subject',cviews.AssignSubjectToTeacher.as_view(),name='admin_teacher_assign_subject'),
+    path('remove',cviews.RemoveTeacherFromSchool.as_view(),name='admin_teacher_remove'),
+
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 
 urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)

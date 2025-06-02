@@ -27,9 +27,9 @@ class Plan(models.Model):
         return self.user.get_full_name() + ' '+ str(self.name)
 
     def save(self,*args,**kwargs):
-        if self.name == 'basic':
+        if self.name.lower() == 'basic':
             self.price=4000
-        elif self.name == 'premium':
+        elif self.name.lower() == 'premium':
             self.price=7000
         super(Plan,self).save()
 

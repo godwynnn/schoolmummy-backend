@@ -181,31 +181,31 @@ class CreateAdminMonthlySubscriptions:
         for admin in admins:
             plan = Plan.objects.filter(user=admin.user).order_by('date_time_added').last()
             if plan:
-                if plan.name.lower() == 'starter':
-                    continue
-                else:
-                    start_date = plan.date_time_added.date()
-                    expiry_date = start_date + relativedelta(months=+1)
-                    subscription_upto_date = False
-                    while not subscription_upto_date:
-                        future_subscriptions = MonthlySubscription.objects.filter(user=admin.user,
-                                expiry_date__gt = timezone.now().date()).count()
-                        if future_subscriptions > 0:
-                            subscription_upto_date= True
+                # if plan.name.lower() == 'starter':
+                #     continue
+                # else:
+                start_date = plan.date_time_added.date()
+                expiry_date = start_date + relativedelta(months=+1)
+                subscription_upto_date = False
+                while not subscription_upto_date:
+                    future_subscriptions = MonthlySubscription.objects.filter(user=admin.user,
+                            expiry_date__gt = timezone.now().date()).count()
+                    if future_subscriptions > 0:
+                        subscription_upto_date= True
+                    else:
+                        existing_subscriptions = MonthlySubscription.objects.filter(user=admin.user, start_date=start_date,
+                            expiry_date = expiry_date).count()
+                        if existing_subscriptions > 0:
+                            start_date = expiry_date
+                            expiry_date = start_date + relativedelta(months=+1)                            
+                            payment = Payments.objects.create(user = admin.user, amount=plan.price,
+                                                                purpose = f'{calendar.month_name[start_date.month]} {start_date.year}, {plan.name} Subscription')
+                            MonthlySubscription.objects.create(user=admin.user, payment=payment, start_date = start_date,
+                                        expiry_date =expiry_date) 
                         else:
-                            existing_subscriptions = MonthlySubscription.objects.filter(user=admin.user, start_date=start_date,
-                                expiry_date = expiry_date).count()
-                            if existing_subscriptions > 0:
-                                start_date = expiry_date
-                                expiry_date = start_date + relativedelta(months=+1)                            
-                                payment = Payments.objects.create(user = admin.user, amount=plan.price,
-                                                                  purpose = f'{calendar.month_name[start_date.month]} {start_date.year}, {plan.name} Subscription')
-                                MonthlySubscription.objects.create(user=admin.user, payment=payment, start_date = start_date,
-                                            expiry_date =expiry_date) 
-                            else:
-                                payment = Payments.objects.create(user = admin.user, amount=plan.price,purpose = f'{calendar.month_name[start_date.month]} {start_date.year}, {plan.name} Subscription')
-                                MonthlySubscription.objects.create(user=admin.user, payment=payment, start_date = start_date,
-                                            expiry_date =expiry_date) 
+                            payment = Payments.objects.create(user = admin.user, amount=plan.price,purpose = f'{calendar.month_name[start_date.month]} {start_date.year}, {plan.name} Subscription')
+                            MonthlySubscription.objects.create(user=admin.user, payment=payment, start_date = start_date,
+                                        expiry_date =expiry_date) 
 
 
 class UpdateAdminPaidStatus:

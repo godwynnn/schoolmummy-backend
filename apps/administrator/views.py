@@ -503,10 +503,11 @@ class AssignTeacherToCampus(APIView):
         campus_ids = request.data['campus_ids']
         teacher_id = request.data['teacher_id']
         school_id = request.data['school_id']
+        print(request.data)
         try:
             school = School.objects.get(id=school_id)
             try:
-                teacher_school_profile = TeacherSchoolProfile.objects.get(id = teacher_id, school= school )
+                teacher_school_profile = TeacherSchoolProfile.objects.get(teacher = teacher_id, school= school,is_deleted=False )
             except ObjectDoesNotExist: 
                 return Response({'status':'error','error':'Teacher Profile not found for this school'})
             
@@ -579,6 +580,7 @@ class AssignTeacherToClass(APIView):
     permission_classes=([IsAuthenticated])
 
     def post(self,request):
+        print(request.data)
         teacher_id = request.data['teacher_id']
         class_ids = request.data['class_ids']
         campus_id = request.data['campus_id']
@@ -586,7 +588,7 @@ class AssignTeacherToClass(APIView):
         try:
             # teacher = Teacher.objects.get(id=teacher_id)
             try:
-                teacher_school_profile = TeacherSchoolProfile.objects.get(id = teacher_id, school= school_id,is_deleted=False )
+                teacher_school_profile = TeacherSchoolProfile.objects.get(teacher = teacher_id, school= school_id,is_deleted=False )
             except ObjectDoesNotExist: 
                 return Response({'status':'error','error':'Teacher Profile not found for this teacher'})
             try:
@@ -615,7 +617,7 @@ class AssignSubjectToTeacher(APIView):
         try:
             # teacher = Teacher.objects.get(id=teacher_id)
             try:
-                teacher_school_profile = TeacherSchoolProfile.objects.get(id = teacher_id, school= school_id,is_deleted=False )
+                teacher_school_profile = TeacherSchoolProfile.objects.get(teacher = teacher_id, school= school_id,is_deleted=False )
             except ObjectDoesNotExist: 
                 return Response({'status':'error','error':'Teacher Profile not found for this teacher'})
             try:

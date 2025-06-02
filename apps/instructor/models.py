@@ -130,7 +130,7 @@ class TeacherClassProfile(models.Model):
     #     super(Applications,self).save()
     def delete(self,*args,**kwargs):
         self.is_deleted = True
-        super(TeacherCampusProfile,self).save()
+        super(TeacherClassProfile,self).save()
 
 
 

@@ -9,7 +9,7 @@ def start():
     scheduler.add_job(SetCurrentSession, 'interval', minutes=1)
     scheduler.add_job(CreateTerm, 'interval', minutes=1)
     scheduler.add_job(UpdateTerms, 'interval', minutes=1)
-    # scheduler.add_job(CreateAdminMonthlySubscriptions, 'interval', minutes=0.2)
-    # scheduler.add_job(UpdateAdminPaidStatus, 'interval', minutes=0.2)
+    scheduler.add_job(CreateAdminMonthlySubscriptions, 'interval', minutes=0.2)
+    scheduler.add_job(UpdateAdminPaidStatus, 'interval', minutes=0.2)
 
     scheduler.start()

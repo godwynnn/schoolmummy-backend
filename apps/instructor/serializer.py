@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from apps.academy.models import Campus, Class, School, Section, Sessions, Subject, Term
+from apps.account.models import Plan
 from apps.administrator.models import TeacherInvite
 from apps.authentication.models import User
 from apps.authentication.serializers import UserSerializer
@@ -64,12 +65,6 @@ class CampusSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-        representation['students'] = StudentSerializer(Student.objects.filter(campus= instance.id),many=True).data
-        teachers = [] 
-        campus_teachers = TeacherCampusProfile.objects.filter(campus= instance.id,is_deleted= False)
-        for campus_teacher in campus_teachers:
-            teachers.append(campus_teacher.teacher)
-        representation['teachers'] = TeacherSerializer(teachers,many=True).data
         return representation
     
 
@@ -105,10 +100,17 @@ class TeacherCampusProfileSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-        representation['class_profiles'] = TeacherClassProfileSerializer(TeacherClassProfile.objects.filter(campus = instance.campus.id),many=True).data
+        representation['class_profiles'] = TeacherClassProfileSerializer(TeacherClassProfile.objects.filter(campus = instance.campus.id,is_deleted=False,teacher=instance.teacher),many=True).data
         representation['campus'] = CampusSerializer(instance.campus,many=False).data
-        representation['students'] =StudentSerializer(Student.objects.filter(campus=instance.campus.id),many=True).data
-
+        representation['school'] = SchoolSerializer(instance.school,many=False).data
+        representation['user'] = UserSerializer(instance.teacher.user,many=False).data
+        if instance.is_admin:
+            representation['students'] =StudentSerializer(Student.objects.filter(campus=instance.campus.id),many=True).data
+            teachers = [] 
+            campus_teachers = TeacherCampusProfile.objects.filter(campus= instance.campus.id,is_deleted= False)
+            for campus_teacher in campus_teachers:
+                teachers.append(campus_teacher.teacher)
+            representation['teachers'] = TeacherSerializer(teachers,many=True).data
         return representation
 
 
@@ -138,7 +140,12 @@ class ClassSerializer(serializers.ModelSerializer):
         except Exception:
             return representation
         return representation
-    
+
+class PlanSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Plan
+        fields = '__all__'
+
     
 class TeacherSchoolProfileSerializer(serializers.ModelSerializer):
     class Meta:
@@ -147,10 +154,15 @@ class TeacherSchoolProfileSerializer(serializers.ModelSerializer):
 
 
     def to_representation(self, instance):
+        plans = Plan.objects.filter(user=instance.school.user).order_by('date_time_added')
+        plan=False
+        if plans:
+            plan = plans.last()
+            plan = PlanSerializer(plan,many=False).data
         representation = super().to_representation(instance)
         representation['school'] = SchoolSerializer(School.objects.get(id=instance.school.id),many=False).data
         representation['campuses'] = TeacherCampusProfileSerializer(TeacherCampusProfile.objects.filter(is_deleted=False, teacher=instance.teacher.id,school=instance.school),many=True).data
-        
+        representation['plan'] = plan
         return representation
 
 
