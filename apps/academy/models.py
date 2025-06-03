@@ -88,8 +88,6 @@ class Term(models.Model):
 
 class Subject(models.Model):
     name = models.CharField(default='',max_length=200,blank=True)
-    teacher = models.ForeignKey(User,on_delete=models.SET_NULL, null=True,blank=True, default='')
-
 
     def __str__(self) -> str:
         return self.name

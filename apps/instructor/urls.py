@@ -99,6 +99,7 @@ urlpatterns = [
     path('assign-class',cviews.AssignTeacherToClass.as_view(),name='admin_teacher_assign_class'),
     path('assign-subject',cviews.AssignSubjectToTeacher.as_view(),name='admin_teacher_assign_subject'),
     path('remove',cviews.RemoveTeacherFromSchool.as_view(),name='admin_teacher_remove'),
+    path('professional',cviews.TeacherProfessional.as_view(),name='teacher_professional'),
 
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 

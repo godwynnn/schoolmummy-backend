@@ -12,9 +12,11 @@ class Teacher(models.Model):
     is_employed = models.BooleanField(default=False)
     date_time_added = models.DateTimeField(auto_now_add=True,null=True, blank=True)
     cv = models.FileField(default='',blank=True)
+    intro_video = models.FileField(default='',blank=True)
     appraisal_video_link = models.TextField(default='',max_length=1000,blank=True)
-    subjects = models.CharField(default='',max_length=200,blank=True)
-
+    subjects = models.ManyToManyField(Subject,default='',blank=True)
+    about = models.TextField(max_length=1000,default='',blank=True)
+    is_deleted = models.BooleanField(default=False)
     class Meta:
         
         db_table = 'teachers'
