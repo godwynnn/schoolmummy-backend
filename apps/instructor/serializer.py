@@ -210,7 +210,7 @@ class TeacherSerializer(serializers.ModelSerializer):
             representation['user'] = UserSerializer(instance.user,many=False).data
         except ObjectDoesNotExist:
             pass
-        # representation['profiles'] = (TeacherSchoolProfile(School.objects.get(id=instance.school.id),many=False).data)
+        representation['subjects'] = SubjectSerializer(instance.subjects,many=True).data
         return representation
     
 

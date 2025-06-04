@@ -194,6 +194,36 @@ class RequestVericationCodeView(APIView):
             return Response(data,status=status.HTTP_202_ACCEPTED)
         except ObjectDoesNotExist:
             return Response({'status':'error','error':'User not found'},status=status.HTTP_404_NOT_FOUND)
+        
+class CheckUsername(APIView):
+
+    queryset = User.objects.all()
+    serializer_class = UserSerializer
+
+
+    def post(self,request):
+        username =str(request.data['username']).lower()
+        try:
+            user= User.objects.get(username=username)
+            return Response({'status':'success','exist':True},status=status.HTTP_202_ACCEPTED)
+        except ObjectDoesNotExist:
+            return Response({'status':'success','exist':False},status=status.HTTP_202_ACCEPTED)
+
+class ChangeUsername(APIView):
+
+    queryset = User.objects.all()
+    serializer_class = UserSerializer
+
+
+    def post(self,request):
+        username =str(request.data['username']).lower()
+        try:
+            user= User.objects.get(username=username)
+            return Response({'status':'error','error':'Username already taken'},status=status.HTTP_400_BAD_REQUEST)
+        except ObjectDoesNotExist:
+            request.user.username = username
+            request.user.save()
+            return Response({'status':'success','user':getUserData(request)},status=status.HTTP_202_ACCEPTED)
 
 
 class SetPassword(APIView):
@@ -654,7 +684,7 @@ class Signup(APIView):
         if serializer.is_valid():
             user = serializer.save()
             user.email = str(user.email).lower().strip()
-            user.username = str(request.data['email']).lower().strip()
+            # user.username = str(request.data['email']).lower().strip()
             user.save()
             serialized_data = UserSerializer(user)
             send_verification_email(user)

@@ -33,6 +33,8 @@ urlpatterns = [
     path("resend-code", authviews.ResendVerificationCode.as_view(), name="resend_verification_code"),
     path('logout',authviews.Logout.as_view(),name='logout'),
     path('delete-account',authviews.DeleteAccount.as_view(),name='delete_account'),
+    path('check-username',authviews.CheckUsername.as_view(),name='check_username'),
+    path('change-username',authviews.ChangeUsername.as_view(),name='change_username'),
     path('token', authviews.CustomTokenObtainPairView.as_view(), name='token_obtain_pair'),
     path('token/refresh', authviews.CustomTokenRefreshView.as_view(), name='token_refresh'),
 ]
