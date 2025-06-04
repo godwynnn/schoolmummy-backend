@@ -13,9 +13,14 @@ class Teacher(models.Model):
     date_time_added = models.DateTimeField(auto_now_add=True,null=True, blank=True)
     cv = models.FileField(default='',blank=True)
     intro_video = models.FileField(default='',blank=True)
+    cover_photo = models.ImageField(blank=True)
     appraisal_video_link = models.TextField(default='',max_length=1000,blank=True)
+    instagram_page = models.TextField(default='',max_length=1000,blank=True)
+    facebook_page = models.TextField(default='',max_length=1000,blank=True)
+    linkedin_page = models.TextField(default='',max_length=1000,blank=True)
     subjects = models.ManyToManyField(Subject,default='',blank=True)
     about = models.TextField(max_length=1000,default='',blank=True)
+    username = models.CharField(max_length=100,default='',blank=True)
     is_deleted = models.BooleanField(default=False)
     class Meta:
         
