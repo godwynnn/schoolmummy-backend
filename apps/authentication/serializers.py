@@ -60,12 +60,12 @@ class UserSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-        profile = Profile.objects.get(user=instance.id)
+        profile = Profile.objects.get(user=instance)
         serialized_profile = ProfileSerializer(profile,many=False).data
-        serialized_profile.update(**representation)
         if profile.is_student:
             student = StudentSerializer(Student.objects.get(user=instance.id),many=False).data
             serialized_profile.update(**student)
+        serialized_profile.update(**representation)
         return serialized_profile
     
 

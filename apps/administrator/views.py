@@ -213,7 +213,7 @@ class StudentView(APIView):
         else:
             print('User error')
             return Response({'status':'error','error':str(user.errors)},status=status.HTTP_400_BAD_REQUEST)
-        student = Student.objects.get(user=request.data['user'])
+        student = Student.objects.get(user=request.data['id'])
         student = StudentSerializer(instance = student ,data=request.data)
         if student.is_valid():
             student.save()

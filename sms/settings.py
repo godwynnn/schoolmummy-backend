@@ -66,6 +66,7 @@ INSTALLED_APPS = [
     'apps.account',
     'apps.aps',
     'apps.email',
+    'apps.job',
     'django_cleanup.apps.CleanupConfig',
     'django.contrib.humanize',
     'tinymce',

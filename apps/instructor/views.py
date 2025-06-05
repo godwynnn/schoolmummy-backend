@@ -851,7 +851,7 @@ class TeacherProfessional(APIView):
     def put(self,request):
         try:
             teacher =Teacher.objects.get(user=request.user,is_deleted = False)
-            teacher = TeacherSerializer(instance = teacher, data=request.data)
+            teacher = TeacherSerializer(instance = teacher, data=request.data,partial=True)
             if teacher.is_valid():
                 teacher = teacher.save()
                 return Response({'status':'success','profiles':getAllTeacherSchoolProfile(request)}, status=status.HTTP_200_OK)

@@ -25,6 +25,7 @@ urlpatterns = [
     path('ads_admin/', admin.site.urls),
     path('student/',include('apps.student.urls')),
     path('admin/',include('apps.administrator.urls')),
+    path('job/',include('apps.job.urls')),
     path('partner/',include('apps.partners.urls')),
     path('auth/',include('apps.authentication.urls')),
     path('pay/',include('apps.pay.urls')),

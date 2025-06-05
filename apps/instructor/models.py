@@ -34,12 +34,9 @@ class Teacher(models.Model):
             return str(self.id)
 
     # def save(self,*args,**kwargs):
-    #     try:
-    #         self.payment_ref=self.payment.payment_ref
-    #     except Exception:
-    #         pass
-
-    #     super(Applications,self).save()
+    #     subjects = self.subjects
+    #     self.subjects.set(subjects.all())
+    #     super(Teacher,self).save()
 
 
 
