@@ -10,6 +10,7 @@ class Job(models.Model):
     user = models.ForeignKey(User,on_delete=models.SET_NULL,null=True, default='',blank=True)
     title = models.CharField(default='',max_length=200,blank=True)
     description = models.TextField(default='',max_length=1000,blank=True)
+    requirements = models.TextField(default='',max_length=1000,blank=True)
     type = models.CharField(default='',max_length=200,blank=True)
     mode = models.CharField(default='',max_length=200,blank=True)
     location = models.CharField(default='',max_length=200,blank=True)
