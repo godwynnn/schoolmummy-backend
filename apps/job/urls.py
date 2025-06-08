@@ -11,9 +11,11 @@ from . import views as job_views
 urlpatterns = [
     path('teachers', job_views.Teachers.as_view(), name='job_teachers'),
     path('teacher', job_views.TeacherView.as_view(), name='job_teacher'),
+    path('teacher/applications', job_views.TeacherJobApplicationsView.as_view(), name='teacher_job_applications'),
     path('admin', job_views.AdminJob.as_view(), name='admin_create_job'),
     path('user/detail',job_views.UserJobView.as_view(),name='job'),
     path('detail',job_views.JobView.as_view(),name='job'),
+    path('apply',job_views.Apply.as_view(),name='job_apply'),
     path('list',job_views.JobsList.as_view(),name='job_list'),
 
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

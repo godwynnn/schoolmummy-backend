@@ -6,7 +6,7 @@ from apps.administrator.models import TeacherInvite
 from apps.authentication.models import User
 from apps.authentication.serializers import UserSerializer
 from apps.instructor.models import Teacher
-from apps.job.models import Job
+from apps.job.models import Job, JobApplication
 from apps.student.models import Report, Score, Student
 from django.core.exceptions import ObjectDoesNotExist
 
@@ -57,11 +57,22 @@ class CampusSerializer(serializers.ModelSerializer):
         return representation
     
 
+    
+class JobApplicationSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = JobApplication
+        fields = '__all__'
+
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        representation['teacher'] = TeacherSerializer(instance.teacher,many=False).data
+        return representation
+    
 class JobSerializer(serializers.ModelSerializer):
     class Meta:
         model = Job
         fields = '__all__'
-
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
@@ -72,8 +83,9 @@ class JobSerializer(serializers.ModelSerializer):
         representation['subjects'] = SubjectSerializer(instance.subjects,many=True).data
         representation['campus'] = CampusSerializer(instance.campus,many=False).data
         representation['school'] = SchoolSerializer(instance.school,many=False).data
+        representation['applications'] = JobApplicationSerializer(JobApplication.objects.filter(job=instance),many=True).data
         return representation
-    
+        
 
 class TeacherSerializer(serializers.ModelSerializer):
     class Meta:

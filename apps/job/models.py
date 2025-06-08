@@ -2,6 +2,7 @@ from django.db import models
 
 from apps.academy.models import Campus, School, Subject
 from apps.authentication.models import User
+from apps.instructor.models import Teacher
 
 # Create your models here.
 
@@ -24,3 +25,19 @@ class Job(models.Model):
 
     class Meta:
         db_table = 'jobs'
+
+
+class JobApplication(models.Model):
+
+    teacher = models.ForeignKey(Teacher,on_delete=models.SET_NULL,null=True, default='',blank=False)
+    job = models.ForeignKey(Job,on_delete=models.SET_NULL,null=True, default='',blank=True)
+    cover_letter = models.TextField(default='',max_length=1000,blank=True)
+    is_accepted = models.BooleanField(default=False)
+    is_rejected = models.BooleanField(default=False)
+    is_withdrawn = models.BooleanField(default=False)
+    is_deleted = models.BooleanField(default=False)
+    date_time_added = models.DateTimeField(auto_now_add=True,null=True, blank=True)
+
+    class Meta:
+        db_table = 'job_applications'
+        unique_together= ('job','teacher')
