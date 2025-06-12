@@ -124,6 +124,7 @@ class Campus(models.Model):
     gender = models.CharField(default='',max_length=200,blank=True)
     admins = models.ManyToManyField(User,blank=True, default='')
     attendace_mode = models.CharField(max_length=20,blank=True,default='',choices=(('gr_code','qr_code'),('location','location')))
+    is_deleted =  models.BooleanField(default=False)
 
     def __str__(self) -> str:
         return self.name
@@ -131,10 +132,10 @@ class Campus(models.Model):
 
     def save(self, *args,**kwargs):
         try:
-            if not self.school:
-                school = School.objects.first()
-                if school:
-                    self.school= school
+            # if not self.school:
+            #     school = School.objects.first()
+            #     if school:
+            #         self.school= school
             if not self.campus_id:
                 if self.school:
                     school_initials = ''

@@ -284,7 +284,8 @@ class AdminCampuses(APIView):
             return Response({'status':'error','error':campus.errors},status=status.HTTP_200_OK)
 
     def put(self,request):
-        campus = Campus.objects.get(id=request.data['campus_id'])
+        print(request.data)
+        campus = Campus.objects.get(id=request.data['campus_id'],is_deleted = False)
         campus  = CampusSerializer(instance=campus, data=request.data)
         if campus.is_valid():
             campus.save()
@@ -503,7 +504,6 @@ class AssignTeacherToCampus(APIView):
         campus_ids = request.data['campus_ids']
         teacher_id = request.data['teacher_id']
         school_id = request.data['school_id']
-        print(request.data)
         try:
             school = School.objects.get(id=school_id)
             try:
