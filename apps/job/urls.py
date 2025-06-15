@@ -11,7 +11,7 @@ from . import views as job_views
 urlpatterns = [
     path('teachers', job_views.Teachers.as_view(), name='job_teachers'),
     path('teacher', job_views.TeacherView.as_view(), name='job_teacher'),
-    path('teacher/applications', job_views.TeacherJobApplicationsView.as_view(), name='teacher_job_applications'),
+    path('applications', job_views.TeacherJobApplicationsView.as_view(), name='teacher_job_applications'),
     path('admin', job_views.AdminJob.as_view(), name='admin_create_job'),
     path('user/detail',job_views.UserJobView.as_view(),name='job'),
     path('user/jobs',job_views.UserJobsView.as_view(),name='jobs'),
