@@ -684,7 +684,7 @@ class Signup(APIView):
         if serializer.is_valid():
             user = serializer.save()
             while True:
-                username = f'{user.first_name+user.last_name }{random()*999999}'.lower()
+                username = f'{user.first_name+user.last_name }{round(random()*9999)}'.lower()
                 try:
                     user = User.objects.get(username= username)
                 except ObjectDoesNotExist:

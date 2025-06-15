@@ -145,23 +145,44 @@ class AdminRespondToJob(APIView):
         campus_id = request.data['campus_id']
         teacher_id = request.data['teacher_id']
         school_id = request.data['school_id']
+        application_id = request.data['application_id']
+        job_id = request.data['job_id']
+        application = JobApplication.objects.get(id=application_id, job=job_id,teacher=teacher_id)
+
+        school = School.objects.get(id=school_id)
+        teacher = Teacher.objects.get(id=teacher_id)
         if action == 'accept':
             try:
-                school = School.objects.get(id=school_id)
-                teacher = Teacher.objects.get(id=teacher_id)
+                application.is_accepted = True
+                application.is_rejected = False
+                application.save()                
                 teacher_school_profile = TeacherSchoolProfile.objects.get_or_create(teacher = teacher, school= school,is_deleted=False )[0]           
                 TeacherClassProfile.objects.filter(campus=campus_id,teacher=teacher_school_profile.teacher).delete()
                 TeacherCampusProfile.objects.filter(campus=campus_id,teacher=teacher_school_profile.teacher).delete()
                 campus = Campus.objects.get(id=campus_id)
                 TeacherCampusProfile.objects.get_or_create(teacher=teacher_school_profile.teacher, campus=campus, school=teacher_school_profile.school,is_deleted=False )
-                join_email_template = 'job/application_accepted_email.html'
+                application_accepted_email_template = 'job/application_accepted_email.html'
                 context = {}
                 context['teacher'] = teacher.user        
+                context['school'] = school        
                 context['url'] = f'{settings.HOST_URL}/teacher/school/{school.pk}'
-                message = render_to_string(join_email_template,context)
+                message = render_to_string(application_accepted_email_template,context)
                 subject= "Application Accepted - SchoolMummy"
                 threading.Thread(target=resend_sendmail,args=(subject, [teacher.user.email], message,)).start()   
             except Exception as e:
                 return Response({'status':'error','error':str(e)})
-        return Response({'status':'success'})
+        elif action == 'reject':
+            application = JobApplication.objects.get(id=application_id, job=job_id,teacher=teacher_id)
+            application.is_rejected = True
+            application.is_accepted = False
+            application.save()
+            application_accepted_email_template = 'job/application_rejected_email.html'
+            context = {}
+            context['school'] = school        
+            context['teacher'] = teacher.user        
+            context['url'] = f'{settings.HOST_URL}/teacher/school/{school.pk}'
+            message = render_to_string(application_accepted_email_template,context)
+            subject= "Application Update - SchoolMummy"
+            threading.Thread(target=resend_sendmail,args=(subject, [teacher.user.email], message,)).start()   
+        return Response({'status':'success','application':JobApplicationSerializer(application,many=False).data})
     
