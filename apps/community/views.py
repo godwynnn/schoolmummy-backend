@@ -13,6 +13,13 @@ from django.template.loader import render_to_string
 
 
 class AllStatuses(APIView):
+    parser_classes = ()
+    authentication_classes = ()
+    def get(self, request):
+        statuses = StatusSerializer(Status.objects.all().order_by('-pk'),many=True).data
+        return Response({'status':'success','statuses':statuses},status=status.HTTP_200_OK)
+    
+class UserAllStatuses(APIView):
 
     def get(self, request):
         statuses = StatusSerializer(Status.objects.all().order_by('-pk'),many=True).data
