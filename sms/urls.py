@@ -32,6 +32,7 @@ urlpatterns = [
     path('academy/',include('apps.academy.urls')),
     path('account/',include('apps.account.urls')),
     path('teacher/',include('apps.instructor.urls')),
+    path('community/',include('apps.community.urls')),
     path('attendance/',include('apps.attendance.urls')),
     path('',include('apps.classrooms.urls')),
 

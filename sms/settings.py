@@ -64,6 +64,7 @@ INSTALLED_APPS = [
     'apps.classrooms',
     'apps.instructor',
     'apps.account',
+    'apps.community',
     'apps.aps',
     'apps.email',
     'apps.job',
