@@ -5,7 +5,7 @@ from django.shortcuts import render, redirect
 from django.core.exceptions import ObjectDoesNotExist
 from rest_framework.permissions import IsAuthenticated,AllowAny
 
-from apps.community.serializer import StatusSerializer
+from apps.community.serializer import CommentSerializer, StatusSerializer
 from .models import *
 from apps.job.serializer import JobApplicationSerializer, JobSerializer, TeacherSerializer
 from django.conf import settings
@@ -48,3 +48,22 @@ class Statuses(APIView):
             return Response({'status':'success','statuses':statuses},status=status.HTTP_200_OK)
         else:
             return Response({'status':'error','error':str(serialized_status.errors)},status=status.HTTP_200_OK)
+    
+def getAllComments(status_uuid):
+    comments = CommentSerializer(Comment.objects.filter(status__uuid=status_uuid).order_by('-pk'),many=True).data
+    return comments
+
+
+class CommentsView(APIView):
+
+    def get(self,request):
+        print(request.GET.get('status_uuid'))
+        return Response({'status':'success','comments':getAllComments(request.GET.get('status_uuid'))},status=status.HTTP_200_OK)
+
+    def post(self,request):
+        request.data['user'] = request.user.pk
+        comment = CommentSerializer(data=request.data)
+        if comment.is_valid():
+            comment = comment.save()
+            return Response({'status':'success','comments':getAllComments(comment.status.uuid)},status=status.HTTP_200_OK)
+
