@@ -15,7 +15,11 @@ class StatusSerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         representation = super().to_representation(instance)
         representation['user'] = UserSerializer(instance.user,many=False).data
-        representation['comments'] = CommentSerializer(Comment.objects.filter(status=instance),many=True).data
+        comments = Comment.objects.filter(status=instance)
+        replies_count = 0
+        for comment in comments:
+            replies_count += Reply.objects.filter(comment=comment).count()
+        representation['comments_count'] = comments.count() + replies_count
         return representation
 
 

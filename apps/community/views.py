@@ -5,7 +5,7 @@ from django.shortcuts import render, redirect
 from django.core.exceptions import ObjectDoesNotExist
 from rest_framework.permissions import IsAuthenticated,AllowAny
 
-from apps.community.serializer import CommentSerializer, StatusSerializer
+from apps.community.serializer import CommentSerializer, ReplySerializer, StatusSerializer
 from .models import *
 from apps.job.serializer import JobApplicationSerializer, JobSerializer, TeacherSerializer
 from django.conf import settings
@@ -57,7 +57,6 @@ def getAllComments(status_uuid):
 class CommentsView(APIView):
 
     def get(self,request):
-        print(request.GET.get('status_uuid'))
         return Response({'status':'success','comments':getAllComments(request.GET.get('status_uuid'))},status=status.HTTP_200_OK)
 
     def post(self,request):
@@ -66,4 +65,21 @@ class CommentsView(APIView):
         if comment.is_valid():
             comment = comment.save()
             return Response({'status':'success','comments':getAllComments(comment.status.uuid)},status=status.HTTP_200_OK)
+        
+
+
+class RepliesView(APIView):
+
+    def get(self,request):
+        return Response({'status':'success','replies':getAllComments(request.GET.get('comment_uuid'))},status=status.HTTP_200_OK)
+
+    def post(self,request):
+        request.data['user'] = request.user.pk
+        reply = ReplySerializer(data=request.data)
+        if reply.is_valid():
+            reply = reply.save()
+            return Response({'status':'success','comments':getAllComments(reply.status.uuid)},status=status.HTTP_200_OK)
+        else:
+            return Response({'status':'error','error':str(reply.errors)},status=status.HTTP_400_BAD_REQUEST)
+  
 

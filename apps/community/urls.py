@@ -12,7 +12,8 @@ urlpatterns = [
     path('status',Statuses.as_view(),name=''),
     path('all-status',AllStatuses.as_view(),name=''),
     path('user-all-status',UserAllStatuses.as_view(),name=''),
-    path('comments',CommentsView.as_view(),name='')
+    path('comments',CommentsView.as_view(),name=''),
+    path('replies',RepliesView.as_view(),name='')
 
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
  
