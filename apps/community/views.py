@@ -83,3 +83,48 @@ class RepliesView(APIView):
             return Response({'status':'error','error':str(reply.errors)},status=status.HTTP_400_BAD_REQUEST)
   
 
+class React(APIView):
+
+    def post(self,request):
+        status_id = request.data['status_id']
+        content_type = request.data['content_type']
+        action = request.data['action']
+        content_id = request.data['content_id']
+        try:
+            if content_type == 'status':
+                content_instance = Status.objects.get(id = status_id)
+            elif content_type == 'comment':
+                content_instance = Comment.objects.get(uuid=content_id, status=status_id)
+            elif content_type == 'reply':
+                content_instance = Reply.objects.get(uuid=content_id, status=status_id)
+            if action == 'like':
+                if request.user not in content_instance.liked_by.all():
+                    content_instance.liked_by.add(request.user)
+            elif action == 'unlike':
+                if request.user in content_instance.liked_by.all():
+                    content_instance.liked_by.remove(request.user)
+            return Response({'status':'success'},status=status.HTTP_200_OK)
+        except Exception as e:
+            return Response({'status':'error','error':'Unknown error. Try again later'},status=status.HTTP_400_BAD_REQUEST)
+
+class View(APIView):
+
+    def post(self,request):
+        status_id = request.data['status_id']
+        content_type = request.data['content_type']
+        try:
+            if content_type == 'status':
+                content_instance = Status.objects.get(id = status_id)
+            elif content_type == 'comment':
+                content_id = request.data['content_id']
+                content_instance = Comment.objects.get(uuid=content_id, status=status_id)
+
+            if request.user in content_instance.viewed_by.all():
+                pass
+            else:
+                content_instance.viewed_by.add(request.user)
+
+            return Response({'status':'success'},status=status.HTTP_200_OK)
+        except Exception as e:
+            return Response({'status':'error','error':'Unknown error. Try again later'},status=status.HTTP_400_BAD_REQUEST)
+

@@ -19,6 +19,8 @@ class Status(models.Model):
     comment = models.TextField(max_length=2000,blank=True,default='')
     date_time_added = models.DateTimeField(auto_now_add=True,null=True)
     date_time_modified = models.DateTimeField(auto_now=True)
+    liked_by = models.ManyToManyField(User,default='',blank=True, related_name='status_liked_by')
+    viewed_by = models.ManyToManyField(User,default='',blank=True,related_name='status_viewed_by')
 
     class Meta:
         db_table = 'statuses'
@@ -76,7 +78,8 @@ class Comment(models.Model):
     is_deleted = models.BooleanField(default=False)
     date_time_added = models.DateTimeField(auto_now_add=True,null=True)
     date_time_modified = models.DateTimeField(auto_now=True)
-
+    liked_by = models.ManyToManyField(User,default='',blank=True, related_name='liked_by')
+    viewed_by = models.ManyToManyField(User,default='',blank=True,related_name='viewed_by')
     class Meta:
         db_table = 'comments'
 
@@ -106,7 +109,8 @@ class Reply(models.Model):
     is_deleted = models.BooleanField(default=False)
     date_time_added = models.DateTimeField(auto_now_add=True,null=True)
     date_time_modified = models.DateTimeField(auto_now=True)
-
+    liked_by = models.ManyToManyField(User,default='',blank=True,related_name='reply_liked')
+    
     class Meta:
         db_table = 'replies'
 
