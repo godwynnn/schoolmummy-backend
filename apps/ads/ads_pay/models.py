@@ -12,8 +12,17 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.utils.timezone import now
 from django.utils.crypto import get_random_string
 
+from apps.utils.uuid_generator import generate_custom_id
+
 
 class AdsPayments(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
     # user=models.ForeignKey(User,on_delete=models.SET_NULL,null=True,blank=True)
     amount = models.FloatField(default=0,blank=True)
     screenshot = models.ImageField(blank=True,default='')

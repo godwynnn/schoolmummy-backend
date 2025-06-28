@@ -188,21 +188,32 @@ class StudentView(APIView):
         request.data['sidn'] = sidn
         user = UserSerializer(data=request.data)
         if user.is_valid():
-            user = user.save()
-            # user.instance.set_password(password)
-            request.data['user']= user.pk
-            student = StudentSerializer(data=request.data)
-            if student.is_valid():
-                student.save()
-                student_profile = Profile.objects.get_or_create(user=user)[0]
-                student_profile.is_student = True
-                student_profile.save()
-                return Response({'status':'success','schools':get_all_schools(request)},status=status.HTTP_200_OK)
-            else:
-                user.delete()
-                return Response({'status':'error','error':str(student.errors)},status=status.HTTP_400_BAD_REQUEST)
+            pass
         else:
+            return Response({'status':'error','error':str(user.errors)},status=status.HTTP_400_BAD_REQUEST)
+
+        # user.instance.set_password(password)
+        user = user.save()
+        request.data['user']= user.pk
+        request.data['created_by'] = request.user.pk
+        print(request.data)
+        student = StudentSerializer(data=request.data)
+        if student.is_valid():
+            try:
+                student.save()
+            except Exception as e:
+                print(e)
+                user.delete()
+                return Response({'status':'error','error':"An error occured. Try again later."},status=status.HTTP_400_BAD_REQUEST)
+
+            student_profile = Profile.objects.get_or_create(user=user)[0]
+            student_profile.is_student = True
+            student_profile.save()
+            return Response({'status':'success','schools':get_all_schools(request)},status=status.HTTP_200_OK)
+        else:
+            user.delete()
             return Response({'status':'error','error':str(student.errors)},status=status.HTTP_400_BAD_REQUEST)
+        
 
 
     def put(self,request):

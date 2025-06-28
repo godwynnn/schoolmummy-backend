@@ -7,10 +7,18 @@ from apps.authentication.models import User
 from django.contrib import messages
 
 from apps.utils.files import upload_school_file, upload_user_avatar
+from apps.utils.uuid_generator import generate_custom_id
 
 
 
 class Sessions(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
     month = models.CharField(default='',blank=True,max_length=20)
     start_date = models.DateField(default=datetime.now, blank=True)
     end_date = models.DateField(default=datetime.now,blank=True)
@@ -42,6 +50,13 @@ class Sessions(models.Model):
 
         
 class Section(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
     name = models.CharField(max_length=200,default='',blank=False)
     index = models.IntegerField(default=0)
 
@@ -56,6 +71,13 @@ class Section(models.Model):
 
     
 class Class(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
     # name = models.CharField(default='',max_length=50,blank=True)
     index = models.IntegerField(default=0)
     section = models.ForeignKey(Section, on_delete=models.SET_NULL,null=True, default=None,blank=True)
@@ -70,6 +92,13 @@ class Class(models.Model):
         return f'{self.section.name} {self.index}'
 
 class Term(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
     name = models.CharField(default='',max_length=200,blank=True)
     session = models.ForeignKey(Sessions,on_delete=models.CASCADE,blank=True, default='')
     index = models.IntegerField(default=0)
@@ -87,6 +116,13 @@ class Term(models.Model):
         super(Term,self).save( *args,**kwargs)
 
 class Subject(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
     name = models.CharField(default='',max_length=200,blank=True)
 
     def __str__(self) -> str:
@@ -95,6 +131,13 @@ class Subject(models.Model):
 
 
 class School(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
     user = models.ForeignKey(User,on_delete=models.CASCADE,null=True,blank=True)
     name = models.CharField(default='',max_length=200,blank=True)
     location = models.CharField(default='',max_length=500,blank=True)
@@ -112,6 +155,13 @@ class School(models.Model):
 
 
 class Campus(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
     school = models.ForeignKey(School,on_delete=models.CASCADE,null = True)
     name = models.CharField(default='',max_length=200,blank=True)
     address = models.CharField(default='',max_length=500,blank=True)
@@ -150,7 +200,14 @@ class Campus(models.Model):
 
 
 class Categories(models.Model):
-    id = models.BigAutoField(primary_key=True)
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
+    
     name = models.CharField(max_length=50, default='',)
     icon_group = models.CharField(max_length=100, default='',)
     student_count = models.IntegerField(blank=True, null=True)
@@ -168,7 +225,14 @@ class Categories(models.Model):
 
 
 class Levels(models.Model):
-    id = models.BigAutoField(primary_key=True)
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
+    
     name = models.CharField(max_length=100, default='',)
     duration = models.CharField(max_length=200,  default='',)
     price = models.IntegerField(blank=True, null=True)
@@ -187,6 +251,13 @@ class Levels(models.Model):
 
 
 class DaysPerWeek(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
     days = models.CharField(default='',blank=True,max_length=100)
     time = models.CharField(default='',blank=True,max_length=100)
 
@@ -200,7 +271,14 @@ class DaysPerWeek(models.Model):
 
 
 class Courses(models.Model):
-    id = models.BigAutoField(primary_key=True)
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
+    
     name = models.CharField(max_length=100, default='',)
     is_foundation = models.BooleanField(blank=True,default=False)
     full_description = HTMLField()
@@ -249,7 +327,14 @@ class Courses(models.Model):
 
 
 class Modulequestions(models.Model):
-    id = models.BigAutoField(primary_key=True)
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
+    
     text = models.CharField(max_length=50, default='',)
     duration = models.IntegerField(blank=True, null=True)
     url_1 = models.TextField()
@@ -268,7 +353,14 @@ class Modulequestions(models.Model):
 
 
 class Modules(models.Model):
-    id = models.BigAutoField(primary_key=True)
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
+    
     subject = models.CharField(max_length=50, default='',)
     duration_hour = models.IntegerField(blank=True, null=True)
     duration_minutes = models.IntegerField(blank=True, null=True)
@@ -287,7 +379,14 @@ class Modules(models.Model):
 
 
 class Topicquestions(models.Model):
-    id = models.BigAutoField(primary_key=True)
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
+    
     text = models.CharField(max_length=50, default='',)
     duration = models.IntegerField(blank=True, null=True)
     url_1 = models.TextField()
@@ -303,7 +402,14 @@ class Topicquestions(models.Model):
 
 
 class Topics(models.Model):
-    id = models.BigAutoField(primary_key=True)
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
+    
     title = models.CharField(max_length=50, default='',)
     duration = models.IntegerField(blank=True, null=True)
     module = models.ForeignKey(Modules, models.DO_NOTHING,default='',)
@@ -318,7 +424,14 @@ class Topics(models.Model):
 
 
 class Assignments(models.Model):
-    id = models.BigAutoField(primary_key=True)
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
+    
     text = HTMLField(default='',)
     module = models.ForeignKey(Modules, models.DO_NOTHING,default='',blank=True,null=True)
 
@@ -337,6 +450,13 @@ class Assignments(models.Model):
 
 
 class Attendance(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
     user= models.ForeignKey(User, on_delete=models.SET_NULL,null=True,blank=True)
     clock_in_date_time = models.DateTimeField(null=True)
     clock_out_date_time = models.DateTimeField(null=True)

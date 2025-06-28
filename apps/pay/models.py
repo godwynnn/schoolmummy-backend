@@ -21,9 +21,18 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.utils.timezone import now
 from django.utils.crypto import get_random_string
 
+from apps.utils.uuid_generator import generate_custom_id
 
 
-class Wallets(models.Model):
+
+class Wallets(models.Model):   
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+
     user = models.OneToOneField(User,on_delete=models.CASCADE,null=True,blank=True)
     balance = models.IntegerField(default=0,blank=True)
     date_time_added = models.DateTimeField(auto_now_add=True)
@@ -42,6 +51,13 @@ class Wallets(models.Model):
 
 
 class Currency(models.Model):
+    
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
     name = models.CharField(default='',max_length=10,blank=True)
     symbol = models.CharField(default='',max_length=10,blank=True)
 
@@ -51,6 +67,12 @@ class Currency(models.Model):
 
 
 class Banks(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
     name = models.CharField(default='',max_length=200,blank=True)
     code = models.CharField(default='',max_length=200,blank=True)
     logo = models.FileField(upload_to='banks/logos/', max_length=10,blank=True)
@@ -64,6 +86,12 @@ class Banks(models.Model):
         db_table = 'banks'
 
 class Payments(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
     user=models.ForeignKey(User,on_delete=models.SET_NULL,null=True,blank=True)
     amount = models.IntegerField(default=0,blank=True)
     screenshot = models.ImageField(blank=True,default='')
@@ -113,6 +141,12 @@ class Payments(models.Model):
         super(Payments,self).save()
 
 class Transfers(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
     user=models.ForeignKey(User,on_delete=models.SET_NULL,null=True,blank=True)
     amount = models.IntegerField(default=0,blank=True)
     transfer_ref = models.CharField(max_length=100,default='', blank=True,)
@@ -162,6 +196,12 @@ class Transfers(models.Model):
         super(Transfers,self).save()
 
 class PartnerCommisions(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
     user=models.ForeignKey(User,on_delete=models.SET_NULL,null=True,blank=False)
     amount = models.IntegerField(default=0,blank=True)
     payment_ref = models.CharField(max_length=100,default='',blank=True,)
@@ -199,6 +239,13 @@ class PartnerCommisions(models.Model):
 
 
 class MonthlySubscription(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
     user = models.ForeignKey(User, default='',on_delete=models.CASCADE, auto_created=True)
     payment = models.ForeignKey(Payments,null=True,on_delete=models.SET_NULL,  default='', blank=True,max_length=200 )
     date_time_added = models.DateTimeField(auto_now_add=True,null=True, blank=True)

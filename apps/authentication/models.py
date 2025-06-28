@@ -5,6 +5,7 @@ from django.contrib.auth.models import AbstractUser, PermissionsMixin,BaseUserMa
 from django.utils.translation import gettext_lazy as _
 from pytz import utc
 from apps.utils.files import upload_user_avatar
+from apps.utils.uuid_generator import generate_custom_id
 
 
 GENDER_CHOICES = (
@@ -56,6 +57,12 @@ class MyUserManager(BaseUserManager):
 
 
 class User(AbstractUser, PermissionsMixin):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
     first_name = models.CharField(max_length=200,default='',blank=False,)    
     last_name = models.CharField(max_length=200,default='',blank=False)
     phone_number = models.CharField(max_length=200,default='',blank=True)
@@ -81,6 +88,13 @@ class User(AbstractUser, PermissionsMixin):
         return self.email
     
 class DeletedUser(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
     first_name = models.CharField(max_length=200,default='',blank=False,)    
     last_name = models.CharField(max_length=200,default='',blank=False)
     phone_number = models.CharField(max_length=200,default='',blank=True)
@@ -94,17 +108,38 @@ class DeletedUser(models.Model):
     
 
 class VerificationCode(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
     user=models.ForeignKey(User,on_delete=models.CASCADE,default='')
     code = models.TextField(default='',max_length=5000)
 
 
 class PasswordResetCode(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
     user=models.ForeignKey(User,on_delete=models.CASCADE,default='')
     code = models.TextField(default='',max_length=5000)
 
 
 
 class Security(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
     user = models.ForeignKey(User, on_delete=models.CASCADE,blank=True,null= True,)
     secret_question = models.CharField(max_length=225,blank=True,default='')
     secret_answer = models.CharField(max_length=225,blank=True,default='')
@@ -142,6 +177,13 @@ class Security(models.Model):
         super(Security,self).save()
 
 class Picture(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
     user=models.OneToOneField(User,on_delete=models.CASCADE)
     image=models.ImageField(null=True,blank=True)
 
@@ -154,6 +196,13 @@ class Picture(models.Model):
 
 
 class Profile(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
     user = models.ForeignKey(User,on_delete=models.CASCADE,null=True,blank=True,default='')
     avatar = models.ImageField(upload_to=upload_user_avatar, blank=True, null=True)
     address = models.TextField(max_length=500,blank=True,default='')

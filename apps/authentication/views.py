@@ -610,6 +610,7 @@ class SetProfileView(APIView):
             user_profile.is_admin = True
             user_profile.is_teacher = False
             user_profile.is_student = False
+            print(user)
             Administrator.objects.get_or_create(user=user)
         elif profile_type == 'teacher':
             user_profile.is_teacher = True

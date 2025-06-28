@@ -1,21 +1,21 @@
+import string
 from django.db import models
 import secrets
 from apps.authentication.models import User
 from django.core.exceptions import ObjectDoesNotExist
 
-# Create your models here.
-def generate_short_id(length):
-    return ''.join(secrets.choice('0123456789') for _ in range(length))
-    
+from apps.utils.uuid_generator import generate_custom_id
+
 
 class Status(models.Model):
-    user = models.ForeignKey(User, on_delete=models.SET_NULL,null=True,)
-    uuid = models.CharField(
+    id = models.CharField(
+        primary_key=True,
         max_length=50,
-        default='',
+        default=generate_custom_id,
         editable=False,
-        unique=True
     )
+    
+    user = models.ForeignKey(User, on_delete=models.SET_NULL,null=True,)
     comment = models.TextField(max_length=2000,blank=True,default='')
     date_time_added = models.DateTimeField(auto_now_add=True,null=True)
     date_time_modified = models.DateTimeField(auto_now=True)
@@ -25,24 +25,25 @@ class Status(models.Model):
     class Meta:
         db_table = 'statuses'
     
-    def save(self,*args,**kwargs):
-        while True:
-            uuid = generate_short_id(20)
-            try:
-                Status.objects.get(uuid=uuid)
-            except ObjectDoesNotExist:
-                self.uuid  = uuid 
-                break
-        return super(Status,self).save(*args,**kwargs)
+    # def save(self,*args,**kwargs):
+    #     while True:
+    #         id = generate_custom_id()
+    #         try:
+    #             Status.objects.get(id=id)
+    #         except ObjectDoesNotExist:
+    #             self.id  = id 
+    #             break
+    #     return super(Status,self).save(*args,**kwargs)
 
 class Space(models.Model):
-    user = models.ForeignKey(User, on_delete=models.SET_NULL,null=True,)
-    uuid = models.CharField(
+    id = models.CharField(
+        primary_key=True,
         max_length=50,
-        default='',
+        default=generate_custom_id,
         editable=False,
-        unique=True
     )
+    
+    user = models.ForeignKey(User, on_delete=models.SET_NULL,null=True,)
     name = models.CharField(default='',max_length=200)
     statuses = models.ManyToManyField(Status,default='',blank=True)
     date_time_added = models.DateTimeField(auto_now_add=True,null=True)
@@ -51,29 +52,29 @@ class Space(models.Model):
     class Meta:
         db_table = 'spaces'
 
-    def save(self,*args,**kwargs):
-        while True:
-            uuid = generate_short_id(20)
-            try:
-                Space.objects.get(uuid=uuid)
-            except ObjectDoesNotExist:
-                self.uuid  = uuid 
-                break
-        return super(Space,self).save(*args,**kwargs)
+    # def save(self,*args,**kwargs):
+    #     while True:
+    #         id = generate_custom_id()
+    #         try:
+    #             Space.objects.get(id=id)
+    #         except ObjectDoesNotExist:
+    #             self.id  = id 
+    #             break
+    #     return super(Space,self).save(*args,**kwargs)
     
 
     
 
 class Comment(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
     text = models.TextField(max_length=2000,blank=True,default='')
     user = models.ForeignKey(User, on_delete=models.SET_NULL,null=True,)
-    uuid = models.CharField(
-        max_length=50,
-        default='',
-        editable=False,
-        unique=True,
-        
-    )
     status =  models.ForeignKey(Status, on_delete=models.SET_NULL,null=True, related_name='status')
     is_deleted = models.BooleanField(default=False)
     date_time_added = models.DateTimeField(auto_now_add=True,null=True)
@@ -84,27 +85,28 @@ class Comment(models.Model):
         db_table = 'comments'
 
 
-    def save(self,*args,**kwargs):
-        while True:
-            uuid = generate_short_id(20)
-            try:
-                Comment.objects.get(uuid=uuid)
-            except ObjectDoesNotExist:
-                self.uuid  = uuid 
-                break
-        return super(Comment,self).save(*args,**kwargs)
+    # def save(self,*args,**kwargs):
+    #     while True:
+    #         id = generate_custom_id()
+    #         try:
+    #             Comment.objects.get(id=id)
+    #         except ObjectDoesNotExist:
+    #             self.id  = id 
+    #             break
+    #     return super(Comment,self).save(*args,**kwargs)
     
 
 class Reply(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
     text = models.TextField(max_length=2000,blank=True,default='')
     user = models.ForeignKey(User, on_delete=models.SET_NULL,null=True,)
     comment = models.ForeignKey(Comment, on_delete=models.SET_NULL,null=True,)
-    uuid = models.CharField(
-        max_length=50,
-        default='',
-        editable=False,
-        unique=True
-    )
     status =  models.ForeignKey(Status, on_delete=models.SET_NULL,null=True,)
     is_deleted = models.BooleanField(default=False)
     date_time_added = models.DateTimeField(auto_now_add=True,null=True)
@@ -114,12 +116,12 @@ class Reply(models.Model):
     class Meta:
         db_table = 'replies'
 
-    def save(self,*args,**kwargs):
-        while True:
-            uuid = generate_short_id(20)
-            try:
-                Reply.objects.get(uuid=uuid)
-            except ObjectDoesNotExist:
-                self.uuid  = uuid 
-                break
-        return super(Reply,self).save(*args,**kwargs)
+    # def save(self,*args,**kwargs):
+    #     while True:
+    #         id = generate_custom_id()
+    #         try:
+    #             Reply.objects.get(id=id)
+    #         except ObjectDoesNotExist:
+    #             self.id  = id 
+    #             break
+    #     return super(Reply,self).save(*args,**kwargs)

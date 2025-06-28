@@ -3,11 +3,24 @@ from django.db import models
 from apps.academy.models import Campus, School, Subject
 from apps.authentication.models import User
 from apps.instructor.models import Teacher
+from apps.utils.uuid_generator import generate_custom_id
 
 # Create your models here.
 
 class Job(models.Model):
-
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
     user = models.ForeignKey(User,on_delete=models.SET_NULL,null=True, default='',blank=True)
     title = models.CharField(default='',max_length=200,blank=True)
     description = models.TextField(default='',max_length=1000,blank=True)
@@ -28,7 +41,12 @@ class Job(models.Model):
 
 
 class JobApplication(models.Model):
-
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
     teacher = models.ForeignKey(Teacher,on_delete=models.SET_NULL,null=True, default='',blank=False)
     job = models.ForeignKey(Job,on_delete=models.SET_NULL,null=True, default='',blank=True)
     cover_letter = models.TextField(default='',max_length=1000,blank=True)

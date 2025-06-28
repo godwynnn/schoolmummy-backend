@@ -9,6 +9,8 @@ from apps.ads.ads_pay.models import AdsPayments
 import datetime
 from dateutil.relativedelta import *
 
+from apps.utils.uuid_generator import generate_custom_id
+
 
 def getproductid(cls):
     exist = True
@@ -23,6 +25,13 @@ def getproductid(cls):
 
 
 class RequestAnalytics(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
     count = models.IntegerField(default=0)
     date_added = models.DateField(auto_created=True,null=True)
 
@@ -33,6 +42,13 @@ class RequestAnalytics(models.Model):
 
 
 class Website(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
     date_time_added = models.DateTimeField(auto_now_add=True,null=True, blank=True)
     link = models.TextField(default='',max_length=1000,blank=True)
     domain_name = models.CharField(max_length=200,default='',blank=True)
@@ -86,6 +102,13 @@ class Website(models.Model):
 
 
 class HostingInvoice(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
     payment = models.ForeignKey(AdsPayments,null=True,on_delete=models.SET_NULL,  default='', blank=True,max_length=200)
     payment_ref = models.CharField(max_length=100, default='',blank=True,)
     date_time_added = models.DateTimeField(auto_now_add=True,null=True, blank=True)

@@ -8,18 +8,24 @@ from apps.authentication.models import Profile, User
 from apps.classrooms.models import ClassRooms
 from apps.pay.models import Payments
 from apps.utils.files import upload_student_files
+from apps.utils.uuid_generator import generate_custom_id
 
 
 
 class Student(models.Model):
-    user= models.OneToOneField(User,on_delete=models.CASCADE,null=True, default='')
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    user= models.OneToOneField(User,on_delete=models.CASCADE, default='')
     campus = models.ForeignKey(Campus,on_delete=models.SET_NULL,null=True, default='',)
     current_class = models.ForeignKey(Class,on_delete=models.SET_NULL,null=True, default='',)
     date_admitted= models.DateField(auto_now_add=True,null=True)
     passport_photograph= models.FileField(default='',blank=True,upload_to= upload_student_files)
     last_report_card = models.FileField( default='',blank=True,upload_to= upload_student_files,)
     sidn = models.CharField(default='',max_length=200,blank=True)
-    campus = models.ForeignKey(Campus,on_delete=models.SET_NULL,null=True,blank=True)
     created_by= models.ForeignKey(User,on_delete=models.SET_NULL,null=True, default='',related_name='created_by')
     password = models.CharField(max_length=100, default='')
     mode = models.CharField(max_length=100, default='')
@@ -68,7 +74,12 @@ class Student(models.Model):
 
 
 class Applications(models.Model):
-    id = models.BigAutoField(primary_key=True)
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
     user = models.ForeignKey(User, models.CASCADE, default='', blank=True, null=True)
     class_applied_for = models.ForeignKey(Class, models.CASCADE, default='', blank=True, null=True,)
     course = models.ForeignKey(Courses, models.DO_NOTHING, default='', blank=True, null=True)
@@ -131,7 +142,12 @@ class Applications(models.Model):
 
 
 class StudentCourses(models.Model):
-    id = models.BigAutoField(primary_key=True)
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
     course = models.ForeignKey(Courses, models.DO_NOTHING, default='', blank=True, null=True)
     user = models.ForeignKey(User, models.DO_NOTHING, default='', blank=True, null=True)
     classroom = models.ForeignKey(ClassRooms, models.DO_NOTHING, default='', blank=True, null=True)
@@ -164,6 +180,12 @@ class StudentCourses(models.Model):
 
 
 class Score(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
     student = models.ForeignKey(Student,on_delete=models.CASCADE,null=True)
     subject = models.ForeignKey(Subject,on_delete=models.SET_NULL,null=True, default='')
     ca = models.IntegerField(default=0)
@@ -223,6 +245,13 @@ class Score(models.Model):
 
 
 class ReportPin(models.Model):
+    
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
     pin = models.CharField(max_length=200,default='',blank=False,db_default='')
     campus = models.ForeignKey(Campus,on_delete=models.SET_NULL,null=True,blank=False)
     is_used = models.BooleanField(default=False)
@@ -252,6 +281,13 @@ class ReportPin(models.Model):
             return str(self.id)
 
 class Report(models.Model):
+    
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
     student = models.ForeignKey(Student,on_delete=models.SET_NULL,null=True)
     scores = models.ManyToManyField(Score,default='')
     term = models.ForeignKey(Term,on_delete=models.DO_NOTHING,default = '')

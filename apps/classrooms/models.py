@@ -16,6 +16,8 @@ from apps.academy.models import Assignments, Courses, DaysPerWeek, Levels, Sessi
 from apps.authentication.models import User
 from django.utils.crypto import get_random_string
 
+from apps.utils.uuid_generator import generate_custom_id
+
 
 
 def upload_class_message_files(instance, filename):
@@ -28,7 +30,14 @@ def upload_class_message_files(instance, filename):
 
 
 class ClassRooms(models.Model):
-    id = models.BigAutoField(primary_key=True)
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
+    
     course = models.ForeignKey(Courses, models.DO_NOTHING, default='', blank=True, null=True)
     level = models.ForeignKey(Levels, models.DO_NOTHING, default='', blank=True, null=True)
     session = models.ForeignKey(Sessions, models.DO_NOTHING, default='', blank=True, null=True)
@@ -62,7 +71,14 @@ class ClassRooms(models.Model):
 
 
 class Messages(models.Model):
-    id = models.BigAutoField(primary_key=True)
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
+    
     user = models.ForeignKey(User, models.CASCADE, default='', blank=True, null=True)
     classroom = models.ForeignKey(ClassRooms, models.DO_NOTHING, default='', blank=True, null=True)
     message = models.TextField(max_length=2000, default='',blank=False,)
@@ -92,7 +108,12 @@ class Messages(models.Model):
 
 
 class ClassroomAssignments(models.Model):
-    id = models.BigAutoField(primary_key=True)
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
     classroom = models.ForeignKey(ClassRooms, models.DO_NOTHING,default='',blank=True,null=True)
     assignment = models.ForeignKey(Assignments, models.DO_NOTHING,default='',blank=True,null=True)
 
@@ -103,7 +124,14 @@ class ClassroomAssignments(models.Model):
 
 
 class AssignmentResponses(models.Model):
-    id = models.BigAutoField(primary_key=True)
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
+    
     student = models.ForeignKey(User, models.DO_NOTHING,default='',blank=True,null=True)
     text = HTMLField(max_length=50, default='',)
     assignment = models.ForeignKey(ClassroomAssignments, models.DO_NOTHING,default='',blank=True,null=True)

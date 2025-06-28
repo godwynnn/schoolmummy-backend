@@ -2,11 +2,19 @@ from django.db import models
 from apps.academy.models import School
 from apps.authentication.models import User
 from apps.pay.models import Payments
+from apps.utils.uuid_generator import generate_custom_id
 
 # Create your models here.
 
 class AdminPlan(models.Model):
-    id = models.BigAutoField(primary_key=True)
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
+    
     name = models.CharField(default='',max_length=50)
     price = models.FloatField(default='')
     class Meta:
@@ -31,10 +39,14 @@ class AdminPlan(models.Model):
 
 
 class Administrator(models.Model):
-    id = models.BigAutoField(primary_key=True)
-    user = models.ForeignKey(User, models.CASCADE, default='', blank=True, null=True)
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    user = models.ForeignKey(User, models.CASCADE, default='')
     date_time_added = models.DateTimeField(auto_now_add=True,null=True, blank=True)
-    section = models.ForeignKey(School, on_delete=models.SET_NULL,null=True, default='')
     plan_is_expired = models.BooleanField(default=False)
 
     class Meta:
@@ -61,6 +73,13 @@ class Administrator(models.Model):
 
 
 class TeacherInvite(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
     user=models.ForeignKey(User,on_delete=models.CASCADE,null=True,blank=False)
     school=models.ForeignKey(School,on_delete=models.CASCADE,null=True,blank=False)
     date_time_added = models.DateTimeField(auto_now_add=True)

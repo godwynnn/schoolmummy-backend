@@ -1,14 +1,20 @@
 from django.db import models
 from apps.academy.models import Campus, Class, Courses, DaysPerWeek, School,Section, Subject
 from apps.authentication.models import User
+from apps.utils.uuid_generator import generate_custom_id
 
 # Create your models here.
 
 
 
 class Teacher(models.Model):
-    id = models.BigAutoField(primary_key=True)
-    user = models.ForeignKey(User, models.CASCADE, default='', blank=True, null=True)
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    user = models.ForeignKey(User, models.CASCADE, default='',)
     is_employed = models.BooleanField(default=False)
     date_time_added = models.DateTimeField(auto_now_add=True,null=True, blank=True)
     cv = models.FileField(default='',blank=True)
@@ -41,7 +47,12 @@ class Teacher(models.Model):
 
 
 class TeacherSchoolProfile(models.Model):
-    id = models.BigAutoField(primary_key=True)
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
     teacher = models.ForeignKey(Teacher, models.CASCADE, default='', blank=True, null=True)
     school = models.ForeignKey(School,models.SET_NULL,null=True, default='', blank=True,)
     date_time_added = models.DateTimeField(auto_now_add=True,null=True, blank=True)
@@ -72,7 +83,12 @@ class TeacherSchoolProfile(models.Model):
 
 
 class TeacherCampusProfile(models.Model):
-    id = models.BigAutoField(primary_key=True)
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )    
     teacher = models.ForeignKey(Teacher, models.CASCADE, default='', blank=True, null=True)
     school = models.ForeignKey(School,models.SET_NULL,null=True, default='', blank=True,)
     date_time_added = models.DateTimeField(auto_now_add=True,null=True, blank=True)
@@ -105,7 +121,14 @@ class TeacherCampusProfile(models.Model):
 
 
 class TeacherClassProfile(models.Model):
-    id = models.BigAutoField(primary_key=True)
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
+    
     teacher = models.ForeignKey(Teacher, models.CASCADE, default='', blank=True, null=True)
     school = models.ForeignKey(School,models.SET_NULL,null=True, default='', blank=True,)
     date_time_added = models.DateTimeField(auto_now_add=True,null=True, blank=True)
@@ -139,6 +162,13 @@ class TeacherClassProfile(models.Model):
 
 
 class JoinRequest(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
     user=models.ForeignKey(User,on_delete=models.CASCADE,null=True,blank=False)
     school=models.ForeignKey(School,on_delete=models.CASCADE,null=True,blank=False)
     date_time_added = models.DateTimeField(auto_now_add=True)

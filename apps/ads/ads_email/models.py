@@ -13,6 +13,7 @@ from apps.ads.ads_pay.models import AdsPayments
 from apps.dashboard.models import Profile
 from apps.pay.models import Payments
 from apps.utils.email_sender import login_server, prepare_message, send_personalized_broadcast_mail, sendmail
+from apps.utils.uuid_generator import generate_custom_id
 from bluemaxacademy import settings
 from django.core.exceptions import ObjectDoesNotExist
 # Create your models here.
@@ -57,6 +58,13 @@ def get_all_receivers(email:'Email'):
 
 
 class Email(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
     send_to_all = models.BooleanField(default=False,verbose_name = 'Send to every user on database')
     send_to_categories = models.CharField(default='',max_length=500,blank=True,
         verbose_name='Enter comma separated categories of users that should receive this email e.g of categories are verified, paid, unpaid, unverified',)
@@ -94,6 +102,13 @@ class Email(models.Model):
 
 
 class ApprovalCode(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
     email = models.ForeignKey(Email,on_delete=models.CASCADE, default='')
     code = models.CharField(default='',max_length=10)
     is_used = models.BooleanField(default=False)
@@ -101,6 +116,13 @@ class ApprovalCode(models.Model):
 
 
 class ScheduledEmail(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
     is_completed = models.BooleanField(default=False)
     email = models.ForeignKey(Email,on_delete=models.CASCADE, default='')
     approval_code = models.CharField(max_length=10,default='',blank=True)
@@ -161,6 +183,13 @@ class ScheduledEmail(models.Model):
 
 
 class EmailInvoice(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
     scheduled_email = models.ForeignKey(ScheduledEmail,null=True,on_delete=models.SET_NULL,  default='', blank=True,max_length=200)
     payment = models.ForeignKey(AdsPayments,null=True,on_delete=models.SET_NULL,  default='', blank=True,max_length=200)
     payment_ref = models.CharField(max_length=100, default='',blank=True,)

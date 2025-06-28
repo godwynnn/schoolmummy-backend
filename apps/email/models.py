@@ -10,6 +10,7 @@ from tinymce.models import HTMLField
 from django.contrib.auth.models import User
 from django.template.loader import render_to_string
 from apps.pay.models import Payments
+from apps.utils.uuid_generator import generate_custom_id
 from sms import settings
 from django.core.exceptions import ObjectDoesNotExist
 # Create your models here.
@@ -54,6 +55,13 @@ def get_all_receivers(email:'Email'):
 
 
 class Email(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
     send_to_all = models.BooleanField(default=False,verbose_name = 'Send to every user on database')
     send_to_categories = models.CharField(default='',max_length=500,blank=True,
         verbose_name='Enter comma separated categories of users that should receive this email e.g of categories are verified, paid, unpaid, unverified',)
@@ -91,6 +99,13 @@ class Email(models.Model):
 
 
 class ApprovalCode(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
     email = models.ForeignKey(Email,on_delete=models.CASCADE, default='')
     code = models.CharField(default='',max_length=10)
     is_used = models.BooleanField(default=False)
@@ -98,6 +113,13 @@ class ApprovalCode(models.Model):
 
 
 class ScheduledEmail(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
     is_completed = models.BooleanField(default=False)
     email = models.ForeignKey(Email,on_delete=models.CASCADE, default='')
     approval_code = models.CharField(max_length=10,default='',blank=True)

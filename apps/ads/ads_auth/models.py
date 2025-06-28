@@ -5,6 +5,8 @@ from django.db import models
 from django.utils import timezone
 from django.core.exceptions import ObjectDoesNotExist
 
+from apps.utils.uuid_generator import generate_custom_id
+
 
 
 GENDER_CHOICES = (
@@ -27,6 +29,13 @@ def upload_user_avatar(instance, filename):
 
 
 class AdsProfile(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
     user = models.OneToOneField(User,on_delete=models.CASCADE,null=True)
     avatar = models.ImageField(upload_to=upload_user_avatar, blank=True, null=True)
     phone_number = models.CharField(
@@ -45,8 +54,15 @@ class AdsProfile(models.Model):
     
 
 class ConfirmationCodes(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
     user= models.ForeignKey(User,on_delete=models.CASCADE,null=True,default='')
-    id = models.BigAutoField(primary_key=True)
+    
     code = models.TextField(max_length=500, default='',)
     purpose = models.CharField(max_length=100, default='',)
     hand_shake = models.TextField(max_length=500, default='',)
