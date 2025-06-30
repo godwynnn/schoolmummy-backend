@@ -12,6 +12,10 @@ from django.conf import settings
 from django.template.loader import render_to_string
 
 
+def getAllComments(status_id):
+    comments = CommentSerializer(Comment.objects.filter(status__id=status_id).order_by('-pk'),many=True).data
+    return comments
+
 class AllStatuses(APIView):
     parser_classes = ()
     authentication_classes = ()
@@ -26,6 +30,15 @@ class UserAllStatuses(APIView):
         return Response({'status':'success','statuses':statuses},status=status.HTTP_200_OK)
     
 
+    
+class GetStatus(APIView):
+
+    def get(self, request):
+        try:
+            serialized_status = StatusSerializer(Status.objects.get(id=request.GET.get('id')),many=False).data
+        except ObjectDoesNotExist:
+            return Response({'status':'success','current_status':False},status=status.HTTP_200_OK)
+        return Response({'status':'success','current_status':serialized_status},status=status.HTTP_200_OK)
     
 class Statuses(APIView):
 
@@ -49,15 +62,12 @@ class Statuses(APIView):
         else:
             return Response({'status':'error','error':str(serialized_status.errors)},status=status.HTTP_200_OK)
     
-def getAllComments(status_uuid):
-    comments = CommentSerializer(Comment.objects.filter(status__uuid=status_uuid).order_by('-pk'),many=True).data
-    return comments
 
 
 class CommentsView(APIView):
 
     def get(self,request):
-        return Response({'status':'success','comments':getAllComments(request.GET.get('status_uuid'))},status=status.HTTP_200_OK)
+        return Response({'status':'success','comments':getAllComments(request.GET.get('status_id'))},status=status.HTTP_200_OK)
 
     def post(self,request):
         request.data['user'] = request.user.pk
@@ -71,7 +81,7 @@ class CommentsView(APIView):
 class RepliesView(APIView):
 
     def get(self,request):
-        return Response({'status':'success','replies':getAllComments(request.GET.get('comment_uuid'))},status=status.HTTP_200_OK)
+        return Response({'status':'success','replies':getAllComments(request.GET.get('comment_id'))},status=status.HTTP_200_OK)
 
     def post(self,request):
         request.data['user'] = request.user.pk

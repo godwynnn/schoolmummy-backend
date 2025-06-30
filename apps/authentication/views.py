@@ -53,6 +53,7 @@ class CustomTokenObtainPairView(TokenObtainPairView, APIView):
                 return Response({'status':'error','in_active':True,'user':UserSerializer(user,many=False).data},status=status.HTTP_200_OK)
             request.data['email'] = user.email
             if check_password(password,user.password):
+                login(request, user)
                 response = super().post(request, *args, **kwargs)
                 tokens = response.data
                 access_token = tokens['access']
@@ -98,7 +99,6 @@ class CustomTokenRefreshView(TokenRefreshView, APIView):
             
             tokens = response.data
             access_token = tokens['access']
-            print('New access',access_token)
             res = Response()
 
             res.data = {'refreshed': True}
@@ -112,7 +112,7 @@ class CustomTokenRefreshView(TokenRefreshView, APIView):
                 path='/'
             )
             # res.data.update(tokens)
-
+            login(request, request.user)
             return res
 
         except Exception as e:

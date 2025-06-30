@@ -19,6 +19,12 @@ class SchoolSerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         representation = super().to_representation(instance)
         representation['user'] = (UserSerializer(instance.user,many=False).data)
+        plans = Plan.objects.filter(user=instance.user).order_by('date_time_added')
+        plan=False
+        if plans:
+            plan = plans.last()
+            plan = PlanSerializer(plan,many=False).data
+        representation['plan'] = plan
         return representation
     
 
