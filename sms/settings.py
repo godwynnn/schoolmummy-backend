@@ -45,9 +45,15 @@ CORS_ALLOWED_ORIGINS = [
 if ENV == 'prod':
     CSRF_COOKIE_SECURE = True
     SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SAMESITE = "None"
+    SESSION_COOKIE_SAMESITE = "None"
+
+elif ENV == 'dev':
+    SESSION_COOKIE_SECURE = True
+    SESSION_COOKIE_SAMESITE = "None"
+    CSRF_COOKIE_SECURE = True
+    CSRF_COOKIE_SAMESITE = "None"
     
-CSRF_COOKIE_SAMESITE = "None"
-SESSION_COOKIE_SAMESITE = "None"
 
 CORS_ALLOW_CREDENTIALS = True
 
@@ -101,7 +107,10 @@ MIDDLEWARE = [
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
-        'apps.authentication.cookie_auth.CookiesJWTAuthentication',
+          'rest_framework.authentication.SessionAuthentication',
+           'rest_framework_simplejwt.authentication.JWTAuthentication',
+            'rest_framework.authentication.TokenAuthentication',
+        # 'apps.authentication.cookie_auth.CookiesJWTAuthentication',
     )
 }
 
@@ -125,8 +134,6 @@ from rest_framework.settings import api_settings
 #     'EXPIRY_DATETIME_FORMAT':api_settings.DATETIME_FORMAT,
 # }
 
-CSRF_COOKIE_SECURE = False
-SESSION_COOKIE_SECURE = False
 
 TEMPLATES = [
     {

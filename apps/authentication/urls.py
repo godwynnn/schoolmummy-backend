@@ -37,5 +37,7 @@ urlpatterns = [
     path('change-username',authviews.ChangeUsername.as_view(),name='change_username'),
     path('token', authviews.CustomTokenObtainPairView.as_view(), name='token_obtain_pair'),
     path('token/refresh', authviews.CustomTokenRefreshView.as_view(), name='token_refresh'),
+    path('api/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
+    path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
 ]
 

@@ -53,8 +53,8 @@ class CustomTokenObtainPairView(TokenObtainPairView, APIView):
                 return Response({'status':'error','in_active':True,'user':UserSerializer(user,many=False).data},status=status.HTTP_200_OK)
             request.data['email'] = user.email
             if check_password(password,user.password):
-                login(request, user)
                 response = super().post(request, *args, **kwargs)
+                login(request, user)
                 tokens = response.data
                 access_token = tokens['access']
                 refresh_token = tokens['refresh']
