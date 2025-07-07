@@ -1,6 +1,7 @@
 from random import random
 import threading
 from django.core.paginator import Paginator,PageNotAnInteger,EmptyPage
+from django.http import JsonResponse
 from rest_framework.views import APIView,status
 from rest_framework.response import Response
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
@@ -17,7 +18,7 @@ from rest_framework.pagination import PageNumberPagination,LimitOffsetPagination
 from django.contrib.auth import login, authenticate,logout
 from rest_framework.authentication import BasicAuthentication
 from rest_framework.permissions import IsAuthenticated,AllowAny
-from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.csrf import ensure_csrf_cookie
 from django.core.exceptions import ObjectDoesNotExist
 from django.contrib.auth.hashers import check_password,make_password
 from django.conf import settings
@@ -31,7 +32,10 @@ from django.template.loader import render_to_string
 
 def getUserData(request):
     user= request.user
-    serialized_user = UserSerializer(user,many=False).data
+    try:
+        serialized_user = UserSerializer(user,many=False).data
+    except Exception:
+        serialized_user = False
     return serialized_user
 
 
@@ -120,9 +124,16 @@ class CustomTokenRefreshView(TokenRefreshView, APIView):
             return Response({'refreshed': False,'error':str(e),'status':'error'},status=status.HTTP_400_BAD_REQUEST)
 
 
+# class SetCSRFCookie(APIView):
+#     permission_classes = ([IsAuthenticated])
+
+@ensure_csrf_cookie
+def SetCSRFCookie(request):
+    return JsonResponse({"set": True})
+
 
 class Logout(APIView):
-
+    permission_classes = ([IsAuthenticated])
 
     def post(self, request):
 
@@ -130,8 +141,9 @@ class Logout(APIView):
 
             res = Response()
             res.data = {'status':'success'}
-            res.delete_cookie('access_token', path='/', samesite='None')
-            res.delete_cookie('refresh_token', path='/', samesite='None')
+            logout(request)
+            # res.delete_cookie('access_token', path='/', samesite='None')
+            # res.delete_cookie('refresh_token', path='/', samesite='None')
 
             return res
 

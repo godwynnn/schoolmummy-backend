@@ -196,7 +196,6 @@ class StudentView(APIView):
         user = user.save()
         request.data['user']= user.pk
         request.data['created_by'] = request.user.pk
-        print(request.data)
         student = StudentSerializer(data=request.data)
         if student.is_valid():
             try:
