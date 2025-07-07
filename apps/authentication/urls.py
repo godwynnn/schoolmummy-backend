@@ -39,6 +39,6 @@ urlpatterns = [
     path('token/refresh', authviews.CustomTokenRefreshView.as_view(), name='token_refresh'),
     path('api/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
     path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
-    path('set-csrf', authviews.SetCSRFCookie, name='set-csrf'),
+    path('set-csrf', authviews.SetCSRFCookie.as_view(), name='set-csrf'),
 ]
 

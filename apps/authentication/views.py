@@ -25,8 +25,7 @@ from django.conf import settings
 from apps.authentication.models import DeletedUser, PasswordResetCode, User, VerificationCode
 import secrets
 import string
-from django.template.loader import render_to_string
-
+from django.utils.decorators import method_decorator
 
 
 
@@ -124,12 +123,12 @@ class CustomTokenRefreshView(TokenRefreshView, APIView):
             return Response({'refreshed': False,'error':str(e),'status':'error'},status=status.HTTP_400_BAD_REQUEST)
 
 
-# class SetCSRFCookie(APIView):
-#     permission_classes = ([IsAuthenticated])
+@method_decorator(ensure_csrf_cookie,'get')
+class SetCSRFCookie(APIView):
+    permission_classes = ([IsAuthenticated])
 
-@ensure_csrf_cookie
-def SetCSRFCookie(request):
-    return JsonResponse({"set": True})
+    def get(self,request):
+        return JsonResponse({"set": True})
 
 
 class Logout(APIView):
