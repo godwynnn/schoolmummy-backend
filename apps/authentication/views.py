@@ -11,6 +11,7 @@ from apps.administrator.models import Administrator
 from apps.student.models import Student
 from apps.utils.email_sender import resend_sendmail
 from .serializers import *
+from django.middleware.csrf import get_token
 from django.contrib.auth.models import AnonymousUser
 from rest_framework.authtoken.models import Token
 from rest_framework import generics,viewsets,status
@@ -128,7 +129,10 @@ class SetCSRFCookie(APIView):
     permission_classes = ([IsAuthenticated])
 
     def get(self,request):
-        return JsonResponse({"set": True})
+        return JsonResponse({
+            "csrftoken": request.META.get("CSRF_COOKIE", "")
+        })
+
 
 
 class Logout(APIView):

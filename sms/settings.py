@@ -48,7 +48,7 @@ if ENV == 'prod':
     SESSION_COOKIE_SAMESITE = "None"
     CSRF_COOKIE_SECURE = True
     CSRF_COOKIE_SAMESITE = "None"
-    CSRF_COOKIE_HTTPONLY = False  # Allows JavaScript to read the cookie
+    CSRF_COOKIE_HTTPONLY = True 
     CSRF_COOKIE_NAME = 'csrftoken'  # Default name
     CSRF_COOKIE_PATH = '/'  # Ensure cookie is available site-wide
     CSRF_COOKIE_DOMAIN = '.schoolmummy.com'  
@@ -61,9 +61,7 @@ elif ENV == 'dev':
     CSRF_COOKIE_SAMESITE = "None"
     CSRF_COOKIE_SECURE = True  # Set to True for HTTPS in production
     CSRF_COOKIE_SAMESITE = 'None'  # Required for cross-origin requests
-    CSRF_COOKIE_HTTPONLY = False  # Allows JavaScript to read the cookie
-    if not DEBUG:
-            CSRF_COOKIE_DOMAIN = '.schoolmummy.com'  
+    CSRF_COOKIE_HTTPONLY = True  # Allows JavaScript to read the cookie
     CSRF_COOKIE_NAME = 'csrftoken'  # Default name
     CSRF_COOKIE_PATH = '/'  # Ensure cookie is available site-wide
     CSRF_USE_SESSIONS = False  # Store CSRF token in cookie, not session
