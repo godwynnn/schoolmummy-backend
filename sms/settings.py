@@ -66,7 +66,6 @@ elif ENV == 'dev':
             CSRF_COOKIE_DOMAIN = '.schoolmummy.com'  
     CSRF_COOKIE_NAME = 'csrftoken'  # Default name
     CSRF_COOKIE_PATH = '/'  # Ensure cookie is available site-wide
-    CSRF_COOKIE_DOMAIN = None  # Set to your domain (e.g., '.example.com') for cross-subdomain in production
     CSRF_USE_SESSIONS = False  # Store CSRF token in cookie, not session
 
 CORS_ALLOW_CREDENTIALS = True
