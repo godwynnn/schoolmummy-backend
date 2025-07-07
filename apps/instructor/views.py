@@ -320,6 +320,7 @@ class Scores(APIView):
         return Response({'scores':scores,'status':'success'})
     
     def post(self,request):
+        print(request.data)
         score = ScoreSerializer(data=request.data)
         if score.is_valid():
             try:

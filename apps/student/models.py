@@ -187,7 +187,7 @@ class Score(models.Model):
         editable=False,
     )
     student = models.ForeignKey(Student,on_delete=models.CASCADE,null=True)
-    subject = models.ForeignKey(Subject,on_delete=models.SET_NULL,null=True, default='')
+    subject = models.ForeignKey(Subject,on_delete=models.SET_NULL,null=True, default=None)
     ca = models.IntegerField(default=0)
     test = models.IntegerField(default=0)
     mid_term_project = models.IntegerField(default=0)
@@ -196,8 +196,8 @@ class Score(models.Model):
     total = models.IntegerField(default=0)
     grade = models.CharField(default='',blank=True,max_length=10)
     comment= models.CharField(default='',max_length=200,blank=True)
-    term = models.ForeignKey(Term,on_delete=models.SET_NULL,null=True,default = '')
-    student_class = models.ForeignKey(Class,on_delete=models.SET_NULL,null=True,default='')
+    term = models.ForeignKey(Term,on_delete=models.CASCADE, default=None)
+    student_class = models.ForeignKey(Class,on_delete=models.SET_NULL,null=True,default=None)
 
     class Meta:
         constraints = [
@@ -288,12 +288,12 @@ class Report(models.Model):
         default=generate_custom_id,
         editable=False,
     )
-    student = models.ForeignKey(Student,on_delete=models.SET_NULL,null=True)
+    student = models.ForeignKey(Student,on_delete=models.SET_NULL,null=True,default=None)
     scores = models.ManyToManyField(Score,default='')
-    term = models.ForeignKey(Term,on_delete=models.DO_NOTHING,default = '')
-    student_class = models.ForeignKey(Class,on_delete=models.SET_NULL,null=True,blank=True,default='')
+    term = models.ForeignKey(Term,on_delete=models.DO_NOTHING,default = None)
+    student_class = models.ForeignKey(Class,on_delete=models.SET_NULL,null=True,blank=True,default=None)
     comment= models.CharField(default='',max_length=200,blank=True)
-    pin = models.ForeignKey(ReportPin,on_delete=models.SET_NULL,null=True,blank=True)
+    pin = models.ForeignKey(ReportPin,on_delete=models.SET_NULL,null=True,blank=True,default=None)
     days_present = models.IntegerField(default=0)
     days_absent = models.IntegerField(default=0)
     term_days = models.IntegerField(default=60)

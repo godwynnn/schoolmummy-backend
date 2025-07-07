@@ -89,11 +89,11 @@ class TeacherCampusProfile(models.Model):
         default=generate_custom_id,
         editable=False,
     )    
-    teacher = models.ForeignKey(Teacher, models.CASCADE, default='', blank=True, null=True)
+    teacher = models.ForeignKey(Teacher, models.CASCADE, default=None, blank=True, null=True)
     school = models.ForeignKey(School,models.SET_NULL,null=True, default='', blank=True,)
     date_time_added = models.DateTimeField(auto_now_add=True,null=True, blank=True)
-    section = models.ForeignKey(Section, on_delete=models.SET_NULL,null=True, default='')
-    campus = models.ForeignKey(Campus,models.SET_NULL,null=True, blank=True, default='')
+    section = models.ForeignKey(Section, on_delete=models.SET_NULL,null=True, default=None)
+    campus = models.ForeignKey(Campus,models.SET_NULL,null=True, blank=True, default=None)
     is_admin = models.BooleanField(default=False)
     is_deleted = models.BooleanField(default=False)
 

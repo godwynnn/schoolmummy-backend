@@ -530,6 +530,7 @@ class AssignTeacherToCampus(APIView):
             for campus_id in campus_ids:
                 try:
                     campus = Campus.objects.get(id=campus_id)
+                    print(teacher_school_profile.teacher, campus, teacher_school_profile.school)
                     TeacherCampusProfile.objects.get_or_create(teacher=teacher_school_profile.teacher, campus=campus, school=teacher_school_profile.school,is_deleted=False )
                 except ObjectDoesNotExist:
                    pass 
