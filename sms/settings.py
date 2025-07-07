@@ -44,10 +44,17 @@ CORS_ALLOWED_ORIGINS = [
 ]
 
 if ENV == 'prod':
-    CSRF_COOKIE_SECURE = True
     SESSION_COOKIE_SECURE = True
-    CSRF_COOKIE_SAMESITE = "None"
     SESSION_COOKIE_SAMESITE = "None"
+    CSRF_COOKIE_SECURE = True
+    CSRF_COOKIE_SAMESITE = "None"
+    CSRF_COOKIE_SECURE = True  # Set to True for HTTPS in production
+    CSRF_COOKIE_SAMESITE = 'None'  # Required for cross-origin requests
+    CSRF_COOKIE_HTTPONLY = False  # Allows JavaScript to read the cookie
+    CSRF_COOKIE_NAME = 'csrftoken'  # Default name
+    CSRF_COOKIE_PATH = '/'  # Ensure cookie is available site-wide
+    CSRF_COOKIE_DOMAIN = None  # Set to your domain (e.g., '.example.com') for cross-subdomain in production
+    CSRF_USE_SESSIONS = False  # Store CSRF token in cookie, not session
 
 elif ENV == 'dev':
     SESSION_COOKIE_SECURE = True
