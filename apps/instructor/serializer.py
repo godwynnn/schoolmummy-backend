@@ -110,8 +110,8 @@ class TeacherCampusProfileSerializer(serializers.ModelSerializer):
         representation['campus'] = CampusSerializer(instance.campus,many=False).data
         representation['school'] = SchoolSerializer(instance.school,many=False).data
         representation['user'] = UserSerializer(instance.teacher.user,many=False).data
+        representation['students'] =StudentSerializer(Student.objects.filter(campus=instance.campus.id),many=True).data
         if instance.is_admin:
-            representation['students'] =StudentSerializer(Student.objects.filter(campus=instance.campus.id),many=True).data
             teachers = [] 
             campus_teachers = TeacherCampusProfile.objects.filter(campus= instance.campus.id,is_deleted= False)
             for campus_teacher in campus_teachers:

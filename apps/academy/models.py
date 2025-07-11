@@ -141,6 +141,7 @@ class School(models.Model):
     user = models.ForeignKey(User,on_delete=models.CASCADE,null=True,blank=True)
     name = models.CharField(default='',max_length=200,blank=True)
     location = models.CharField(default='',max_length=500,blank=True)
+    motto = models.CharField(default='',max_length=500,blank=True)
     school_id = models.CharField(default='',max_length=200,blank=True)
     logo = models.ImageField(upload_to=upload_school_file, blank=True, null=True)
     signature = models.ImageField(upload_to=upload_school_file, blank=True, null=True)

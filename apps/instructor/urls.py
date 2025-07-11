@@ -84,7 +84,7 @@ urlpatterns = [
       path(
         "teacher-profile",
         cviews.TeacherView.as_view(),
-        name="admin_teacher_teacher_profile",
+        name="teacher_teacher_profile",
     ),
     path(
         "report",
