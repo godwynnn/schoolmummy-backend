@@ -861,3 +861,16 @@ class TeacherProfessional(APIView):
                 
                 return Response({'status':'error','error':'Teacher not found'},status=status.HTTP_404_NOT_FOUND)
         
+
+
+class StudentReports(APIView):
+    permission_classes = ([IsAuthenticated])
+
+    def get(self,request):
+        try:
+            student_id = Student.objects.get(id=request.GET.get('student_id'))
+            reports = ReportSerializer(Report.objects.filter(student=student_id),many=True).data
+            return Response( {'status':'success','reports':reports},status=status.HTTP_202_ACCEPTED)
+        except ObjectDoesNotExist:
+            return Response({'status':'error', 'error':'student not found'},status=status.HTTP_400_BAD_REQUEST)
+

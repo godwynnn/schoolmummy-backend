@@ -30,6 +30,7 @@ urlpatterns = [
     path('make-campus-admin',MakeAdminCampus.as_view(),name='admin_make_campus_admin'),
     path('pins',ReportPinView.as_view(),name='admin_report_pins'),
     path('teacher/invite',InviteTeacherView.as_view(),name='admin_invite_teacher'),
+    path('student/reports',StudentReports.as_view(),),
 
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
  

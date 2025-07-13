@@ -22,13 +22,13 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 import json
 from apps.academy.models import Campus, Class, Subject
 from apps.academy.serializers import CampusSerializer, SchoolSerializer
-from apps.administrator.serializers import ReportPinSerializer, TeacherInviteSerializer, TeacherSchoolProfileSerializer, TeacherSerializer
+from apps.administrator.serializers import ReportPinSerializer, ReportSerializer, TeacherInviteSerializer, TeacherSchoolProfileSerializer, TeacherSerializer
 from apps.authentication.serializers import UserSerializer
 from apps.instructor.models import JoinRequest, Teacher, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
 from apps.instructor.serializer import JoinRequestSerializer
 from apps.pay.models import MonthlySubscription
 from apps.pay.serializers import MonthlySubscriptionSerializer
-from apps.student.models import ReportPin, Score, Student
+from apps.student.models import Report, ReportPin, Score, Student
 from apps.student.serializers import StudentSerializer
 from apps.utils.email_sender import resend_sendmail
 from .models import *
@@ -726,3 +726,16 @@ class InviteTeacherView(APIView):
             return Response( {'status':'success',},status=status.HTTP_202_ACCEPTED)
         except Exception as e:
             return Response({'status':'error', 'error':str(e)},status=status.HTTP_400_BAD_REQUEST)
+
+
+class StudentReports(APIView):
+    permission_classes = ([IsAuthenticated])
+
+    def get(self,request):
+        try:
+            student_id = Student.objects.get(id=request.GET.get('student_id'))
+            reports = ReportSerializer(Report.objects.filter(student=student_id),many=True).data
+            return Response( {'status':'success','reports':reports},status=status.HTTP_202_ACCEPTED)
+        except ObjectDoesNotExist:
+            return Response({'status':'error', 'error':'student not found'},status=status.HTTP_400_BAD_REQUEST)
+
