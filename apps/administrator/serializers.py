@@ -6,7 +6,7 @@ from apps.administrator.models import TeacherInvite
 from apps.authentication.models import User
 from apps.authentication.serializers import UserSerializer
 from apps.instructor.models import JoinRequest, Teacher, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
-from apps.student.models import Report, ReportPin, Score, Student
+from apps.student.models import Report, ReportPin, Score, Student, StudentSchoolProfile
 from django.core.exceptions import ObjectDoesNotExist
 
 
@@ -159,6 +159,20 @@ class TeacherCampusProfileSerializer(serializers.ModelSerializer):
         return representation
 
 
+class StudentSchoolProfileSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = StudentSchoolProfile
+        fields = '__all__'
+    
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        representation['student'] = StudentSerializer(instance.student,many=False).data
+        representation['campus'] = CampusSerializer(instance.campus,many=False).data
+        representation['user'] = UserSerializer(instance.student.user,many=False).data
+        representation['current_class'] = ClassSerializer(instance.current_class,many=False).data if instance.current_class else None
+        return representation
+
+
 class ScoreSerializer(serializers.ModelSerializer):
     class Meta:
         model = Score
@@ -167,8 +181,10 @@ class ScoreSerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         representation = super().to_representation(instance)
         representation['subject'] = SubjectSerializer(instance.subject,many=False).data
-        representation['student'] =StudentSerializer(instance.student,many=False).data
-        user = User.objects.get(id=instance.student.user.id)
+        representation['student'] = StudentSchoolProfileSerializer(instance.student_school_profile,many=False).data if instance.student_school_profile else None
+        representation['student_class'] = ClassSerializer(instance.student_class,many=False).data if instance.student_class else None
+        representation['term'] = TermSerializer(instance.term,many=False).data if instance.term else None
+        user = User.objects.get(id=instance.student_school_profile.student.user.id) if instance.student_school_profile else None
         representation['first_name']=user.first_name
         representation['last_name'] = user.last_name
         return representation
@@ -237,8 +253,8 @@ class ReportSerializer(serializers.ModelSerializer):
         representation = super().to_representation(instance)
         representation['scores'] = ScoreSerializer(instance.scores,many=True).data
         representation['class'] = ClassSerializer(instance.student_class,many=False).data
-        representation['campus'] = CampusSerializer(instance.student.campus,many=False).data
-        representation['school'] = SchoolSerializer(instance.student.campus.school,many=False).data
+        representation['campus'] = CampusSerializer(instance.student_school_profile.campus,many=False).data
+        representation['school'] = SchoolSerializer(instance.student_school_profile.campus.school,many=False).data
         representation['term'] = TermSerializer(instance.term,many=False).data
         representation['str'] = f'{instance.student_class.section.name} {instance.student_class.index}  {instance.term.name}'
         return representation

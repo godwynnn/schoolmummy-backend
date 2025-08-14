@@ -19,6 +19,7 @@ class SchoolSerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         representation = super().to_representation(instance)
         representation['user'] = (UserSerializer(instance.user,many=False).data)
+        representation['students'] = StudentSchoolProfileSerializer(StudentSchoolProfile.objects.filter(school=instance.id,is_deleted=False),many=True).data
         plans = Plan.objects.filter(user=instance.user).order_by('date_time_added')
         plan=False
         if plans:
@@ -142,8 +143,8 @@ class ScoreSerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         representation = super().to_representation(instance)
         representation['subject'] = SubjectSerializer(instance.subject,many=False).data
-        representation['student'] =StudentSerializer(instance.student,many=False).data
-        user = User.objects.get(id=instance.student.user.id)
+        representation['student'] = StudentSchoolProfileSerializer(instance.student_school_profile,many=False).data if instance.student_school_profile else None
+        user = User.objects.get(id=instance.student_school_profile.student.user.id)
         representation['first_name']=user.first_name
         representation['last_name'] = user.last_name
         return representation
@@ -212,9 +213,9 @@ class ReportSerializer(serializers.ModelSerializer):
         representation = super().to_representation(instance)
         representation['scores'] = ScoreSerializer(instance.scores,many=True).data
         representation['class'] = ClassSerializer(instance.student_class,many=False).data
-        representation['campus'] = CampusSerializer(instance.student.campus,many=False).data
-        representation['student'] = StudentSchoolProfileSerializer(StudentSchoolProfile.objects.get(student=instance.student),many=False).data
-        representation['school'] = SchoolSerializer(instance.student.campus.school,many=False).data
+        representation['campus'] = CampusSerializer(instance.student_school_profile.campus,many=False).data
+        representation['student'] = StudentSchoolProfileSerializer(instance.student_school_profile,many=False).data
+        representation['school'] = SchoolSerializer(instance.student_school_profile.campus.school,many=False).data
         representation['term'] = TermSerializer(instance.term,many=False).data
         representation['str'] = f'{instance.student_class.section.name} {instance.student_class.index}  {instance.term.name}'
         return representation

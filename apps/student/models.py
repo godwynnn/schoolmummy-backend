@@ -226,7 +226,7 @@ class Score(models.Model):
         default=generate_custom_id,
         editable=False,
     )
-    student = models.ForeignKey(Student,on_delete=models.CASCADE,null=True)
+    student_school_profile = models.ForeignKey(StudentSchoolProfile,on_delete=models.CASCADE,null=True)
     subject = models.ForeignKey(Subject,on_delete=models.SET_NULL,null=True, default=None)
     ca = models.IntegerField(default=0)
     test = models.IntegerField(default=0)
@@ -241,7 +241,7 @@ class Score(models.Model):
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=['student','subject','term'],name='unique_score')
+            models.UniqueConstraint(fields=['student_school_profile','subject','term'],name='unique_score')
         ]
 
 

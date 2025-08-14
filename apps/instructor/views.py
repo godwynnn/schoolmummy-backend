@@ -320,9 +320,15 @@ class Scores(APIView):
         return Response({'scores':scores,'status':'success'})
     
     def post(self,request):
+        try:
+            student_school_profile = StudentSchoolProfile.objects.get(id= request.data['student_school_profile_id'], campus=request.data['campus_id'], school=request.data['school_id'], is_deleted=False)
+        except ObjectDoesNotExist:
+            return Response({'status':'error','error':'Student School Profile not found'}, status=status.HTTP_404_NOT_FOUND)
+        request.data['student_school_profile'] = student_school_profile.id
         score = ScoreSerializer(data=request.data)
         if score.is_valid():
             try:
+
                 score = score.save()
             except Exception as e:
                 if 'unique' in str(e).lower():
@@ -330,14 +336,13 @@ class Scores(APIView):
                 else:
                     error = str(e)
                 return Response({'status':'error','error':str(error)}, status=status.HTTP_400_BAD_REQUEST)
-            student_school_profile = StudentSchoolProfile.objects.get_or_create(student=score.student, school=request.data['school_id'], 
-                                                                                campus=request.data['campus_id'], is_deleted=False,)[0]
             report = Report.objects.get_or_create(student_school_profile=student_school_profile,term=score.term,student_class=score.student_class)[0]
             if score not in report.scores.all():
                 report.scores.add(score)
             scores = ScoreSerializer(Score.objects.filter(student_class = score.student_class,term=score.term),many=True).data
             return Response({'status':'success','scores':scores},status=status.HTTP_200_OK)
         else:
+            print(score.errors)
             return Response({'status':'error','error':str(score.errors)}, status=status.HTTP_400_BAD_REQUEST)
 
     def put(self,request):
@@ -560,7 +565,7 @@ class StudentReport(APIView):
 
     def put(self,request):
         try:
-            report =Report.objects.get(id=request.data['report_id'],student = request.data['student_id'])
+            report =Report.objects.get(id=request.data['report_id'],student_school_profile = request.data['student_id'])
             report = ReportSerializer(instance = report, data=request.data)
             if report.is_valid():
                 report = report.save()
@@ -712,8 +717,8 @@ class StudentView(APIView):
             student_profile.save()
             student_school_profile = StudentSchoolProfile.objects.get_or_create(student=student.instance, 
                                                                                 school=student.instance.campus.school,
-                                                                                is_deleted=False, campus=student.instance.campus, last_class=current_class)
-            return Response({'status':'success','schools':get(request)},status=status.HTTP_200_OK)
+                                                                                is_deleted=False, campus=student.instance.campus, current_class=current_class)
+            return Response({'status':'success','profiles':getAllTeacherSchoolProfiles(request)},status=status.HTTP_200_OK)
         else:
             user.delete()
             return Response({'status':'error','error':str(student.errors)},status=status.HTTP_400_BAD_REQUEST)
@@ -753,19 +758,24 @@ class RemoveStudentFromSchool(APIView):
         teacher_campus_profile = teacher_campus_profile[0]
         if not teacher_campus_profile.is_admin:
             return Response( {'error':'You are not authorized to perform this action', 'status':'error',},status=status.HTTP_403_FORBIDDEN)
-        student_school_profile = StudentSchoolProfile.objects.filter(id=request.data['student_id'], school__user = teacher_campus_profile.school.user, school = request.data['school_id'],is_deleted=False)
-        if not student_school_profile.exists():
+        student_school_profiles = StudentSchoolProfile.objects.filter(id=request.data['student_id'], school__user = teacher_campus_profile.school.user, school = request.data['school_id'],is_deleted=False)
+        if not student_school_profiles.exists():
             return Response( {'error':'Student not found', 'status':'error',},status=status.HTTP_404_NOT_FOUND)
-        student_profile = student_school_profile[0]
+        student_profile = student_school_profiles[0]
         if  student_profile.is_deleted:
             return Response( {'error':'Student already removed', 'status':'error',},status=status.HTTP_400_BAD_REQUEST)
         if not student_profile.student.user.is_active:
             return Response( {'error':'Student already removed', 'status':'error',},status=status.HTTP_400_BAD_REQUEST)
-        if not student_profile.student.is_admin_created:
+        other_school_student_active_student_profiles = StudentSchoolProfile.objects.filter(student=student_profile.student, is_deleted=False).exclude(school=student_profile.school)
+        if student_profile.student.is_admin_created:
+            if not other_school_student_active_student_profiles.exists():
+                student_profile.student.is_deleted = True
+                student_profile.save()
+        else:
             return Response( {'error':'You cannot remove this student', 'status':'error',},status=status.HTTP_400_BAD_REQUEST)
         if not teacher_campus_profile.is_admin:
             return Response( {'error':'You cannot perform this action', 'status':'error',},status=status.HTTP_403_FORBIDDEN) 
-        student_school_profile.update(is_deleted=True)
+        student_school_profiles.update(is_deleted=True)
         return Response( {'status':'success', 'profiles':getAllTeacherSchoolProfiles(request)},status=status.HTTP_202_ACCEPTED)
 
 
