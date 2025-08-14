@@ -12,6 +12,8 @@ urlpatterns = [
     path("", cviews.Dashboard.as_view(), name="instructor_dashboard"),
     path("dashboard", cviews.Dashboard.as_view(), name="instructor_dashboard"),
     path("students", cviews.StudentView.as_view(), name="instructor_students"),
+    path('remove-student',cviews.RemoveStudentFromSchool.as_view()),
+
     path("classes", cviews.Classes.as_view(), name="instructor_classes"),
     path(
         "class/<str:class_id>", cviews.ClassView.as_view(), name="instructor_class_view"

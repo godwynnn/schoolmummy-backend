@@ -121,10 +121,6 @@ class StudentSerializer(serializers.ModelSerializer):
         representation = super().to_representation(instance)
         representation = representation
         try:
-            representation['current_class'] = ClassSerializer(Class.objects.get(id= representation['current_class']),many=False).data
-        except Exception:
-            pass
-        try:
             representation['user']  = UserSerializer(instance.user,many=False).data
         except Exception:
             pass

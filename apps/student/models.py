@@ -3,7 +3,7 @@ import random
 from django.core.exceptions import ObjectDoesNotExist
 from django.db import models
 from tinymce.models import HTMLField
-from apps.academy.models import Courses, DaysPerWeek, Levels, Sessions, Class, Subject,Term,Campus
+from apps.academy.models import Courses, DaysPerWeek, Levels, School, Sessions, Class, Subject,Term,Campus
 from apps.authentication.models import Profile, User
 from apps.classrooms.models import ClassRooms
 from apps.pay.models import Payments
@@ -30,6 +30,8 @@ class Student(models.Model):
     password = models.CharField(max_length=100, default='')
     mode = models.CharField(max_length=100, default='')
     is_deleted = models.BooleanField(default=False)
+    is_admin_created = models.BooleanField(default=False)
+    is_parent_created = models.BooleanField(default=False)
     def __str__(self) -> str:
         try:
             return self.user.get_full_name()
@@ -71,6 +73,44 @@ class Student(models.Model):
     def delete(self,*args,**kwargs):
         self.is_deleted = True
         super(Student,self).save()
+
+
+
+class StudentSchoolProfile(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    student = models.ForeignKey(Student, models.CASCADE, default='', blank=True, null=True)
+    school = models.ForeignKey(School,models.SET_NULL,null=True, default='', blank=True,)
+    date_time_added = models.DateTimeField(auto_now_add=True,null=True, blank=True)
+    campus = models.ForeignKey(Campus,on_delete=models.CASCADE,  blank=True, default=None)
+    current_class = models.ForeignKey(Class,on_delete=models.SET_NULL,null=True, default=None,)
+    is_deleted = models.BooleanField(default=False)
+    class Meta:
+        
+        db_table = 'student_school_profiles'
+
+
+    def __str__(self):
+        try:
+            return f"{self.student.user.first_name} {self.school.name}"
+        except Exception:
+            return str(self.id)
+
+    # def save(self,*args,**kwargs):
+    #     try:
+    #         self.payment_ref=self.payment.payment_ref
+    #     except Exception:
+    #         pass
+
+    #     super(Applications,self).save()
+    def delete(self,*args,**kwargs):
+        self.is_deleted = True
+        super(StudentSchoolProfile,self).save()
+
 
 
 class Applications(models.Model):
@@ -288,7 +328,7 @@ class Report(models.Model):
         default=generate_custom_id,
         editable=False,
     )
-    student = models.ForeignKey(Student,on_delete=models.SET_NULL,null=True,default=None)
+    student_school_profile = models.ForeignKey(StudentSchoolProfile,on_delete=models.SET_NULL,null=True,default=None)
     scores = models.ManyToManyField(Score,default='')
     term = models.ForeignKey(Term,on_delete=models.DO_NOTHING,default = None)
     student_class = models.ForeignKey(Class,on_delete=models.SET_NULL,null=True,blank=True,default=None)
@@ -300,7 +340,7 @@ class Report(models.Model):
     
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=['student','term'],name='unique_report')
+            models.UniqueConstraint(fields=['student_school_profile','term'],name='unique_report')
         ]
 
         db_table = 'report'
