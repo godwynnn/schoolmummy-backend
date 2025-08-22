@@ -77,8 +77,8 @@ def getAllTeacherSchoolProfiles(request):
     serialized_profiles['professional']['jobs'] = TeacherSerializer(Teacher.objects.get(user=request.user,is_deleted=False)).data
     serialized_profiles['school_profiles'] = TeacherSchoolProfileSerializer(teacher_profiles,many=True).data
     serialized_profiles['campus_profiles'] = TeacherCampusProfileSerializer(teacher_campuses,many=True).data
-    serialized_profiles['reports'] = ReportSerializer(Report.objects.filter(student_school_profile__campus__in=campuses),many=True).data
-    serialized_profiles['invitations'] = TeacherInviteSerializer(TeacherInvite.objects.filter(user=request.user).order_by('-date_time_added'),many=True).data
+    serialized_profiles['reports'] = ReportSerializer(Report.objects.filter(student_school_profile__campus__in=campuses, student_school_profile__is_deleted = False),many=True).data
+    serialized_profiles['invitations'] = TeacherInviteSerializer(TeacherInvite.objects.filter(email=request.user.email).order_by('-date_time_added'),many=True).data
     return serialized_profiles
 
 class TeachACourse(InstructorCheck, TemplateView):
@@ -294,7 +294,7 @@ class Dashboard(APIView):
     permission_classes = ([IsAuthenticated])
 
     def get(self, request):
-        invitations =  TeacherInviteSerializer(TeacherInvite.objects.filter(user= request.user).order_by('-date_time_added'),many=True).data
+        invitations =  TeacherInviteSerializer(TeacherInvite.objects.filter(email= request.user.email).order_by('-date_time_added'),many=True).data
         school_profiles = TeacherSchoolProfile.objects.filter(teacher__user= request.user,is_deleted=False)
         serialized_school_profiles = TeacherSchoolProfileSerializer(school_profiles,many=True).data
         school_ids = []
@@ -316,7 +316,7 @@ class Scores(APIView):
         term_id = request.GET.get('term_id')
         subject_id = request.GET.get('subject_id')
         class_id = request.GET.get('class_id')
-        scores = ScoreSerializer(Score.objects.filter(term=term_id,student_class=class_id),many=True).data
+        scores = ScoreSerializer(Score.objects.filter(term=term_id,student_class=class_id, student_school_profile__is_deleted = False),many=True).data
         return Response({'scores':scores,'status':'success'})
     
     def post(self,request):
@@ -339,7 +339,7 @@ class Scores(APIView):
             report = Report.objects.get_or_create(student_school_profile=student_school_profile,term=score.term,student_class=score.student_class)[0]
             if score not in report.scores.all():
                 report.scores.add(score)
-            scores = ScoreSerializer(Score.objects.filter(student_class = score.student_class,term=score.term),many=True).data
+            scores = ScoreSerializer(Score.objects.filter(student_class = score.student_class,term=score.term, student_school_profile__is_deleted = False),many=True).data
             return Response({'status':'success','scores':scores},status=status.HTTP_200_OK)
         else:
             print(score.errors)
@@ -357,7 +357,7 @@ class Scores(APIView):
                 else:
                     error = str(e)
                 return Response({'status':'error','error':error})
-            scores = ScoreSerializer(Score.objects.filter(student_class = score.student_class,term=score.term),many=True).data
+            scores = ScoreSerializer(Score.objects.filter(student_class = score.student_class,term=score.term, student_school_profile__is_deleted = False),many=True).data
             return Response({'status':'success','scores':scores})
         else:
             return Response({'status':'error','error':score.errors})
@@ -366,7 +366,7 @@ class Scores(APIView):
         try:
             score = Score.objects.get(id=request.data['id'])
             score.delete()
-            scores = ScoreSerializer(Score.objects.filter(student_class = score.student_class,term=score.term),many=True).data
+            scores = ScoreSerializer(Score.objects.filter(student_class = score.student_class,term=score.term, student_school_profile__is_deleted = False),many=True).data
             return Response({'status':'success','scores':scores})
         except ObjectDoesNotExist:
         
@@ -538,7 +538,7 @@ class JoinRequestView(APIView):
             context['teacher'] = join_request.user        
             school_admin = Administrator.objects.get(user=join_request.school.user).user
             context['school_admin'] = school_admin   
-            context['url'] = f'{settings.HOST_URL}/admin/join-request/{join_request.id}'
+            context['url'] = f'{settings.HOST_URL}/sms/admin/join-request/{join_request.id}'
             message = render_to_string(join_email_template,context)
             subject= "Teacher Join Request"
             threading.Thread(target=resend_sendmail,args=(subject, [school_admin.email], message,)).start()
@@ -559,22 +559,31 @@ class TeacherProfilesView(APIView):
 class StudentReport(APIView):
     permission_classes=([IsAuthenticated])
 
-    def get(self, request):
-        return Response( { 'profiles':getAllTeacherSchoolProfiles(request), 'status':'success',},status=status.HTTP_202_ACCEPTED)
-
-
     def put(self,request):
+        user_profile = Profile.objects.get(user=request.user)
+        if user_profile.is_admin:
+            try:
+                admin_school = School.objects.get(user=request.user, id=request.data['school_id'])
+            except ObjectDoesNotExist:
+                return Response({'status':'error', 'error':'You are not authorized to perform this action'},status=status.HTTP_403_FORBIDDEN)
+        else:
+            try:
+                teacher_school_profile = TeacherSchoolProfile.objects.get(teacher__user = request.user, school = request.data['school_id'],is_deleted=False)
+            except ObjectDoesNotExist:
+                return Response({'status':'error', 'error':'You are not authorized to perform this action'},status=status.HTTP_403_FORBIDDEN)
         try:
             report =Report.objects.get(id=request.data['report_id'],student_school_profile = request.data['student_id'])
-            report = ReportSerializer(instance = report, data=request.data)
-            if report.is_valid():
-                report = report.save()
-                return Response({'status':'success','profiles':getAllTeacherSchoolProfiles(request)}, status=status.HTTP_200_OK)
-            else:
-                return Response({'status':'error','error':str(report.errors)},status=status.HTTP_400_BAD_REQUEST)
         except ObjectDoesNotExist:
-                
-                return Response({'status':'error','error':'Report not found'},status=status.HTTP_404_NOT_FOUND)
+            return Response({'status':'error','error':'Report not found'},status=status.HTTP_404_NOT_FOUND)
+        report = ReportSerializer(instance = report, data=request.data)
+        if report.is_valid():
+            report = report.save()
+            if user_profile.is_teacher:
+                return Response({'status':'success','profiles':getAllTeacherSchoolProfiles(request)}, status=status.HTTP_200_OK)
+            elif user_profile.is_admin:
+                return Response({'status':'success'}, status=status.HTTP_200_OK)
+        else:
+            return Response({'status':'error','error':str(report.errors)},status=status.HTTP_400_BAD_REQUEST)
         
 
 class TeacherInviteView(APIView):
@@ -593,20 +602,20 @@ class TeacherInviteView(APIView):
 
     def post(self, request):
         action = request.data['action']
-        invitation = TeacherInvite.objects.get(id=request.data['invite_id'],user = request.user)
+        invitation = TeacherInvite.objects.get(id=request.data['invite_id'],email = request.user.email,is_accepted=False,is_rejected=False,is_deleted = False)
         if action == 'accept':
             invitation.is_accepted = True
-            teacher = Teacher.objects.get(user=invitation.user)
+            teacher = Teacher.objects.get(user__email=invitation.email)
             try:
-                TeacherSchoolProfile.objects.get(teacher__user =invitation.user, school=invitation.school,is_deleted= False )
+                TeacherSchoolProfile.objects.get(teacher__user__email =invitation.email, school=invitation.school,is_deleted= False )
                 return Response( {'error':'Teacher already added', 'status':'error',},status=status.HTTP_202_ACCEPTED)
             except ObjectDoesNotExist:
                 TeacherSchoolProfile.objects.create(teacher = teacher, school=invitation.school )
                 join_email_template = 'instructor/invitation_accepted_email.html'
                 context = {}
-                context['teacher'] = invitation.user        
+                context['teacher'] = request.user       
                 context['admin'] = invitation.school.user        
-                context['url'] = f'{settings.HOST_URL}/admin/teacher/{invitation.school.id}/{teacher.id}'
+                context['url'] = f'{settings.HOST_URL}/sms/admin/teacher/{invitation.school.id}/{teacher.id}'
                 message = render_to_string(join_email_template,context)
                 subject= "Invitation Accepted - SchoolMummy"
                 threading.Thread(target=resend_sendmail,args=(subject, [invitation.school.user.email], message,)).start()   
@@ -615,7 +624,7 @@ class TeacherInviteView(APIView):
             invitation.is_rejected = True
             join_email_template = 'instructor/invitation_rejected_email.html'
             context = {}
-            context['teacher'] = invitation.user        
+            context['teacher'] = UserSerializer(request.user).data       
             context['admin'] = invitation.school.user        
             message = render_to_string(join_email_template,context)
             subject= "Invitation Rejected - SchoolMummy"
@@ -637,12 +646,12 @@ class InviteTeacherView(APIView):
 
     def post(self,request):
 
-        try:
-            email = str(request.data['teacher_email']).lower()
-            user = User.objects.get(email=email)
-            teacher = Teacher.objects.get(user=user)
-        except ObjectDoesNotExist:
-            return Response( {'status':'error','error':'Teacher with provided email address not found'},status=status.HTTP_404_NOT_FOUND)
+        email = str(request.data['teacher_email']).lower()
+        # try:
+        #     user = User.objects.get(email=email)
+        #     teacher = Teacher.objects.get(user=user)
+        # except ObjectDoesNotExist:
+        #     return Response( {'status':'error','error':'Teacher with provided email address not found'},status=status.HTTP_404_NOT_FOUND)
         try:
             school_id = request.data['school_id']
             campus_id = request.data['campus_id']
@@ -651,20 +660,18 @@ class InviteTeacherView(APIView):
         except ObjectDoesNotExist:
             return Response( {'status':'error','error':'School not found'},status=status.HTTP_404_NOT_FOUND)
         try:
-            TeacherInvite.objects.get(school=school_id,user__email=email,is_accepted=False,is_rejected=False,is_deleted = False)
+            TeacherInvite.objects.get(school=school_id,email=email,is_accepted=False,is_rejected=False,is_deleted = False)
             return Response( {'status':'error','error':'An invite have been sent already'},status=status.HTTP_400_BAD_REQUEST)
         except ObjectDoesNotExist:
-            pass
-
-            teacher_invite = TeacherInvite.objects.create(user=user,school=school,invited_by = request.user)
+            teacher_invite = TeacherInvite.objects.create(email=email,school=school,invited_by = request.user)
             invite_email_template = 'administrator/teacher_invite_email.html'
             context = {}
-            context['teacher'] = teacher        
+            # context['teacher'] = teacher        
             context['school'] = school   
-            context['url'] = f'{settings.HOST_URL}/teacher/invite/{teacher_invite.id}'
+            context['url'] = f'{settings.HOST_URL}/sms/teacher/invite/{teacher_invite.id}'
             message = render_to_string(invite_email_template,context)
             subject= "School Invitation - SchoolMummy"
-            threading.Thread(target=resend_sendmail,args=(subject, [teacher.user.email], message,)).start()
+            threading.Thread(target=resend_sendmail,args=(subject, [email], message,)).start()
             return Response( {'status':'success',},status=status.HTTP_202_ACCEPTED)
         except Exception as e:
             return Response({'status':'error', 'error':str(e)},status=status.HTTP_400_BAD_REQUEST)
@@ -837,17 +844,18 @@ class AssignSubjectToTeacher(APIView):
         try:
             campus_profile = TeacherCampusProfile.objects.get(teacher__user=request.user, school=school_id,campus=campus_id,is_admin = True,is_deleted=False)
         except ObjectDoesNotExist:
-            return Response({'status':'error','error':'Sorry! You cannot perform this action'})
+            return Response({'status':'error','error':'Sorry! You cannot perform this action'}, status=status.HTTP_403_FORBIDDEN)
         try:
             # teacher = Teacher.objects.get(id=teacher_id)
             try:
-                teacher_school_profile = TeacherSchoolProfile.objects.get(id = teacher_id, school= school_id,is_deleted=False )
+                teacher_school_profile = TeacherSchoolProfile.objects.get(teacher = teacher_id, school= school_id,is_deleted=False )
             except ObjectDoesNotExist: 
-                return Response({'status':'error','error':'Teacher Profile not found for this teacher'})
+                print(campus_id, school_id, teacher_id)
+                return Response({'status':'error','error':'Teacher Profile not found for this teacher'}, status=status.HTTP_404_NOT_FOUND)
             try:
                 teacher_campus_profile = TeacherCampusProfile.objects.get(teacher = teacher_school_profile.teacher, school= school_id, campus = campus_id,is_deleted = False )
             except ObjectDoesNotExist: 
-                return Response({'status':'error','error':'Campus Profile not found for this teacher'})
+                return Response({'status':'error','error':'Campus Profile not found for this teacher'}, status=status.HTTP_404_NOT_FOUND)
         except Exception as e:
             return Response({'status':'error','error':str(e)})
         teacher_class = TeacherClassProfile.objects.get(campus=campus_id, campus_class=class_id, teacher=teacher_campus_profile.teacher,is_deleted=False)
@@ -927,3 +935,16 @@ class StudentReports(APIView):
         except ObjectDoesNotExist:
             return Response({'status':'error', 'error':'student not found'},status=status.HTTP_400_BAD_REQUEST)
 
+
+class SchoolCampusTeachers(APIView):
+    permission_classes = ([IsAuthenticated])
+
+    def get(self, request):
+        try:
+            school = School.objects.get(id=request.GET.get('school_id'))
+            campus = Campus.objects.get(id=request.GET.get('campus_id'), school=school)
+            teachers = TeacherCampusProfile.objects.filter(campus=campus, is_deleted=False).exclude(teacher__user = request.user)
+            serialized_teachers = TeacherCampusProfileSerializer(teachers, many=True).data
+            return Response({'status':'success','teachers':serialized_teachers}, status=status.HTTP_200_OK)
+        except ObjectDoesNotExist:
+            return Response({'status':'error','error':'Campus not found'}, status=status.HTTP_404_NOT_FOUND)

@@ -14,6 +14,7 @@ urlpatterns = [
     path('schools', SchoolsView.as_view(), name='academy_schools'),
     path('subjects', SubjectsView.as_view(), name='academy_subjects'),
     path('terms', TermsView.as_view(), name='academy_terms'),
+    path('student-profile', StudentProfileView.as_view(), name='academy_student_profile'),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
  
 urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)

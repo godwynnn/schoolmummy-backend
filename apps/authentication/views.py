@@ -338,7 +338,7 @@ class VerifyCode(APIView):
     permission_classes = ()
 
     def post(self, request):
-        verification_code = request.data['code']
+        verification_code = str(request.data['code']).strip()
         email = request.data['email']
         # '154914'
         try:
@@ -452,7 +452,7 @@ class VerifyEmail(APIView):
     permission_classes = ()
 
     def post(self, request):
-        verification_code = request.data['code']
+        verification_code = str(request.data['code']).strip()
         email = request.data['email']
 
         try:

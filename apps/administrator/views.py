@@ -712,31 +712,31 @@ class InviteTeacherView(APIView):
 
     def post(self,request):
 
-        try:
-            email = str(request.data['teacher_email']).lower()
-            user = User.objects.get(email=email)
-            teacher = Teacher.objects.get(user=user)
-        except ObjectDoesNotExist:
-            return Response( {'status':'error','error':'Teacher with provided email address not found'},status=status.HTTP_404_NOT_FOUND)
+        email = str(request.data['teacher_email']).lower()
+        # try:
+        #     user = User.objects.get(email=email)
+        #     teacher = Teacher.objects.get(user=user)
+        # except ObjectDoesNotExist:
+        #     return Response( {'status':'error','error':'Teacher with provided email address not found'},status=status.HTTP_404_NOT_FOUND)
         try:
             school_id = request.data['school_id']
             school = School.objects.get(id=school_id,user=request.user)
         except ObjectDoesNotExist:
             return Response( {'status':'error','error':'School not found'},status=status.HTTP_404_NOT_FOUND)
         try:
-            TeacherInvite.objects.get(school=school_id,user__email=email,is_accepted=False,is_rejected=False,is_deleted = False)
+            TeacherInvite.objects.get(school=school_id,email=email,is_accepted=False,is_rejected=False,is_deleted = False)
             return Response( {'status':'error','error':'You sent an invite already'},status=status.HTTP_400_BAD_REQUEST)
         except ObjectDoesNotExist:
 
-            teacher_invite = TeacherInvite.objects.create(user=user,school=school,invited_by = request.user)
+            teacher_invite = TeacherInvite.objects.create(email=email,school=school,invited_by = request.user)
             invite_email_template = 'administrator/teacher_invite_email.html'
             context = {}
-            context['teacher'] = teacher        
+            # context['teacher'] = teacher        
             context['school'] = school   
-            context['url'] = f'{settings.HOST_URL}/teacher/invite/{teacher_invite.id}'
+            context['url'] = f'{settings.HOST_URL}/sms/teacher/invite/{teacher_invite.id}'
             message = render_to_string(invite_email_template,context)
             subject= "School Invitation - SchoolMummy"
-            threading.Thread(target=resend_sendmail,args=(subject, [teacher.user.email], message,)).start()
+            threading.Thread(target=resend_sendmail,args=(subject, [email], message,)).start()
             return Response( {'status':'success',},status=status.HTTP_202_ACCEPTED)
         except Exception as e:
             return Response({'status':'error', 'error':str(e)},status=status.HTTP_400_BAD_REQUEST)
@@ -753,3 +753,19 @@ class StudentReports(APIView):
         except ObjectDoesNotExist:
             return Response({'status':'error', 'error':'student not found'},status=status.HTTP_400_BAD_REQUEST)
 
+class StudentReport(APIView):
+    permission_classes=([IsAuthenticated])
+
+    def put(self,request):
+        try:
+            report =Report.objects.get(id=request.data['report_id'],student_school_profile = request.data['student_id'])
+            report = ReportSerializer(instance = report, data=request.data)
+            if report.is_valid():
+                report = report.save()
+                return Response({'status':'success'}, status=status.HTTP_200_OK)
+            else:
+                return Response({'status':'error','error':str(report.errors)},status=status.HTTP_400_BAD_REQUEST)
+        except ObjectDoesNotExist:
+                
+                return Response({'status':'error','error':'Report not found'},status=status.HTTP_404_NOT_FOUND)
+        

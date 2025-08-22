@@ -80,7 +80,8 @@ class TeacherInvite(models.Model):
         editable=False,
     )
     
-    user=models.ForeignKey(User,on_delete=models.CASCADE,null=True,blank=False)
+    # user=models.ForeignKey(User,on_delete=models.CASCADE,null=True,blank=False)
+    email = models.EmailField(max_length=254, default='', blank=False)
     school=models.ForeignKey(School,on_delete=models.CASCADE,null=True,blank=False)
     date_time_added = models.DateTimeField(auto_now_add=True)
     is_accepted = models.BooleanField(default=False)
@@ -93,7 +94,7 @@ class TeacherInvite(models.Model):
 
 
     def __str__(self):
-        return self.user.get_full_name() + ' '+ str(self.school.name)
+        return self.email + ' '+ str(self.school.name)
 
     # def save(self,*args,**kwargs):
     #     if self.name == 'Premium':

@@ -10,7 +10,10 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 
-from apps.academy.serializers import ClassSerializer, SchoolSerializer, SectionSerializer, SubjectSerializer, TermSerializer
+from apps.academy.serializers import ClassSerializer, SchoolSerializer, SectionSerializer, StudentSchoolProfileSerializer, SubjectSerializer, TermSerializer
+from apps.authentication.models import Profile
+from apps.instructor.models import TeacherSchoolProfile
+from apps.student.models import StudentSchoolProfile
 from .models import *
 from sms import settings
 
@@ -124,3 +127,28 @@ class TermsView(APIView):
 
 
 
+class StudentProfileView(APIView):
+    permission_classes = ([IsAuthenticated])
+
+    def get(self, request):
+        student_profile_id = request.GET.get('student_profile_id', None)
+        school_id = request.GET.get('school_id', None)
+        if not student_profile_id or not school_id:
+            return Response({'status':'error', 'error':'Missing required parameters'}, status=status.HTTP_400_BAD_REQUEST)
+        user_profile = Profile.objects.get(user=request.user)
+        if user_profile.is_admin:
+            try:
+                admin_school = School.objects.get(user=request.user, id=school_id)
+            except ObjectDoesNotExist:
+                return Response({'status':'error', 'error':'You are not authorized to perform this action'},status=status.HTTP_403_FORBIDDEN)
+        else:
+            try:
+                teacher_school_profile = TeacherSchoolProfile.objects.get(teacher__user = request.user, school = school_id,is_deleted=False)
+            except ObjectDoesNotExist:
+                return Response({'status':'error', 'error':'You are not authorized to perform this action'},status=status.HTTP_403_FORBIDDEN)
+        try:
+            student_profile = StudentSchoolProfile.objects.get(id=student_profile_id, is_deleted=False)
+            student_data = StudentSchoolProfileSerializer(student_profile).data
+            return Response({'status':'success','student_profile':student_data},status=status.HTTP_200_OK)
+        except ObjectDoesNotExist:
+            return Response({'status':'error','error':'Student profile not found'},status=status.HTTP_404_NOT_FOUND)

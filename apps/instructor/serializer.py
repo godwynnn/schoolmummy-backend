@@ -36,7 +36,7 @@ class TeacherInviteSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-        representation['user'] = UserSerializer(instance.user,many=False).data
+        representation['user'] = UserSerializer( User.objects.get(email = instance.email),many=False).data if instance.email else None
         representation['school'] = SchoolSerializer(instance.school,many=False).data
         return representation
     
@@ -125,10 +125,11 @@ class TeacherCampusProfileSerializer(serializers.ModelSerializer):
         representation['campus'] = CampusSerializer(instance.campus,many=False).data
         representation['school'] = SchoolSerializer(instance.school,many=False).data
         representation['user'] = UserSerializer(instance.teacher.user,many=False).data
+        representation['teacher'] = TeacherSerializer(instance.teacher,many=False).data
         representation['students'] = StudentSchoolProfileSerializer(StudentSchoolProfile.objects.filter(campus=instance.campus.id,is_deleted=False),many=True).data
         if instance.is_admin:
             teachers = [] 
-            campus_teachers = TeacherCampusProfile.objects.filter(campus= instance.campus.id,is_deleted= False)
+            campus_teachers = TeacherCampusProfile.objects.filter(campus= instance.campus.id,is_deleted= False).exclude(id=instance.teacher.id)
             for campus_teacher in campus_teachers:
                 teachers.append(campus_teacher.teacher)
             representation['teachers'] = TeacherSerializer(teachers,many=True).data
@@ -184,6 +185,8 @@ class TeacherSchoolProfileSerializer(serializers.ModelSerializer):
         representation['school'] = SchoolSerializer(School.objects.get(id=instance.school.id),many=False).data
         representation['campuses'] = TeacherCampusProfileSerializer(TeacherCampusProfile.objects.filter(is_deleted=False, teacher=instance.teacher.id,school=instance.school),many=True).data
         representation['plan'] = plan
+        representation['teacher'] = TeacherSerializer(instance.teacher,many=False).data
+        representation['user'] = UserSerializer(instance.teacher.user,many=False).data
         return representation
 
 
@@ -214,7 +217,7 @@ class ReportSerializer(serializers.ModelSerializer):
         representation['scores'] = ScoreSerializer(instance.scores,many=True).data
         representation['class'] = ClassSerializer(instance.student_class,many=False).data
         representation['campus'] = CampusSerializer(instance.student_school_profile.campus,many=False).data
-        representation['student'] = StudentSchoolProfileSerializer(instance.student_school_profile,many=False).data
+        representation['student_school_profile'] = StudentSchoolProfileSerializer(instance.student_school_profile,many=False).data
         representation['school'] = SchoolSerializer(instance.student_school_profile.campus.school,many=False).data
         representation['term'] = TermSerializer(instance.term,many=False).data
         representation['str'] = f'{instance.student_class.section.name} {instance.student_class.index}  {instance.term.name}'
@@ -251,4 +254,3 @@ class JoinRequestSerializer(serializers.ModelSerializer):
         representation['school'] = (SchoolSerializer(School.objects.get(id=instance.school.id),many=False).data)
         return representation
     
-

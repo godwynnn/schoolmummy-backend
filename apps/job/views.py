@@ -35,8 +35,11 @@ class TeacherView(APIView):
     authentication_classes =()
     def get(self, request):
         username=request.GET.get('username')
-        teacher = TeacherSerializer(Teacher.objects.get(user__username=username),many=False).data
-        return Response({'status':'success','teacher':teacher},status=status.HTTP_200_OK)
+        try:
+            teacher = TeacherSerializer(Teacher.objects.get(user__username=username),many=False).data
+            return Response({'status':'success','teacher':teacher},status=status.HTTP_200_OK)
+        except ObjectDoesNotExist:
+            return Response({'status':'error','error':'Profile not found'},status=status.HTTP_404_NOT_FOUND)
     
 class AdminJob(APIView):
     def get(self, request):
