@@ -74,7 +74,7 @@ class CommentsView(APIView):
         comment = CommentSerializer(data=request.data)
         if comment.is_valid():
             comment = comment.save()
-            return Response({'status':'success','comments':getAllComments(comment.status.uuid)},status=status.HTTP_200_OK)
+            return Response({'status':'success','comments':getAllComments(comment.status.id)},status=status.HTTP_200_OK)
         
 
 
@@ -88,7 +88,7 @@ class RepliesView(APIView):
         reply = ReplySerializer(data=request.data)
         if reply.is_valid():
             reply = reply.save()
-            return Response({'status':'success','comments':getAllComments(reply.status.uuid)},status=status.HTTP_200_OK)
+            return Response({'status':'success','comments':getAllComments(reply.status.id)},status=status.HTTP_200_OK)
         else:
             return Response({'status':'error','error':str(reply.errors)},status=status.HTTP_400_BAD_REQUEST)
   
@@ -104,9 +104,9 @@ class React(APIView):
             if content_type == 'status':
                 content_instance = Status.objects.get(id = status_id)
             elif content_type == 'comment':
-                content_instance = Comment.objects.get(uuid=content_id, status=status_id)
+                content_instance = Comment.objects.get(id=content_id, status=status_id)
             elif content_type == 'reply':
-                content_instance = Reply.objects.get(uuid=content_id, status=status_id)
+                content_instance = Reply.objects.get(id=content_id, status=status_id)
             if action == 'like':
                 if request.user not in content_instance.liked_by.all():
                     content_instance.liked_by.add(request.user)
@@ -127,7 +127,7 @@ class View(APIView):
                 content_instance = Status.objects.get(id = status_id)
             elif content_type == 'comment':
                 content_id = request.data['content_id']
-                content_instance = Comment.objects.get(uuid=content_id, status=status_id)
+                content_instance = Comment.objects.get(id=content_id, status=status_id)
 
             if request.user in content_instance.viewed_by.all():
                 pass
