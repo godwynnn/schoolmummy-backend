@@ -655,17 +655,23 @@ class InviteTeacherView(APIView):
         try:
             school_id = request.data['school_id']
             campus_id = request.data['campus_id']
-            campus_profile = TeacherCampusProfile.objects.get(teacher__user=request.user, school=school_id,campus=campus_id,is_admin = True)
+            campus_profile = TeacherCampusProfile.objects.get(teacher__user=request.user, school=school_id,campus=campus_id,is_admin = True,is_deleted= False)
             school = campus_profile.school
         except ObjectDoesNotExist:
             return Response( {'status':'error','error':'School not found'},status=status.HTTP_404_NOT_FOUND)
+        invite_email_template = 'administrator/teacher_invite_email.html'
+        context = {}
         try:
-            TeacherInvite.objects.get(school=school_id,email=email,is_accepted=False,is_rejected=False,is_deleted = False)
-            return Response( {'status':'error','error':'An invite have been sent already'},status=status.HTTP_400_BAD_REQUEST)
+            teacher_invite = TeacherInvite.objects.get(school=school_id,email=email,is_accepted=False,is_rejected=False,is_deleted = False)
+            # context['teacher'] = teacher        
+            context['school'] = school   
+            context['url'] = f'{settings.HOST_URL}/sms/teacher/invite/{teacher_invite.id}'
+            message = render_to_string(invite_email_template,context)
+            subject= "School Invitation - SchoolMummy"
+            threading.Thread(target=resend_sendmail,args=(subject, [email], message,)).start()
+            return Response( {'status':'success'},status=status.HTTP_202_ACCEPTED)
         except ObjectDoesNotExist:
             teacher_invite = TeacherInvite.objects.create(email=email,school=school,invited_by = request.user)
-            invite_email_template = 'administrator/teacher_invite_email.html'
-            context = {}
             # context['teacher'] = teacher        
             context['school'] = school   
             context['url'] = f'{settings.HOST_URL}/sms/teacher/invite/{teacher_invite.id}'
@@ -882,14 +888,17 @@ class RemoveTeacherFromSchool(APIView):
         try:
             campus_profile = TeacherCampusProfile.objects.get(teacher__user=request.user, school=school_id,campus=campus_id,is_admin = True,is_deleted=False)
         except ObjectDoesNotExist:
-            return Response({'status':'error','error':'Sorry! You cannot perform this action'})
+            return Response({'status':'error','error':'Sorry! You cannot perform this action'}, status=status.HTTP_403_FORBIDDEN)
         teacher = Teacher.objects.get(id=teacher_id)
         school = School.objects.get(id=school_id)
         teacher_school_profiles = TeacherSchoolProfile.objects.filter(teacher=teacher_id, school =school_id,is_deleted=False)
         teacher_campus_profiles = TeacherCampusProfile.objects.filter(teacher=teacher_id, campus =campus_id,is_deleted=False)
+        teacher_class_profiles = TeacherClassProfile.objects.filter(teacher=teacher_id, campus =campus_id,is_deleted=False)
         for profile in teacher_school_profiles:
             profile.delete()
         for profile in teacher_campus_profiles:
+            profile.delete()
+        for profile in teacher_class_profiles:
             profile.delete()
         try:
             join_request = JoinRequest.objects.get(school = school, user=teacher.user,is_deleted=False)
