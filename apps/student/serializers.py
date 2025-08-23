@@ -80,9 +80,9 @@ class ReportSerializer(serializers.ModelSerializer):
         representation = super().to_representation(instance)
         representation['scores'] = ScoreSerializer(instance.scores,many=True).data
         representation['class'] = ClassSerializer(instance.student_class,many=False).data
-        representation['campus'] = CampusSerializer(instance.student.campus,many=False).data
-        representation['school'] = SchoolSerializer(instance.student.campus.school,many=False).data
-        representation['student'] = StudentSerializer(instance.student,many=False).data
+        representation['campus'] = CampusSerializer(instance.student_school_profile.campus,many=False).data
+        representation['school'] = SchoolSerializer(instance.student_school_profile.campus.school,many=False).data
+        representation['student'] = StudentSerializer(instance.student_school_profile.student,many=False).data
         representation['term'] = TermSerializer(instance.term,many=False).data
         representation['str'] = f'{instance.student_class.section.name} {instance.student_class.index}  {instance.term.name}'
         return representation

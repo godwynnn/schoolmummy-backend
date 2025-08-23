@@ -298,14 +298,20 @@ class AdminCampuses(APIView):
             return Response({'status':'error','error':campus.errors},status=status.HTTP_200_OK)
 
     def put(self,request):
-        print(request.data)
+        try:
+            teacher_campus_profile = TeacherCampusProfile.objects.get(campus__id=request.data['campus_id'], teacher__user = request.user,school = request.data['school_id'],is_deleted=False)
+        except ObjectDoesNotExist:
+            try:
+                admin_school = School.objects.get(user = request.user)
+            except ObjectDoesNotExist:
+                return Response({'status':'error','error':'Unathorized'},status=status.HTTP_400_BAD_REQUEST)
         campus = Campus.objects.get(id=request.data['campus_id'],is_deleted = False)
         campus  = CampusSerializer(instance=campus, data=request.data)
         if campus.is_valid():
             campus.save()
             return Response({'status':'success','schools':get_all_schools(request)},status=status.HTTP_200_OK)
         else:
-            return Response({'status':'error','error':campus.errors},status=status.HTTP_200_OK)
+            return Response({'status':'error','error':campus.errors},status=status.HTTP_400_BAD_REQUEST)
 
 
 

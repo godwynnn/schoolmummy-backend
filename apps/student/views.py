@@ -542,20 +542,19 @@ class AttachReportToPin( APIView):
     permission_classes= ([IsAuthenticated])
 
     def put(self, request):
-        print(request.data)
         try:
             pin = ReportPin.objects.get(pin=request.data['pin'])
         except ObjectDoesNotExist:
             return Response({'error':'Invalid PIN','status':'error'},status=status.HTTP_404_NOT_FOUND)
         try:
-            report = Report.objects.get(id=request.data['report_id'],student__campus=pin.campus)
+            report = Report.objects.get(id=request.data['report_id'],student_school_profile__campus=pin.campus)
         except ObjectDoesNotExist:
             return Response({'error':'Invalid Report','status':'error'},status=status.HTTP_404_NOT_FOUND)
         report.pin = pin
         pin.is_used = True
         pin.save()
         report.save()
-        reports = ReportSerializer(Report.objects.filter(student__user=request.user).order_by('student_class__index'),many=True).data
+        reports = ReportSerializer(Report.objects.filter(student_school_profile__student__user=request.user).order_by('student_class__index'),many=True).data
         return Response({'reports':reports,'status':'success'},status=status.HTTP_200_OK)
 
     
@@ -563,7 +562,7 @@ class AttachReportToPin( APIView):
 class Reports( APIView):
     permission_classes= ([IsAuthenticated])
     def get(self, request):
-        reports = ReportSerializer(Report.objects.filter(student__user=request.user).order_by('student_class__index'),many=True).data
+        reports = ReportSerializer(Report.objects.filter(student_school_profile__student__user=request.user).order_by('student_class__index'),many=True).data
         return Response({'reports':reports,'status':'success'},status=status.HTTP_200_OK)
 
 

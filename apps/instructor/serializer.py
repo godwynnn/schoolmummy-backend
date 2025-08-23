@@ -72,6 +72,7 @@ class CampusSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
+        representation['sections'] = SectionSerializer(instance.sections,many=True).data
         return representation
     
 
