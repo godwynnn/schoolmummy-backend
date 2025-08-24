@@ -19,6 +19,7 @@ from django.views.generic.base import TemplateView
 from django.http import HttpResponseRedirect
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.utils.decorators import method_decorator
 import json
 from apps.academy.models import Campus, Class, Subject
 from apps.academy.serializers import CampusSerializer, SchoolSerializer, StudentSchoolProfileSerializer
@@ -668,29 +669,45 @@ class AssignSubjectToTeacher(APIView):
         return Response({'status':'success','schools':get_all_schools(request)})
 
 
+
+def campus_admin_teacher_or_school_owner_check_decorator(func):
+    def wrapper(self, request, *args, **kwargs):
+        if request.method == "GET":
+            school_id = request.GET.get('school_id')
+            campus_id = request.GET.get('campus_id')
+        else:
+            school_id = request.data['school_id']
+            campus_id = request.data['campus_id']
+        try:
+            school = School.objects.get(id=school_id,user=request.user)
+        except ObjectDoesNotExist:
+            try:
+                teacher_campus_profile = TeacherCampusProfile.objects.get(campus__school = school_id, campus = campus_id, teacher__user = request.user,is_admin=True,is_deleted=False)
+            except ObjectDoesNotExist:
+                return Response({'status':'error','error':'Unathorized'},status=status.HTTP_400_BAD_REQUEST)
+      
+        return func(self, request, *args, **kwargs)
+    return wrapper
+
+
 class ReportPinView(APIView):
 
     queryset = ReportPin.objects.all()
     permission_classes = ([IsAuthenticated])
 
+    @campus_admin_teacher_or_school_owner_check_decorator
     def get(self, request):
-        try:
-            teacher_campus_profile = TeacherCampusProfile.objects.get(campus__id=request.GET.get('campus_id'),campus__school= request.GET.get('school_id'),  teacher__user = request.user, is_deleted=False)
-        except ObjectDoesNotExist:
-            try:
-                admin_school = School.objects.get(user = request.user,id=request.GET.get('school_id'))
-            except ObjectDoesNotExist:
-                return Response({'status':'error','error':'Unathorized'},status=status.HTTP_400_BAD_REQUEST)
         pins = ReportPin.objects.filter(campus=request.GET.get('campus_id'), campus__school = request.GET.get('school_id'), is_used = False)
         serialized_pin =  ReportPinSerializer(pins,many=True).data
         return Response( {'pins':serialized_pin, 'status':'success',},status=status.HTTP_202_ACCEPTED)
 
+    @campus_admin_teacher_or_school_owner_check_decorator
     def post(self, request):
         campus_id = request.data['campus_id']
         number = int(request.data['number'])
         for x in range(number):
             ReportPin.objects.create(campus = Campus.objects.get(id=campus_id))
-        pins = ReportPin.objects.filter(campus=campus_id,campus__school__user = request.user)
+        pins = ReportPin.objects.filter(campus=campus_id,is_used = False)
         serialized_pin =  ReportPinSerializer(pins,many=True).data
         return Response( {'pins':serialized_pin, 'status':'success',},status=status.HTTP_202_ACCEPTED)
 
