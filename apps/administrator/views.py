@@ -674,7 +674,14 @@ class ReportPinView(APIView):
     permission_classes = ([IsAuthenticated])
 
     def get(self, request):
-        pins = ReportPin.objects.filter(campus=request.GET.get('campus_id'),campus__school__user = request.user)
+        try:
+            teacher_campus_profile = TeacherCampusProfile.objects.get(campus__id=request.GET.get('campus_id'),campus__school= request.GET.get('school_id'),  teacher__user = request.user, is_deleted=False)
+        except ObjectDoesNotExist:
+            try:
+                admin_school = School.objects.get(user = request.user,id=request.GET.get('school_id'))
+            except ObjectDoesNotExist:
+                return Response({'status':'error','error':'Unathorized'},status=status.HTTP_400_BAD_REQUEST)
+        pins = ReportPin.objects.filter(campus=request.GET.get('campus_id'), campus__school = request.GET.get('school_id'), is_used = False)
         serialized_pin =  ReportPinSerializer(pins,many=True).data
         return Response( {'pins':serialized_pin, 'status':'success',},status=status.HTTP_202_ACCEPTED)
 

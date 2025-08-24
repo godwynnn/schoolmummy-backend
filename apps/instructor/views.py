@@ -957,3 +957,21 @@ class SchoolCampusTeachers(APIView):
             return Response({'status':'success','teachers':serialized_teachers}, status=status.HTTP_200_OK)
         except ObjectDoesNotExist:
             return Response({'status':'error','error':'Campus not found'}, status=status.HTTP_404_NOT_FOUND)
+        
+
+class TeacherSchoolCampusProfile(APIView):
+    permission_classes = ([IsAuthenticated])
+
+    def get(self, request):
+        try:
+            school = School.objects.get(id=request.GET.get('school_id'))
+            campus = Campus.objects.get(id=request.GET.get('campus_id'), school=school)
+            teacher_campus_profile = TeacherCampusProfile.objects.get(campus=campus, is_deleted=False, school=school,teacher__user=request.user)
+            serialized_teacher_campus_profile = TeacherCampusProfileSerializer(teacher_campus_profile).data
+            teacher_school_profile = TeacherSchoolProfile.objects.get(teacher=teacher_campus_profile.teacher, school=school,is_deleted=False)
+            serialized_teacher_school_profile = TeacherSchoolProfileSerializer(teacher_school_profile).data
+            serialized_teacher_campus_profile['school_profile'] = serialized_teacher_school_profile
+            return Response({'status':'success','profile':serialized_teacher_campus_profile}, status=status.HTTP_200_OK)
+        except ObjectDoesNotExist:
+            return Response({'status':'error','error':'Campus not found','profile':False}, status=status.HTTP_404_NOT_FOUND)
+        
