@@ -34,7 +34,7 @@ class TeacherView(APIView):
     permission_classes=()
     authentication_classes =()
     def get(self, request):
-        username=request.GET.get('username')
+        username=request.GET.get('username').lower()
         try:
             teacher = TeacherSerializer(Teacher.objects.get(user__username=username),many=False).data
             return Response({'status':'success','teacher':teacher},status=status.HTTP_200_OK)

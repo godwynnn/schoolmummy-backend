@@ -231,7 +231,7 @@ class ChangeUsername(APIView):
 
 
     def post(self,request):
-        username =str(request.data['username'])
+        username =str(request.data['username']).lower()
         try:
             user= User.objects.get(username=username.lower())
             return Response({'status':'error','error':'Username already taken'},status=status.HTTP_400_BAD_REQUEST)
