@@ -320,7 +320,7 @@ class Payment( APIView):
     def get(self, request):
         try:
             payment = PaymentSerializer(Payments.objects.get(
-                reference=request.GET.get('payment_id'),is_deleted=False, user=request.user, is_paid=False),many=False).data
+                reference=request.GET.get('payment_id'),is_deleted=False, user=request.user),many=False).data
         except ObjectDoesNotExist:
             return Response({'status':'error','error':'Payment record not found','not_found':True},status=status.HTTP_404_NOT_FOUND)
         return Response({'payment':payment,'status':'success'},status=status.HTTP_200_OK)

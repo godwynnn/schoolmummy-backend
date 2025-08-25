@@ -1,3 +1,4 @@
+from datetime import datetime
 from rest_framework import serializers
 
 from apps.academy.models import Campus, Class, School, Section, Sessions, Subject, Term
@@ -5,6 +6,7 @@ from apps.account.models import Plan
 from apps.administrator.models import TeacherInvite
 from apps.authentication.models import User
 from apps.authentication.serializers import UserSerializer
+from apps.pay.models import MonthlySubscription
 from apps.student.models import Report, Score, Student, StudentSchoolProfile
 from .models import Teacher,JoinRequest, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
 from django.core.exceptions import ObjectDoesNotExist
@@ -26,6 +28,7 @@ class SchoolSerializer(serializers.ModelSerializer):
             plan = plans.last()
             plan = PlanSerializer(plan,many=False).data
         representation['plan'] = plan
+        representation['unpaid_invoices'] = MonthlySubscription.objects.filter(user=instance.user,expiry_date__lte=datetime.now().date(),payment__is_paid = False).exists()
         return representation
     
 

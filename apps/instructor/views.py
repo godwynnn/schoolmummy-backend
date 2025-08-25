@@ -19,7 +19,7 @@ from rest_framework.response import Response
 from apps.administrator.models import Administrator, TeacherInvite
 from apps.authentication.serializers import UserSerializer
 from apps.instructor.models import JoinRequest, Teacher, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
-from apps.instructor.serializer import CampusSerializer, JoinRequestSerializer, ReportSerializer, ScoreSerializer, StudentSchoolProfileSerializer, TeacherCampusProfileSerializer, TeacherInviteSerializer, TeacherSchoolProfileSerializer, TeacherSerializer
+from apps.instructor.serializer import CampusSerializer, JoinRequestSerializer, ReportSerializer, ScoreSerializer, StudentSchoolProfileSerializer, TeacherCampusProfileSerializer, TeacherClassProfileSerializer, TeacherInviteSerializer, TeacherSchoolProfileSerializer, TeacherSerializer
 from apps.student.models import *
 from apps.student.serializers import StudentSerializer
 from apps.utils.email_sender import resend_sendmail
@@ -972,6 +972,30 @@ class TeacherSchoolCampusProfile(APIView):
             serialized_teacher_school_profile = TeacherSchoolProfileSerializer(teacher_school_profile).data
             serialized_teacher_campus_profile['school_profile'] = serialized_teacher_school_profile
             return Response({'status':'success','profile':serialized_teacher_campus_profile}, status=status.HTTP_200_OK)
+        except ObjectDoesNotExist:
+            return Response({'status':'error','error':'Campus not found','profile':False}, status=status.HTTP_404_NOT_FOUND)
+        
+
+class TeacherClassProfileView(APIView):
+    permission_classes = ([IsAuthenticated])
+
+    def get(self, request):
+        try:
+            school_profile_id = request.GET.get('school_profile_id')
+            campus_profile_id = request.GET.get('campus_profile_id')
+            class_id = request.GET.get('class_id')
+            teacher_campus_profile = TeacherCampusProfile.objects.get(id=campus_profile_id, is_deleted=False,teacher__user=request.user)
+            teacher_class_profile = TeacherClassProfile.objects.get(campus_class = class_id, teacher = teacher_campus_profile.teacher)
+            serialized_teacher_class_profile = TeacherClassProfileSerializer(teacher_class_profile).data
+            serialized_teacher_campus_profile = TeacherCampusProfileSerializer(teacher_campus_profile).data
+            teacher_school_profile = TeacherSchoolProfile.objects.get(id=school_profile_id, teacher=teacher_campus_profile.teacher,is_deleted=False)
+            serialized_teacher_school_profile = TeacherSchoolProfileSerializer(teacher_school_profile).data
+
+            return Response({'status':'success','profiles':{
+                'class_profile':serialized_teacher_class_profile,
+                'campus_profile':serialized_teacher_campus_profile,
+                'school_profile':serialized_teacher_school_profile
+            }}, status=status.HTTP_200_OK)
         except ObjectDoesNotExist:
             return Response({'status':'error','error':'Campus not found','profile':False}, status=status.HTTP_404_NOT_FOUND)
         
