@@ -1,6 +1,8 @@
 from rest_framework import serializers
 
 from apps.academy.models import Attendance, Campus, Class, School, Section, Subject, Term
+from apps.account.models import Plan
+from apps.administrator.serializers import PlanSerializer
 from apps.authentication.models import User
 from apps.authentication.serializers import UserSerializer
 from apps.instructor.models import Teacher, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
@@ -160,7 +162,13 @@ class SchoolSerializer(serializers.ModelSerializer):
         representation['students'] = StudentSchoolProfileSerializer(StudentSchoolProfile.objects.filter(school=instance.id, is_deleted = False),many=True).data
         for campus in representation['campuses']:
             campus['students'] = StudentSchoolProfileSerializer(StudentSchoolProfile.objects.filter(campus__school=instance.id,is_deleted=False),many=True).data
-
+        representation['user'] = (UserSerializer(instance.user,many=False).data)
+        plans = Plan.objects.filter(user=instance.user).order_by('date_time_added')
+        plan=False
+        if plans:
+            plan = plans.last()
+            plan = PlanSerializer(plan,many=False).data
+        representation['plan'] = plan
 
         return representation
 

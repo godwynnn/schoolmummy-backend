@@ -32,6 +32,7 @@ urlpatterns = [
     path('pins',ReportPinView.as_view(),name='admin_report_pins'),
     path('teacher/invite',InviteTeacherView.as_view(),name='admin_invite_teacher'),
     path('student/reports',StudentReports.as_view(),),
+    path('campus-profile',SchoolCampusProfile.as_view(),),
 
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
  

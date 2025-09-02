@@ -64,6 +64,13 @@ class SchoolSerializer(serializers.ModelSerializer):
             plan = plans.last()
             plan = PlanSerializer(plan,many=False).data
         representation['plan'] = plan
+        representation['campuses'] = CampusSerializer(Campus.objects.filter(school= instance.id),many=True).data
+        representation['teacherProfiles'] = TeacherSchoolProfileSerializer(TeacherSchoolProfile.objects.filter(school= instance.id,is_deleted=False),many=True).data
+        representation['sections'] = SectionSerializer(instance.sections,many=True).data
+        representation['students'] = StudentSchoolProfileSerializer(StudentSchoolProfile.objects.filter(school=instance.id, is_deleted = False),many=True).data
+        for campus in representation['campuses']:
+            campus['students'] = StudentSchoolProfileSerializer(StudentSchoolProfile.objects.filter(campus__school=instance.id,is_deleted=False),many=True).data
+
         return representation
     
 
@@ -110,6 +117,9 @@ class CampusSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
+        representation['teachers'] = TeacherSchoolProfileSerializer(TeacherSchoolProfile.objects.filter(campuses= instance.id,is_deleted= False),many=True).data
+        representation['sections'] = SectionSerializer(instance.sections,many=True).data
+
         return representation
     
 
@@ -207,6 +217,19 @@ class PlanSerializer(serializers.ModelSerializer):
         model = Plan
         fields = '__all__'
 
+
+
+class TeacherCampusSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = TeacherCampusProfile
+        fields = '__all__'
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        representation['campus'] = CampusSerializer(Campus.objects.get(id= instance.campus.id,is_deleted=False),many=False).data
+        representation['class_profiles'] = TeacherClassProfileSerializer(TeacherClassProfile.objects.filter(campus= instance.campus.id,
+                                                                                                            teacher=instance.teacher.id,is_deleted=False),many=True).data
+        return representation
     
 class TeacherSchoolProfileSerializer(serializers.ModelSerializer):
     class Meta:
@@ -221,9 +244,21 @@ class TeacherSchoolProfileSerializer(serializers.ModelSerializer):
             plan = plans.last()
             plan = PlanSerializer(plan,many=False).data
         representation = super().to_representation(instance)
-        representation['school'] = SchoolSerializer(School.objects.get(id=instance.school.id),many=False).data
-        representation['campuses'] = TeacherCampusProfileSerializer(TeacherCampusProfile.objects.filter(is_deleted=False, teacher=instance.teacher.id,school=instance.school),many=True).data
+        # representation['school'] = SchoolSerializer(School.objects.get(id=instance.school.id),many=False).data
+        campus_profiles = TeacherCampusProfile.objects.filter(teacher=instance.teacher.id,school=instance.school.id,is_deleted= False)
+        representation['campus_profiles'] = TeacherCampusSerializer(campus_profiles,many=True).data
+        representation['class_profiles'] = TeacherClassProfileSerializer(TeacherClassProfile.objects.filter(school=instance.school.id,
+                                                                                                     teacher=instance.teacher.id,is_deleted=False),
+                                                                  many=True).data
+        subjects = []
         representation['plan'] = plan
+        representation['user'] =UserSerializer(instance.teacher.user,many=False).data
+        representation['teacher'] =TeacherSerializer(instance.teacher,many=False).data
+        for teacher_class in representation['class_profiles']:
+            for subject in teacher_class['subjects']:
+                if subject['name'] not in subjects:
+                    subjects.append(subject['name'])
+        representation['subjects'] = subjects
         return representation
 
 

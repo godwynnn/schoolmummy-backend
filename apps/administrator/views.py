@@ -22,8 +22,8 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.utils.decorators import method_decorator
 import json
 from apps.academy.models import Campus, Class, Subject
-from apps.academy.serializers import CampusSerializer, SchoolSerializer, StudentSchoolProfileSerializer
-from apps.administrator.serializers import ReportPinSerializer, ReportSerializer, TeacherInviteSerializer, TeacherSchoolProfileSerializer, TeacherSerializer
+from apps.academy.serializers import CampusSerializer, StudentSchoolProfileSerializer
+from apps.administrator.serializers import ReportPinSerializer, ReportSerializer, SchoolSerializer, TeacherCampusProfileSerializer, TeacherInviteSerializer, TeacherSchoolProfileSerializer, TeacherSerializer
 from apps.authentication.serializers import UserSerializer
 from apps.instructor.models import JoinRequest, Teacher, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
 from apps.instructor.serializer import JoinRequestSerializer
@@ -40,6 +40,27 @@ from apps.authentication.models import Profile, User
 def get_admin(request):
     admin = Profile.objects.get(user=request.user,is_admin = True)
     return admin
+
+
+def campus_admin_teacher_or_school_owner_check_decorator(func):
+    def wrapper(self, request, *args, **kwargs):
+        if request.method == "GET":
+            school_id = request.GET.get('school_id')
+            campus_id = request.GET.get('campus_id')
+        else:
+            school_id = request.data['school_id']
+            campus_id = request.data['campus_id']
+        try:
+            school = School.objects.get(id=school_id,user=request.user)
+        except ObjectDoesNotExist:
+            try:
+                teacher_campus_profile = TeacherCampusProfile.objects.get(campus__school = school_id, campus = campus_id, teacher__user = request.user,is_admin=True,is_deleted=False)
+            except ObjectDoesNotExist:
+                return Response({'status':'error','error':'Unathorized'},status=status.HTTP_400_BAD_REQUEST)
+      
+        return func(self, request, *args, **kwargs)
+    return wrapper
+
 
 class AdminCheck():
     
@@ -297,15 +318,10 @@ class AdminCampuses(APIView):
             return Response({'status':'success','campus':CampusSerializer(campus,many=False).data,'schools':get_all_schools(request)},status=status.HTTP_200_OK)
         else:
             return Response({'status':'error','error':campus.errors},status=status.HTTP_200_OK)
-
+        
+    @campus_admin_teacher_or_school_owner_check_decorator
     def put(self,request):
-        try:
-            teacher_campus_profile = TeacherCampusProfile.objects.get(campus__id=request.data['campus_id'], teacher__user = request.user,school = request.data['school_id'],is_deleted=False)
-        except ObjectDoesNotExist:
-            try:
-                admin_school = School.objects.get(user = request.user)
-            except ObjectDoesNotExist:
-                return Response({'status':'error','error':'Unathorized'},status=status.HTTP_400_BAD_REQUEST)
+
         campus = Campus.objects.get(id=request.data['campus_id'],is_deleted = False)
         campus  = CampusSerializer(instance=campus, data=request.data)
         if campus.is_valid():
@@ -670,24 +686,6 @@ class AssignSubjectToTeacher(APIView):
 
 
 
-def campus_admin_teacher_or_school_owner_check_decorator(func):
-    def wrapper(self, request, *args, **kwargs):
-        if request.method == "GET":
-            school_id = request.GET.get('school_id')
-            campus_id = request.GET.get('campus_id')
-        else:
-            school_id = request.data['school_id']
-            campus_id = request.data['campus_id']
-        try:
-            school = School.objects.get(id=school_id,user=request.user)
-        except ObjectDoesNotExist:
-            try:
-                teacher_campus_profile = TeacherCampusProfile.objects.get(campus__school = school_id, campus = campus_id, teacher__user = request.user,is_admin=True,is_deleted=False)
-            except ObjectDoesNotExist:
-                return Response({'status':'error','error':'Unathorized'},status=status.HTTP_400_BAD_REQUEST)
-      
-        return func(self, request, *args, **kwargs)
-    return wrapper
 
 
 class ReportPinView(APIView):
@@ -798,4 +796,32 @@ class StudentReport(APIView):
         except ObjectDoesNotExist:
                 
                 return Response({'status':'error','error':'Report not found'},status=status.HTTP_404_NOT_FOUND)
+        
+
+
+class SchoolCampusProfile(APIView):
+    permission_classes = ([IsAuthenticated])
+
+    @campus_admin_teacher_or_school_owner_check_decorator
+    def get(self, request):
+        try:
+            school = School.objects.get(id=request.GET.get('school_id'))
+            campus = Campus.objects.get(id=request.GET.get('campus_id'), school=school)
+            user_profile = Profile.objects.get(user=request.user)
+            serialized_campus_profile = {}
+            # if user_profile.is_teacher:
+            #     teacher_campus_profile = TeacherCampusProfile.objects.get(campus=campus, is_deleted=False, school=school,teacher__user=request.user)    
+            #     serialized_campus_profile = TeacherCampusProfileSerializer(teacher_campus_profile).data
+            #     teacher_school_profile = TeacherSchoolProfile.objects.get(teacher=teacher_campus_profile.teacher, school=school,is_deleted=False)
+            #     serialized_teacher_school_profile = TeacherSchoolProfileSerializer(teacher_school_profile).data
+            #     serialized_campus_profile['school_profile'] = serialized_teacher_school_profile
+            # else:
+            serialized_campus_profile['campus'] = CampusSerializer(campus).data
+            try:
+                serialized_campus_profile['school'] = SchoolSerializer(school).data
+            except Exception as e:
+                print(e)
+            return Response({'status':'success','profile':serialized_campus_profile}, status=status.HTTP_200_OK)
+        except ObjectDoesNotExist:
+            return Response({'status':'error','error':'Campus not found','profile':False}, status=status.HTTP_404_NOT_FOUND)
         
