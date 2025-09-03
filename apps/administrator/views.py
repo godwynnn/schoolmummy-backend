@@ -232,7 +232,7 @@ class StudentView(APIView):
             student_profile.save()
             student_school_profile = StudentSchoolProfile.objects.get_or_create(student=student.instance, 
                                                                                 school=student.instance.campus.school,
-                                                                                is_deleted=False, campus=student.instance.campus, last_class=current_class)
+                                                                                is_deleted=False, campus=student.instance.campus, current_class=current_class)
             return Response({'status':'success','schools':get_all_schools(request)},status=status.HTTP_200_OK)
         else:
             user.delete()

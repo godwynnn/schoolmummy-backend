@@ -69,7 +69,7 @@ class SchoolSerializer(serializers.ModelSerializer):
         representation['sections'] = SectionSerializer(instance.sections,many=True).data
         representation['students'] = StudentSchoolProfileSerializer(StudentSchoolProfile.objects.filter(school=instance.id, is_deleted = False),many=True).data
         for campus in representation['campuses']:
-            campus['students'] = StudentSchoolProfileSerializer(StudentSchoolProfile.objects.filter(campus__school=instance.id,is_deleted=False),many=True).data
+            campus['students'] = StudentSchoolProfileSerializer(StudentSchoolProfile.objects.filter(campus__school=instance.id,campus=campus['id'], is_deleted=False),many=True).data
 
         return representation
     
