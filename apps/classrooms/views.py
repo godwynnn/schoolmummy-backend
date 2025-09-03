@@ -107,7 +107,7 @@ class ClassMessgages(APIView):
 
     def post(self,request):
         term = Term.objects.get(is_current = True)
-        message  = MessageSerializer(data=request.POST)
+        message  = MessageSerializer(data=request.data)
         if message.is_valid():
             message = message.save()
             message.term = term

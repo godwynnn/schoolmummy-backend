@@ -23,8 +23,9 @@ from apps.utils.uuid_generator import generate_custom_id
 def upload_class_message_files(instance, filename):
     """ this function has to return the location to upload the file """
  
-    return os.path.join('classroom\\attachments\\'+instance.session.month+ 
-                        '\\' +str(instance.session.start_date.year) + '\\' +instance.level.name, filename)
+    return os.path.join('classroom\\attachments\\'+instance.school.name+ 
+                        '\\'+instance.campus.name+ 
+                        '\\' +str(instance.classroom_class.section.name) + '-' +str(instance.classroom_class.index) + '\\', filename)
 
 
 
