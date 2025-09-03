@@ -86,6 +86,24 @@ class ReportSerializer(serializers.ModelSerializer):
         representation['term'] = TermSerializer(instance.term,many=False).data
         representation['str'] = f'{instance.student_class.section.name} {instance.student_class.index}  {instance.term.name}'
         return representation
+    
+
+class StudentSchoolProfileSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = StudentSchoolProfile
+        fields = '__all__'
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        representation['class'] = ClassSerializer(instance.current_class,many=False).data
+        representation['campus'] = CampusSerializer(instance.campus,many=False).data
+        representation['school'] = SchoolSerializer(instance.campus.school,many=False).data
+        representation['student'] = StudentSerializer(instance.student,many=False).data
+        try:
+            representation['user']  = UserSerializer(instance.student.user,many=False).data
+        except Exception:
+            pass
+        return representation
 
 
 class ApplicationSerializer(serializers.ModelSerializer):

@@ -10,7 +10,7 @@ from django.shortcuts import render, redirect
 from django.core.exceptions import ObjectDoesNotExist
 from django.db import utils
 from django.contrib import auth
-
+from rest_framework.permissions import IsAuthenticated,AllowAny
 from django.template.loader import render_to_string
 from django.shortcuts import get_object_or_404
 from django.views.generic.edit import FormView
@@ -91,45 +91,32 @@ class ClassRoom( APIView):
 
 class ClassMessgages(APIView):
     serializer_class=MessageSerializer
+    permission_classes = ([IsAuthenticated])
 
 
     def get(self,request):
-        class_id = request.GET.get('classroom_id')
-        loaded_message_ids = request.query_params.getlist('loaded_message_ids[]')
-        messages  = list(Messages.objects.filter(classroom__id=class_id).exclude(id__in=loaded_message_ids))
-        context = contextObj(request)
-        data =  {}
-        data['success'] = True  
-        context['user'] = request.user  
-        context['messages'] = messages      
-        html_messages = render_to_string('classrooms/students/class_messages.html',context)
-        data['html_messages'] = html_messages
-        for message in messages:
-            loaded_message_ids.append(message.id)
-        data['messages'] = MessageSerializer(messages,many=True).data
 
-        data['loaded_message_ids'] = loaded_message_ids
-        return Response(data = data)
+        term = Term.objects.get(is_current = True)
+        classroom_class = request.GET.get('classroom_class')
+        school_id = request.GET.get('school_id')
+        campus_id = request.GET.get('campus_id')
+        messages  = Messages.objects.filter(classroom_class=classroom_class, school = school_id, campus=campus_id, term = term)
+        messages = MessageSerializer(messages,many=True).data
+        return Response({'status':'success','messages':messages}, status=status.HTTP_200_OK)
     
 
     def post(self,request):
+        term = Term.objects.get(is_current = True)
         message  = MessageSerializer(data=request.POST)
-        data = {}
-        context = contextObj(request)
         if message.is_valid():
+            message = message.save()
+            message.term = term
             message.save()
-            serialized_message = MessageSerializer(message.instance).data
-            message = Messages.objects.get(id=message.instance.id)
-            data =  {}
-            data['success'] = True  
-            context['user'] = request.user  
-            context['message'] = message   
-            html_message = render_to_string('classrooms/students/class_message.html',context)
-            data['html_message'] = html_message
-            data['message'] = serialized_message
+            messages  = Messages.objects.filter(classroom_class=message.classroom_class, school = message.school, campus=message.campus, term = message.term)
+            messages = MessageSerializer(messages,many=True).data
+            return Response({'status':'success','messages':messages}, status=status.HTTP_200_OK)
         else:
-            data['error'] = True
-        return Response(data=data)
+            return Response({'status':'error','error':'Invalid data'}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class ClassRoomDashboard( APIView):

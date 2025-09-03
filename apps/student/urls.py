@@ -11,6 +11,7 @@ from . import views as cviews
 urlpatterns = [
     path('apply', cviews.Apply.as_view(), name='student_apply'),
     path('id-card', cviews.IdCard.as_view(), name='student_id_card'),
+    path('profile', cviews.StudentProfile.as_view()),
 
     path('add-course', cviews.AddCourse.as_view(), name='student_add_course'),
     path('scores', cviews.MyScoreView.as_view(), name='student_scores'),

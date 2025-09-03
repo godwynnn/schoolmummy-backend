@@ -18,6 +18,7 @@ from apps.student.serializers import (
     CategorySerializer,
     CourseSerializer,
     ReportSerializer,
+    StudentSchoolProfileSerializer,
 )
 from .models import *
 from sms import settings
@@ -763,3 +764,12 @@ class IdCard( StudentCheck, TemplateView):
             ).decode()
         )
         return render(request, template, context)
+
+
+class StudentProfile(APIView):
+    permission_classes=([IsAuthenticated])
+
+    def get(self,request):
+        student_profile = StudentSchoolProfile.objects.get(student__user= request.user,is_deleted = False) 
+        serialized_student_profile = StudentSchoolProfileSerializer(student_profile).data
+        return Response({'status':'success', 'profile': serialized_student_profile}, status= status.HTTP_200_OK)

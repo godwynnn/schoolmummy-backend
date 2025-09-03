@@ -12,7 +12,7 @@ from PIL import Image
 from io import BytesIO
 from django.core.files import File
 from django.contrib.auth.hashers import make_password
-from apps.academy.models import Assignments, Courses, DaysPerWeek, Levels, Sessions
+from apps.academy.models import Assignments, Campus, Class, Courses, DaysPerWeek, Levels, School, Sessions, Term
 from apps.authentication.models import User
 from django.utils.crypto import get_random_string
 
@@ -38,8 +38,8 @@ class ClassRooms(models.Model):
     )
     
     
-    course = models.ForeignKey(Courses, models.DO_NOTHING, default='', blank=True, null=True)
-    level = models.ForeignKey(Levels, models.DO_NOTHING, default='', blank=True, null=True)
+    school = models.ForeignKey(School, models.DO_NOTHING, default='', blank=True, null=True)
+    classroom_class = models.ForeignKey(Class, models.DO_NOTHING, default='', blank=True, null=True)
     session = models.ForeignKey(Sessions, models.DO_NOTHING, default='', blank=True, null=True)
     days = models.ForeignKey(DaysPerWeek, models.DO_NOTHING, default='', blank=True, null=True)
     instructor = models.ForeignKey(User, models.SET_NULL, default='', blank=True, null=True,related_name="group_instructor")
@@ -77,11 +77,13 @@ class Messages(models.Model):
         default=generate_custom_id,
         editable=False,
     )
-    
-    
-    user = models.ForeignKey(User, models.CASCADE, default='', blank=True, null=True)
-    classroom = models.ForeignKey(ClassRooms, models.DO_NOTHING, default='', blank=True, null=True)
-    message = models.TextField(max_length=2000, default='',blank=False,)
+    school = models.ForeignKey(School, models.DO_NOTHING, default='', blank=True, null=True)
+    classroom_class = models.ForeignKey(Class, models.DO_NOTHING, default='', blank=True, null=True)
+    campus = models.ForeignKey(Campus, models.DO_NOTHING, default='', blank=True, null=True)
+    sender = models.ForeignKey(User, models.CASCADE, default='', blank=True, null=True)
+    term = models.ForeignKey(Term, models.CASCADE, default=None, blank=True, null=True)
+    classroom = models.ForeignKey(ClassRooms, models.DO_NOTHING, default=None, blank=True, null=True)
+    text = models.TextField(max_length=2000, default='',blank=False,)
     file = models.FileField(default='',upload_to=upload_class_message_files,blank=True,null=True)
     is_sent = models.BooleanField(default=True)
     is_delivered = models.BooleanField(default=False)

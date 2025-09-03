@@ -13,8 +13,7 @@ urlpatterns = [
 
     path('classroom', cviews.ClassRoomDashboard.as_view(),
          name='classroom_dashboard'),
-    path('classroom-message', cviews.ClassMessgages.as_view(),
-         name='classroom_messages'),
+    path('classroom-messages', cviews.ClassMessgages.as_view()),
     path('classroom-modules', cviews.ClassroomModules.as_view(),
          name='classroom_modules'),
 
