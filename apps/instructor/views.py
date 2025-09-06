@@ -68,6 +68,7 @@ def contextObj(request):
 def getAllTeacherSchoolProfiles(request):
     teacher_profiles = TeacherSchoolProfile.objects.filter(teacher__user=request.user,is_deleted=False)
     teacher_campuses = TeacherCampusProfile.objects.filter(teacher__user=request.user,is_deleted=False)
+    class_profiles = TeacherClassProfile.objects.filter(teacher__user = request.user,is_deleted = False)
     campuses = []
     for campus in teacher_campuses:
         campuses.append(campus.campus)
@@ -77,6 +78,7 @@ def getAllTeacherSchoolProfiles(request):
     serialized_profiles['professional']['jobs'] = TeacherSerializer(Teacher.objects.get(user=request.user,is_deleted=False)).data
     serialized_profiles['school_profiles'] = TeacherSchoolProfileSerializer(teacher_profiles,many=True).data
     serialized_profiles['campus_profiles'] = TeacherCampusProfileSerializer(teacher_campuses,many=True).data
+    serialized_profiles['class_profiles'] = TeacherClassProfileSerializer(class_profiles, many=True).data
     serialized_profiles['reports'] = ReportSerializer(Report.objects.filter(student_school_profile__campus__in=campuses, student_school_profile__is_deleted = False),many=True).data
     serialized_profiles['invitations'] = TeacherInviteSerializer(TeacherInvite.objects.filter(email=request.user.email).order_by('-date_time_added'),many=True).data
     return serialized_profiles

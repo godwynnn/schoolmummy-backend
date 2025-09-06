@@ -80,7 +80,10 @@ class MessageSerializer(serializers.ModelSerializer):
             representation['avatar'] = student.passport_photograph.url
         elif profile.is_teacher:
             representation['is_teacher'] = True
-            representation['avatar'] = instance.sender.avatar.url
+            try:
+                representation['avatar'] =Profile.objects.get(user = instance.sender).avatar.url
+            except ValueError:
+                pass
         try:
             representation['user']  = UserSerializer(instance.sender,many=False).data
         except Exception:
