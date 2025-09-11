@@ -1,8 +1,8 @@
 from rest_framework import serializers
 from django.contrib.auth.models import AnonymousUser, User
 from rest_framework.authtoken.models import Token
-
 from apps.academy.models import Categories, Courses,Modules, Section
+from apps.academy.serializers import SubjectSerializer
 from apps.authentication.models import Profile
 from apps.authentication.serializers import UserSerializer
 from apps.student.models import Student
@@ -97,7 +97,39 @@ class ModuleSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
-class ClassroomAssignmentSerializer(serializers.ModelSerializer):
+
+
+  
+
+class AssignmentSubmissionSerializer(serializers.ModelSerializer):
+    is_latest = serializers.SerializerMethodField()
+
     class Meta:
-        model = ClassroomAssignments
-        fields = '__all__'
+        model = AssignmentSubmission
+        fields = "__all__"
+
+    def get_is_latest(self, obj):
+        return obj.is_latest()
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        representation['student'] = StudentSerializer(instance.student).data
+        representation['class'] = ClassSerializer(instance.classroom_class,many=False).data
+        representation['campus'] = CampusSerializer(instance.campus,many=False).data
+        representation['school'] = SchoolSerializer(instance.school,many=False).data
+        return representation
+    
+
+class AssignmentSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Assignment
+        fields = "__all__"
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        representation['class'] = ClassSerializer(instance.classroom_class,many=False).data
+        representation['campus'] = CampusSerializer(instance.campus,many=False).data
+        representation['school'] = SchoolSerializer(instance.school,many=False).data
+        representation['subject'] = SubjectSerializer(instance.subject,many=False).data
+        representation['submissions'] = AssignmentSubmissionSerializer(AssignmentSubmission.objects.filter(assignment = instance.id).order_by('-date_time_added'),many=True).data
+        return representation
+  

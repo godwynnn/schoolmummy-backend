@@ -4,6 +4,7 @@ from rest_framework.authtoken.models import Token
 
 from apps.academy.models import Categories, Courses, Class, School, Section
 from apps.authentication.serializers import UserSerializer
+from apps.classrooms.models import Assignment, AssignmentSubmission
 from .models import *
 
 
@@ -150,3 +151,31 @@ class StudentSerializer(serializers.ModelSerializer):
         if user.is_valid():
             user.save()
         return super().create(validated_data)
+    
+
+
+class AssignmentSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Assignment
+        fields = "__all__"
+
+        
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        representation['class'] = ClassSerializer(instance.classroom_class,many=False).data
+        representation['campus'] = CampusSerializer(instance.campus,many=False).data
+        representation['school'] = SchoolSerializer(instance.school,many=False).data
+        representation['subject'] = SubjectSerializer(instance.subject,many=False).data
+        return representation
+    
+
+
+class AssignmentSubmissionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = AssignmentSubmission
+        fields = "__all__"
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        representation['student'] = StudentSerializer(instance.student).data
+        return representation
+  

@@ -23,7 +23,7 @@ from apps.administrator.models import AdminPlan, Administrator
 from apps.authentication.models import Profile
 from apps.pay.models import Wallets
 import requests
-from apps.student.models import Applications,ClassRooms, StudentCourses
+from apps.student.models import Applications, StudentCourses
 from .models import Payments, Transfers, Banks, Currency
 from rest_framework.views import APIView, status
 from .serializers import *

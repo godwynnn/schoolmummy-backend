@@ -424,30 +424,6 @@ class Topics(models.Model):
         return f"{self.module.subject} {self.title}"
 
 
-class Assignments(models.Model):
-    id = models.CharField(
-        primary_key=True,
-        max_length=50,
-        default=generate_custom_id,
-        editable=False,
-    )
-    
-    
-    text = HTMLField(default='',)
-    module = models.ForeignKey(Modules, models.DO_NOTHING,default='',blank=True,null=True)
-
-    class Meta:
-        
-        db_table = 'assignments'
-
-
-    def __str__(self) -> str:
-        try:
-            return f"{self.module} {self.module.level}"
-        except Exception:
-            return self.id
-
-
 
 
 class Attendance(models.Model):

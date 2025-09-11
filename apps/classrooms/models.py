@@ -12,10 +12,12 @@ from PIL import Image
 from io import BytesIO
 from django.core.files import File
 from django.contrib.auth.hashers import make_password
-from apps.academy.models import Assignments, Campus, Class, Courses, DaysPerWeek, Levels, School, Sessions, Term
+from apps.academy.models import  Campus, Class, Courses, DaysPerWeek, Levels, School, Sessions, Subject, Term
 from apps.authentication.models import User
 from django.utils.crypto import get_random_string
 
+from apps.instructor.models import Teacher
+from apps.student.models import Student
 from apps.utils.uuid_generator import generate_custom_id
 
 
@@ -107,40 +109,83 @@ class Messages(models.Model):
 
 
 
-
-
-
-class ClassroomAssignments(models.Model):
+class Assignment(models.Model):
     id = models.CharField(
         primary_key=True,
         max_length=50,
         default=generate_custom_id,
         editable=False,
     )
-    classroom = models.ForeignKey(ClassRooms, models.DO_NOTHING,default='',blank=True,null=True)
-    assignment = models.ForeignKey(Assignments, models.DO_NOTHING,default='',blank=True,null=True)
+    classroom_class = models.ForeignKey(
+        Class, on_delete=models.CASCADE, related_name="assignments"
+    )
+    title = models.CharField(max_length=255)
+    description = models.TextField(blank=True)
+    week = models.PositiveIntegerField(blank=True, null=True)
+    due_date = models.DateTimeField()
+    date_time_added = models.DateTimeField(auto_now_add=True)
+    teacher = models.ForeignKey(Teacher, models.CASCADE, default='', blank=True, null=True)
+    school = models.ForeignKey(School,models.SET_NULL,null=True, default='', blank=True,)
+    campus = models.ForeignKey(Campus,models.SET_NULL,null=True, blank=True, default='')
+    subject = models.ForeignKey(Subject,models.SET_NULL,null=True, blank=True, default='')
+    term = models.ForeignKey(Term,models.SET_NULL,null=True, blank=True, default='')
+    attachment = models.FileField(default='',upload_to=upload_class_message_files,blank=True,null=True)
+    
+    def __str__(self):
+        return f"{self.title} (Week {self.week})"
 
-    class Meta:
-        
-        db_table = 'classroomassignments'
 
-
-
-class AssignmentResponses(models.Model):
+class AssignmentSubmission(models.Model):
     id = models.CharField(
         primary_key=True,
         max_length=50,
         default=generate_custom_id,
         editable=False,
     )
-    
-    
-    student = models.ForeignKey(User, models.DO_NOTHING,default='',blank=True,null=True)
-    text = HTMLField(max_length=50, default='',)
-    assignment = models.ForeignKey(ClassroomAssignments, models.DO_NOTHING,default='',blank=True,null=True)
-    file = models.FileField(default='',blank=True,)
-    url = models.TextField(default='',max_length=1000,blank=True)
+    assignment = models.ForeignKey(
+        Assignment, on_delete=models.CASCADE, related_name="submissions"
+    )
+    student = models.ForeignKey(
+        Student, on_delete=models.CASCADE, default=None, null=True, related_name="assignment_submissions"
+    )
+    attempt_number = models.PositiveIntegerField(default=1)
+    text = models.TextField(blank=True)
+    attachment = models.FileField(upload_to=upload_class_message_files, blank=True, null=True)
+    date_time_added = models.DateTimeField(auto_now_add=True)
+    classroom_class = models.ForeignKey(
+        Class, on_delete=models.CASCADE, related_name="classroom", default=None, null=True,
+    )
+    school = models.ForeignKey(School,models.SET_NULL,null=True, default='', blank=True,)
+    campus = models.ForeignKey(Campus,models.SET_NULL,null=True, blank=True, default='')
+    # grading
+    score = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    feedback = models.TextField(blank=True)
+    graded_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="graded_submissions",
+    )
+    graded_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
-        
-        db_table = 'assignmentresponses'
+        ordering = ["student", "attempt_number"]
+
+    def save(self, *args, **kwargs):
+        # auto-increment attempt number
+        if not self.pk:
+            last = AssignmentSubmission.objects.filter(
+                assignment=self.assignment, student=self.student
+            ).order_by("-attempt_number").first()
+            if last:
+                self.attempt_number = last.attempt_number + 1
+            else:
+                self.attempt_number = 1
+        super().save(*args, **kwargs)
+
+    def is_latest(self):
+        latest = AssignmentSubmission.objects.filter(
+            assignment=self.assignment, student=self.student
+        ).order_by("-attempt_number").first()
+        return latest and latest.id == self.id

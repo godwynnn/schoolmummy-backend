@@ -5,7 +5,6 @@ from django.db import models
 from tinymce.models import HTMLField
 from apps.academy.models import Courses, DaysPerWeek, Levels, School, Sessions, Class, Subject,Term,Campus
 from apps.authentication.models import Profile, User
-from apps.classrooms.models import ClassRooms
 from apps.pay.models import Payments
 from apps.utils.files import upload_student_files
 from apps.utils.uuid_generator import generate_custom_id
@@ -190,7 +189,6 @@ class StudentCourses(models.Model):
     )
     course = models.ForeignKey(Courses, models.DO_NOTHING, default='', blank=True, null=True)
     user = models.ForeignKey(User, models.DO_NOTHING, default='', blank=True, null=True)
-    classroom = models.ForeignKey(ClassRooms, models.DO_NOTHING, default='', blank=True, null=True)
     level = models.ForeignKey(Levels, models.DO_NOTHING, default='', blank=True, null=True)
     session = models.ForeignKey(Sessions, models.DO_NOTHING, default='', blank=True, null=True)
     days = models.ForeignKey(DaysPerWeek, models.DO_NOTHING, default='', blank=True, null=True)

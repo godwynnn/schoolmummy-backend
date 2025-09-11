@@ -19,7 +19,21 @@ urlpatterns = [
 
     path('classroom-assigments', cviews.ClassroomAssignmentsView.as_view(),
          name='classroom_assignments'),
+  path("teacher/assignments", cviews.AssignmentListCreateAPIView.as_view(), name="assignment-list-create"),
+#   path("student/assignments", cviews.AssignmentListCreateAPIView.as_view(), name="assignment-list-create"),
+    path("teacher/assignment", cviews.AssignmentDetailAPIView.as_view(), name="assignment-detail"),
 
+    # Submissions
+    path("assignments/<int:pk>/submissions/my/", cviews.MySubmissionsAPIView.as_view(), name="my-submissions"),
+    path("assignments/<int:pk>/submit", cviews.SubmitAssignmentAPIView.as_view(), name="submit-assignment"),
+    path("assignments/<int:pk>/submissions/", cviews.AllSubmissionsAPIView.as_view(), name="all-submissions"),
+
+    # Grading a submission
+    path(
+        "assignments/<int:assignment_pk>/submissions/<int:submission_pk>/grade",
+        cviews.GradeSubmissionAPIView.as_view(),
+        name="grade-submission",
+    ),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 
 urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)

@@ -1,8 +1,8 @@
 from django.contrib import admin
-from .models import ClassRooms, Messages,ClassroomAssignments,AssignmentResponses
+from .models import ClassRooms, Messages,Assignment,AssignmentSubmission
 
 
 admin.site.register(ClassRooms)
 admin.site.register(Messages)
-admin.site.register(ClassroomAssignments)
-admin.site.register(AssignmentResponses)
+admin.site.register(Assignment)
+admin.site.register(AssignmentSubmission)
