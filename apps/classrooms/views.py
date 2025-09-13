@@ -268,9 +268,9 @@ class AssignmentListCreateAPIView(APIView):
                 {"status": "success", "assignment": serializer.data},
                 status=status.HTTP_200_OK,
             )
-
+        print(serializer.errors)
         return Response(
-            {"status": "error", "errors": serializer.errors},
+            {"status": "error", "error": str(serializer.errors)},
             status=status.HTTP_400_BAD_REQUEST,
         )
     

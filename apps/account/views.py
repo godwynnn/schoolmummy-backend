@@ -41,15 +41,14 @@ class PlanView(APIView):
 
     def post(self,request):
         try:
-            try:
-                previous_similar_plan = Plan.objects.get(user=request.user,is_active = True)
-                previous_similar_plan.is_active = False
-                previous_similar_plan.save()
-            except ObjectDoesNotExist:
-                pass
-            chosen_plan = Plan.objects.create(user=request.user, name=request.data['name'])
-            serialized_plan = PlanSerializer(chosen_plan,many=False).data
-            return self.get(request)
+         
+            previous_plans = Plan.objects.filter(user=request.user,is_active = True)
+            for plan in previous_plans.all():
+                plan.is_active = False
+                plan.save()
+            new_plan = Plan.objects.create(user = request.user, name = request.data['name'])
+            plan = PlanSerializer(new_plan,many=False).data
+            return Response({'plan':plan,'status':'success'},status=status.HTTP_200_OK)
         except ObjectDoesNotExist:
             return Response({'status':'error','error':'Plan not found'},status=status.HTTP_200_OK)
   

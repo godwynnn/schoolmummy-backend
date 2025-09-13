@@ -18,9 +18,12 @@ import datetime
 from django.template.loader import render_to_string
 from django.contrib.auth.models import User
 from django.core.exceptions import ObjectDoesNotExist
-from django.utils import timezone
 from django.db.models import Q
 from paystackapi.transaction import Transaction
+import calendar
+from datetime import date, timedelta
+from django.utils import timezone
+
 
 BLUEMAX_ACADEMY_TEXT = "Bluemax Academy"
 
@@ -177,54 +180,99 @@ class CreateAdminMonthlySubscriptions:
         TaskRunner(self.task).start()
             
     def task(self,**kwargs):
+        today = timezone.now().date()
         admins = Administrator.objects.all()
+
         for admin in admins:
-            plan = Plan.objects.filter(user=admin.user).order_by('date_time_added').last()
-            if plan:
-                # if plan.name.lower() == 'starter':
-                #     continue
-                # else:
-                start_date = plan.date_time_added.date()
-                expiry_date = start_date + relativedelta(months=+1)
-                subscription_upto_date = False
-                while not subscription_upto_date:
-                    future_subscriptions = MonthlySubscription.objects.filter(user=admin.user,
-                            expiry_date__gt = timezone.now().date()).count()
-                    if future_subscriptions > 0:
-                        subscription_upto_date= True
+            # get all plan changes ordered by date
+            plan_changes = Plan.objects.filter(user=admin.user).order_by('date_time_added')
+            if not plan_changes.exists():
+                continue
+
+            subscription_start = plan_changes.first().date_time_added.date()
+            last_invoice_month = today.month - 1 if today.day > 1 else today.month - 2
+            last_invoice_year = today.year
+            if last_invoice_month <= 0:
+                last_invoice_month += 12
+                last_invoice_year -= 1
+
+            # iterate months from subscription start up to last_invoice_month
+            current_year = subscription_start.year
+            current_month = subscription_start.month
+
+            while (current_year < last_invoice_year) or (current_year == last_invoice_year and current_month <= last_invoice_month):
+
+                # last day of month
+                _, last_day = calendar.monthrange(current_year, current_month)
+                invoice_start = date(current_year, current_month, 1)
+                invoice_end = date(current_year, current_month, last_day)
+                total_amount = 0
+
+                # find plan periods that overlap this month
+                for i, plan in enumerate(plan_changes):
+                    plan_start = max(plan.date_time_added.date(), invoice_start)
+                    if i + 1 < len(plan_changes):
+                        next_plan_date = plan_changes[i + 1].date_time_added.date()
+                        plan_end = min(next_plan_date - timedelta(days=1), invoice_end)
                     else:
-                        existing_subscriptions = MonthlySubscription.objects.filter(user=admin.user, start_date=start_date,
-                            expiry_date = expiry_date).count()
-                        if existing_subscriptions > 0:
-                            start_date = expiry_date
-                            expiry_date = start_date + relativedelta(months=+1)                            
-                            payment = Payments.objects.create(user = admin.user, amount=plan.price,
-                                                                purpose = f'{calendar.month_name[start_date.month]} {start_date.year}, {plan.name} Subscription')
-                            MonthlySubscription.objects.create(user=admin.user, payment=payment, start_date = start_date,
-                                        expiry_date =expiry_date) 
-                        else:
-                            payment = Payments.objects.create(user = admin.user, amount=plan.price,purpose = f'{calendar.month_name[start_date.month]} {start_date.year}, {plan.name} Subscription')
-                            MonthlySubscription.objects.create(user=admin.user, payment=payment, start_date = start_date,
-                                        expiry_date =expiry_date) 
+                        plan_end = invoice_end
+
+                    if plan_start > plan_end:
+                        continue  # plan change outside this month
+
+                    days_in_month = last_day
+                    days_used = (plan_end - plan_start).days + 1
+                    daily_rate = plan.price / days_in_month
+                    amount = daily_rate * days_used
+                    total_amount += amount
+
+                # Check if invoice already exists
+                exists = MonthlySubscription.objects.filter(
+                    user=admin.user,
+                    start_date=invoice_start,
+                    expiry_date=invoice_end
+                ).exists()
+
+                if total_amount > 0 and not exists:
+                    payment = Payments.objects.create(
+                        user=admin.user,
+                        amount=total_amount,
+                        purpose=f"{admin.user}'s Subscription ({invoice_start} → {invoice_end})"
+                    )
+                    MonthlySubscription.objects.create(
+                        user=admin.user,
+                        payment=payment,
+                        start_date=invoice_start,
+                        expiry_date=invoice_end
+                    )
+
+                # move to next month
+                if current_month == 12:
+                    current_month = 1
+                    current_year += 1
+                else:
+                    current_month += 1
 
 
 class UpdateAdminPaidStatus:
     def __init__(self) -> None:
-       
         TaskRunner(self.task).start()
             
-    def task(self,**kwargs):
+    def task(self, **kwargs):
+        today = timezone.now().date()
         admins = Administrator.objects.all()
+
         for admin in admins:
-            plan = Plan.objects.filter(user=admin.user).order_by('date_time_added').last()
-            if plan:
-                if plan.name == 'starter':
-                    continue
-                else:
-                    unpaid_subscriptions = MonthlySubscription.objects.filter(user=admin.user,payment__is_paid=False, expiry_date__lt=timezone.now().date() ).count()
-                    if unpaid_subscriptions > 0:
-                        plan.is_expired=True
-                        plan.save()
-                    else:
-                        plan.is_expired = False
-                        plan.save()
+            latest_plan = Plan.objects.filter(user=admin.user).order_by('date_time_added').last()
+            if not latest_plan or latest_plan.name.lower() == 'free':
+                continue
+
+            # Check if there are any unpaid subscriptions for this plan that are expired
+            unpaid_subscriptions = MonthlySubscription.objects.filter(
+                user=admin.user,
+                payment__is_paid=False,
+                expiry_date__lt=today
+            ).exists()
+
+            latest_plan.is_expired = unpaid_subscriptions
+            latest_plan.save()
