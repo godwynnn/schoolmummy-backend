@@ -645,6 +645,7 @@ class AssignTeacherToClass(APIView):
         except Exception as e:
             return Response({'status':'error','error':str(e)})
         TeacherClassProfile.objects.filter(campus=campus_id,user=teacher_campus_profile.user).delete()
+        
         for class_id in class_ids:
             campus_class = Class.objects.get(id=class_id)
             TeacherClassProfile.objects.create(school=teacher_campus_profile.school, campus=teacher_campus_profile.campus,user=teacher_campus_profile.user,campus_class=campus_class)
