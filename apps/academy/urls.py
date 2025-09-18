@@ -14,6 +14,9 @@ urlpatterns = [
     path('schools', SchoolsView.as_view(), name='academy_schools'),
     path('subjects', SubjectsView.as_view(), name='academy_subjects'),
     path('terms', TermsView.as_view(), name='academy_terms'),
+    path('user/schools', SchoolView.as_view(), name='admin_school'),
+    path('feedback', FeedbackView.as_view(),),
+
     path('student-profile', StudentProfileView.as_view(), name='academy_student_profile'),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
  

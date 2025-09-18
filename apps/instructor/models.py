@@ -14,7 +14,7 @@ class Teacher(models.Model):
         default=generate_custom_id,
         editable=False,
     )
-    user = models.ForeignKey(User, models.CASCADE, default='',)
+    user = models.ForeignKey(User, models.CASCADE, default=None,)
     is_employed = models.BooleanField(default=False)
     date_time_added = models.DateTimeField(auto_now_add=True,null=True, blank=True)
     cv = models.FileField(default='',blank=True)
@@ -53,7 +53,7 @@ class TeacherSchoolProfile(models.Model):
         default=generate_custom_id,
         editable=False,
     )
-    teacher = models.ForeignKey(Teacher, models.CASCADE, default='', blank=True, null=True)
+    user = models.ForeignKey(User, models.CASCADE, default=None, blank=True, null=True)
     school = models.ForeignKey(School,models.SET_NULL,null=True, default='', blank=True,)
     date_time_added = models.DateTimeField(auto_now_add=True,null=True, blank=True)
     campuses = models.ManyToManyField(Campus,blank=True, default='')
@@ -65,7 +65,7 @@ class TeacherSchoolProfile(models.Model):
 
     def __str__(self):
         try:
-            return f"{self.teacher.user.first_name} {self.school.name}"
+            return f"{self.user.first_name} {self.school.name}"
         except Exception:
             return str(self.id)
 
@@ -89,7 +89,7 @@ class TeacherCampusProfile(models.Model):
         default=generate_custom_id,
         editable=False,
     )    
-    teacher = models.ForeignKey(Teacher, models.CASCADE, default=None, blank=True, null=True)
+    user = models.ForeignKey(User, models.CASCADE, default=None, blank=True, null=True)
     school = models.ForeignKey(School,models.SET_NULL,null=True, default='', blank=True,)
     date_time_added = models.DateTimeField(auto_now_add=True,null=True, blank=True)
     section = models.ForeignKey(Section, on_delete=models.SET_NULL,null=True, default=None)
@@ -104,7 +104,7 @@ class TeacherCampusProfile(models.Model):
 
     def __str__(self):
         try:
-            return f"{self.teacher.user.first_name} {self.school.name}"
+            return f"{self.user.first_name} {self.school.name}"
         except Exception:
             return str(self.id)
 
@@ -129,7 +129,7 @@ class TeacherClassProfile(models.Model):
     )
     
     
-    teacher = models.ForeignKey(Teacher, models.CASCADE, default='', blank=True, null=True)
+    user = models.ForeignKey(User, models.CASCADE, default=None, blank=True, null=True)
     school = models.ForeignKey(School,models.SET_NULL,null=True, default='', blank=True,)
     date_time_added = models.DateTimeField(auto_now_add=True,null=True, blank=True)
     campus = models.ForeignKey(Campus,models.SET_NULL,null=True, blank=True, default='')
@@ -144,7 +144,7 @@ class TeacherClassProfile(models.Model):
 
     def __str__(self):
         try:
-            return f"{self.teacher.user.first_name} {self.school.name}"
+            return f"{self.user.first_name} {self.school.name}"
         except Exception:
             return str(self.id)
 

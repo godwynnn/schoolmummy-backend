@@ -86,7 +86,7 @@ class JobView(APIView):
         job = JobSerializer(Job.objects.get(id=job_id,is_deleted=False),many=False).data
         if request.user.is_authenticated:
             try:
-                job['teacher_application'] = JobApplicationSerializer(JobApplication.objects.get(id=job_id,teacher__user=request.user),many=False).data
+                job['teacher_application'] = JobApplicationSerializer(JobApplication.objects.get(id=job_id,user=request.user),many=False).data
             except Exception:
                 pass
         return Response({'status':'success','job':job},status=status.HTTP_200_OK)
@@ -94,7 +94,7 @@ class JobView(APIView):
 class TeacherJobApplicationsView(APIView):
 
     def get(self, request):
-        applications = JobApplication.objects.filter(teacher__user=request.user,is_deleted=False)
+        applications = JobApplication.objects.filter(user=request.user,is_deleted=False)
         serialized_applications = JobApplicationSerializer(applications,many=True).data
         application_jobs = []
         for application in applications:

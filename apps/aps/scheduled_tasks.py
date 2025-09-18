@@ -234,10 +234,11 @@ class CreateAdminMonthlySubscriptions:
                 ).exists()
 
                 if total_amount > 0 and not exists:
+                    plan_for_invoice = plan_changes.filter(date_time_added__lte=invoice_end).last()
                     payment = Payments.objects.create(
                         user=admin.user,
-                        amount=total_amount,
-                        purpose=f"{admin.user}'s Subscription ({invoice_start} → {invoice_end})"
+                        amount=round(total_amount, 2),
+                        purpose=f"{invoice_start.strftime('%B %Y')}, {plan_for_invoice.name} Subscription"
                     )
                     MonthlySubscription.objects.create(
                         user=admin.user,

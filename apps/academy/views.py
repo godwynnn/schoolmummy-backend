@@ -10,10 +10,11 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 
-from apps.academy.serializers import ClassSerializer, SchoolSerializer, SectionSerializer, StudentSchoolProfileSerializer, SubjectSerializer, TermSerializer
+from apps.academy.serializers import ClassSerializer, FeedbackSerializer, SchoolSerializer, SectionSerializer, StudentSchoolProfileSerializer, SubjectSerializer, TermSerializer
 from apps.authentication.models import Profile
 from apps.instructor.models import TeacherSchoolProfile
-from apps.student.models import StudentSchoolProfile
+from apps.student.models import Student, StudentSchoolProfile
+from apps.academy.serializers import StudentSerializer
 from .models import *
 from sms import settings
 
@@ -21,6 +22,27 @@ from sms import settings
 def get_admin(request):
     admin = Profile.objects.get(user=request.user,is_admin = True)
     return admin
+
+
+def get_all_students(request):
+        try:
+            campus_id = request.data['campus_id']
+            students = Student.objects.filter(campus = campus_id)
+        except KeyError:
+            school_id = request.data['school_id']
+            students = Student.objects.filter(campus__school = school_id)
+        serialized_students = StudentSerializer(students,many=True).data
+        return serialized_students
+
+
+def get_all_schools(request):
+        user_schools = list(School.objects.filter(user=request.user))
+        other_schools = TeacherSchoolProfile.objects.filter(user=request.user)
+        for school in other_schools:
+            user_schools.append(school.school)
+        serialized_schools = SchoolSerializer(user_schools,many=True).data
+        return serialized_schools
+
 
 class AdminCheck():
     
@@ -143,7 +165,7 @@ class StudentProfileView(APIView):
                 return Response({'status':'error', 'error':'You are not authorized to perform this action'},status=status.HTTP_403_FORBIDDEN)
         else:
             try:
-                teacher_school_profile = TeacherSchoolProfile.objects.get(teacher__user = request.user, school = school_id,is_deleted=False)
+                teacher_school_profile = TeacherSchoolProfile.objects.get(user = request.user, school = school_id,is_deleted=False)
             except ObjectDoesNotExist:
                 return Response({'status':'error', 'error':'You are not authorized to perform this action'},status=status.HTTP_403_FORBIDDEN)
         try:
@@ -152,3 +174,40 @@ class StudentProfileView(APIView):
             return Response({'status':'success','student_profile':student_data},status=status.HTTP_200_OK)
         except ObjectDoesNotExist:
             return Response({'status':'error','error':'Student profile not found'},status=status.HTTP_404_NOT_FOUND)
+        
+
+
+class SchoolView(APIView):
+    permission_classes = ([IsAuthenticated])
+    def get(self, request):
+        return Response({'status':'success','schools':get_all_schools(request)},status=status.HTTP_200_OK)
+    
+    def post(self,request):
+        school = SchoolSerializer(data=request.data)
+        if school.is_valid():
+            school=school.save()
+            return Response({'status':'success','school':SchoolSerializer(school,many=False).data, 'schools':get_all_schools(request)},status=status.HTTP_200_OK)
+        else:
+            print('Data error')
+            return Response({'status':'error','error':str(school.errors)},status=status.HTTP_400_BAD_REQUEST)
+        
+    def put(self,request):
+        school = School.objects.get(id=request.data['school_id'])
+        school = SchoolSerializer(instance=school, data=request.data)
+        if school.is_valid():
+            school.save()
+            return Response({'status':'success','schools':get_all_schools(request)},status=status.HTTP_200_OK)
+        else:
+            return Response({'status':'error','error':str(school.errors)},status=status.HTTP_400_BAD_REQUEST)
+       
+
+class FeedbackView(APIView):
+    permission_classes = ([IsAuthenticated])
+
+    def post(self,request):
+        feedback = FeedbackSerializer(data=request.data, partial=True)
+        if feedback.is_valid():
+            feedback=feedback.save(user=request.user)
+            return Response({'status':'success'},status=status.HTTP_200_OK)
+        else:
+            return Response({'status':'error','error':str(feedback.errors)},status=status.HTTP_400_BAD_REQUEST)
