@@ -19,7 +19,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from apps.academy.models import Modules, Topics
 from apps.account.email_sender import EmailSender
 from apps.account.threads import EmailThread
-from apps.classrooms.serializers import AssignmentSerializer, AssignmentSubmissionSerializer, MessageSerializer, ModuleSerializer
+from apps.classrooms.serializers import AssignmentSerializer, AssignmentSubmissionSerializer, ClassroomSerializer, MessageSerializer, ModuleSerializer
 from apps.instructor.models import Teacher
 from apps.pay.models import PartnerCommisions
 from apps.student.models import StudentCourses
@@ -208,20 +208,19 @@ class AssignmentListCreateAPIView(APIView):
 
     def get(self, request):
         term = Term.objects.get(is_current = True)
-        classroom_class = request.GET.get('classroom_class')
-        school_id = request.GET.get('school')
-        campus_id = request.GET.get('campus')
-        assignments = Assignment.objects.filter(classroom_class=classroom_class,school=school_id,campus=campus_id,teacher=Teacher.objects.get(user=request.user), term =term).order_by('due_date')
-        serializer = AssignmentSerializer(assignments, many=True)
-        return Response({"status": "success", "assignments": serializer.data})
+        classroom_id = request.GET.get('classroom_id')
+        assignments = Assignment.objects.filter(classroom = classroom_id).order_by('due_date')
+        serializer = AssignmentSerializer(assignments, many=True).data
+        classroom = ClassroomSerializer(Classroom.objects.get(id=classroom_id)).data
+        return Response({"status": "success", "assignments": serializer,'classroom':classroom}, status=status.HTTP_200_OK)
 
     def post(self, request):
         user = request.user
         serializer = AssignmentSerializer(data=request.data)
 
         if serializer.is_valid():
-            term = Term.objects.get(is_current = True)
-            serializer.save(term=term,teacher=Teacher.objects.get(user=user))   
+            # term = Term.objects.get(is_current = True)
+            serializer.save()   
             return Response(
                 {"status": "success", "assignment": serializer.data},
                 status=status.HTTP_201_CREATED
@@ -268,7 +267,6 @@ class AssignmentListCreateAPIView(APIView):
                 {"status": "success", "assignment": serializer.data},
                 status=status.HTTP_200_OK,
             )
-        print(serializer.errors)
         return Response(
             {"status": "error", "error": str(serializer.errors)},
             status=status.HTTP_400_BAD_REQUEST,
@@ -434,3 +432,38 @@ class GradeSubmissionAPIView(APIView):
         serializer.is_valid(raise_exception=True)
         serializer.save(classroom=classroom)
         return Response({"status": "success", "assignment": serializer.data}, status=status.HTTP_201_CREATED)
+    
+
+class ClassroomsView(APIView):
+    permission_classes = ([IsAuthenticated])
+
+
+    def get(self,request):
+        term = Term.objects.get(is_current = True)
+        classrooms  = ClassroomSerializer(Classroom.objects.filter(user=request.user),many=True).data
+        return Response({'status':'success','classrooms':classrooms}, status=status.HTTP_200_OK)
+    
+
+    def post(self,request):
+        term = Term.objects.get(is_current = True)
+        classroom  = ClassroomSerializer(data=request.data)
+        if classroom.is_valid():
+            classroom = classroom.save(term=term,user=request.user)
+            classroom  = ClassroomSerializer(classroom).data
+            return Response({'status':'success','classroom':classroom}, status=status.HTTP_200_OK)
+        else:
+            return Response({'status':'error','error':str(classroom.errors)}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class ClassroomView(APIView):
+    permission_classes = ([IsAuthenticated])
+
+
+    def get(self,request):
+        term = Term.objects.get(is_current = True)
+        classroom_id = request.GET.get('classroom_id')
+        try:
+            classroom  = ClassroomSerializer(Classroom.objects.get(user=request.user, id=classroom_id)).data
+            return Response({'status':'success','classroom':classroom}, status=status.HTTP_200_OK)
+        except ObjectDoesNotExist:
+            return Response({'status':'error','error':'Classroom not found'}, status=status.HTTP_404_NOT_FOUND)

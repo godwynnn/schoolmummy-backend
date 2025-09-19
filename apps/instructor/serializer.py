@@ -139,8 +139,8 @@ class TeacherCampusProfileSerializer(serializers.ModelSerializer):
             teachers = [] 
             campus_teachers = TeacherCampusProfile.objects.filter(campus= instance.campus.id,is_deleted= False).exclude(id=instance.user)
             for campus_teacher in campus_teachers:
-                teachers.append(campus_teacher.teacher)
-            representation['teachers'] = TeacherSerializer(teachers,many=True).data
+                teachers.append(campus_teacher.user)
+            representation['teachers'] = UserSerializer(teachers,many=True).data
         return representation
 
 

@@ -642,7 +642,7 @@ class TeacherInviteView(APIView):
             subject= "Invitation Rejected - SchoolMummy"
             threading.Thread(target=resend_sendmail,args=(subject, [invitation.school.user.email], message,)).start()    
         invitation.save()
-        return Response( {'profiles':getAllTeacherSchoolProfiles(request), 'status':'success','is_accepted':action=='accept'},status=status.HTTP_202_ACCEPTED)
+        return Response( {'profiles':g(request), 'status':'success','is_accepted':action=='accept'},status=status.HTTP_202_ACCEPTED)
     
 
 

@@ -91,6 +91,27 @@ class MessageSerializer(serializers.ModelSerializer):
         return representation
     
 
+class ClassroomSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Classroom
+        fields = '__all__'
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        if instance.classroom_class:
+            representation['class'] = ClassSerializer(instance.classroom_class,many=False).data
+        if instance.campus:
+            representation['campus'] = CampusSerializer(instance.campus,many=False).data
+        if instance.school:
+            representation['school'] = SchoolSerializer(instance.school,many=False).data
+        representation['participants']  = UserSerializer(instance.participants,many=True).data       
+        try:
+            representation['user']  = UserSerializer(instance.user,many=False).data
+        except Exception:
+            pass
+        return representation
+    
+
 class ModuleSerializer(serializers.ModelSerializer):
     class Meta:
         model = Modules
@@ -126,9 +147,12 @@ class AssignmentSerializer(serializers.ModelSerializer):
         fields = "__all__"
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-        representation['class'] = ClassSerializer(instance.classroom_class,many=False).data
-        representation['campus'] = CampusSerializer(instance.campus,many=False).data
-        representation['school'] = SchoolSerializer(instance.school,many=False).data
+        if instance.classroom_class:
+            representation['class'] = ClassSerializer(instance.classroom_class,many=False).data
+        if instance.campus:
+            representation['campus'] = CampusSerializer(instance.campus,many=False).data
+        if instance.school:
+            representation['school'] = SchoolSerializer(instance.school,many=False).data
         representation['subject'] = SubjectSerializer(instance.subject,many=False).data
         representation['submissions'] = AssignmentSubmissionSerializer(AssignmentSubmission.objects.filter(assignment = instance.id).order_by('-date_time_added'),many=True).data
         return representation

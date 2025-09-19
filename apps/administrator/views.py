@@ -116,11 +116,15 @@ class CustomLoginRequiredMixin(LoginRequiredMixin):
 def get_redirect_url(request):
     return request.META['QUERY_STRING']
 
-
 def get_all_schools(request):
-        schools = School.objects.filter(user=request.user)
-        serialized_schools = SchoolSerializer(schools,many=True).data
-        return serialized_schools
+        # user_schools = list(School.objects.filter(user=request.user))
+        profiles = TeacherSchoolProfile.objects.filter(user=request.user)
+        # for school in other_schools:
+        #     user_schools.append(school.school)
+        # serialized_schools = SchoolSerializer(user_schools,many=True).data
+        serialized_profiles = TeacherSchoolProfileSerializer(profiles,many=True).data
+        return serialized_profiles
+
 
 
 def get_all_students(request):
@@ -171,9 +175,10 @@ class SchoolView(APIView):
         school = SchoolSerializer(data=request.data)
         if school.is_valid():
             school=school.save()
+            TeacherSchoolProfile.objects.create(school=school, user=request.user)
+            TeacherCampusProfile.objects.create(school=school,user=request.user,is_admin = True)
             return Response({'status':'success','school':SchoolSerializer(school,many=False).data, 'schools':get_all_schools(request)},status=status.HTTP_200_OK)
         else:
-            print('Data error')
             return Response({'status':'error','error':str(school.errors)},status=status.HTTP_400_BAD_REQUEST)
         
     def put(self,request):
@@ -295,21 +300,6 @@ class AdminAddCampus(AdminCheck, TemplateView):
 
 
 class AdminCampuses(APIView):
-
-    def get(self, request):
-        template = 'academy/campuses.html'
-        context = contextObj(request)
-        school = self.school
-        campuses = Campus.objects.filter(school = school)
-        context['campuses'] = campuses
-
-        try:
-            context['title'] = 'Campuses | Algoridm Academy'
-        except AttributeError:
-            pass
-        # html  = render_to_string(template,context,request)
-        # context['html'] = html
-        return render(request, template, context)
     
     def post(self,request):
         campus  = CampusSerializer(data=request.data)
