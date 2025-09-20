@@ -1276,9 +1276,9 @@ class MakeAdminCampus(APIView):
             try:
                 teacher_school_profile = TeacherSchoolProfile.objects.get(id = teacher_id, school= school_id )
             except ObjectDoesNotExist: 
-                return Response({'status':'error','error':'Teacher Profile not found for this school'})
+                return Response({'status':'error','error':'Teacher Profile not found for this school'},status=status.HTTP_404_NOT_FOUND)
             
-            school_campuses = Campus.objects.filter(school=teacher_school_profile.school)
+            school_campuses = Campus.objects.filter(school=teacher_school_profile.school.id)
             for campus in school_campuses:
                 if teacher_school_profile.user in campus.admins.all():
                     campus.admins.remove(teacher_school_profile.user)
@@ -1288,7 +1288,11 @@ class MakeAdminCampus(APIView):
                 profile.save()
             for campus_id in campus_ids:
                 campus = Campus.objects.get(id=campus_id,school=school_id)
-                teacher_campus_profile = TeacherCampusProfile.objects.get(user=teacher_school_profile.user,campus=campus,is_deleted=False)
+                try:
+                    teacher_campus_profile = TeacherCampusProfile.objects.get(user=teacher_school_profile.user,campus=campus_id,is_deleted=False)
+                except ObjectDoesNotExist:
+                    return Response({'status':'error','error':'Teacher campus Profile not found for this school'},status=status.HTTP_404_NOT_FOUND)
+
                 teacher_campus_profile.is_admin = True
                 teacher_campus_profile.save()
                 if not teacher_school_profile.user in campus.admins.all():

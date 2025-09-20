@@ -1,3 +1,4 @@
+import threading
 from django.shortcuts import render
 from django.utils import timezone
 from django.core.paginator import Paginator, PageNotAnInteger, EmptyPage
@@ -24,6 +25,7 @@ from apps.instructor.models import Teacher
 from apps.pay.models import PartnerCommisions
 from apps.student.models import StudentCourses
 from apps.student.serializers import CategorySerializer, CourseSerializer
+from apps.utils.email_sender import resend_sendmail
 from .models import *
 from django.contrib.auth.hashers import make_password, check_password
 from django.contrib.auth import login, logout
@@ -92,10 +94,8 @@ class ClassMessgages(APIView):
     def get(self,request):
 
         term = Term.objects.get(is_current = True)
-        classroom_class = request.GET.get('classroom_class')
-        school_id = request.GET.get('school_id')
-        campus_id = request.GET.get('campus_id')
-        messages  = Messages.objects.filter(classroom_class=classroom_class, school = school_id, campus=campus_id, term = term)
+        classroom_id = request.GET.get('classroom_id')
+        messages  = Messages.objects.filter(classroom=classroom_id,)
         messages = MessageSerializer(messages,many=True).data
         return Response({'status':'success','messages':messages}, status=status.HTTP_200_OK)
     
@@ -104,8 +104,8 @@ class ClassMessgages(APIView):
         term = Term.objects.get(is_current = True)
         message  = MessageSerializer(data=request.data)
         if message.is_valid():
-            message = message.save(term=term)
-            messages  = Messages.objects.filter(classroom_class=message.classroom_class, school = message.school, campus=message.campus, term = message.term)
+            message = message.save(sender=request.user)
+            messages  = Messages.objects.filter(classroom=message.classroom)
             messages = MessageSerializer(messages,many=True).data
             return Response({'status':'success','messages':messages}, status=status.HTTP_200_OK)
         else:
@@ -440,7 +440,7 @@ class ClassroomsView(APIView):
 
     def get(self,request):
         term = Term.objects.get(is_current = True)
-        classrooms  = ClassroomSerializer(Classroom.objects.filter(user=request.user),many=True).data
+        classrooms  = ClassroomSerializer(Classroom.objects.filter(user=request.user,is_deleted= False),many=True).data
         return Response({'status':'success','classrooms':classrooms}, status=status.HTTP_200_OK)
     
 
@@ -455,6 +455,44 @@ class ClassroomsView(APIView):
             return Response({'status':'error','error':str(classroom.errors)}, status=status.HTTP_400_BAD_REQUEST)
 
 
+    def delete(self,request):
+        try:
+            classroom  = Classroom.objects.get(id=request.data['classroom_id'], user=request.user)
+            classroom.delete()
+            return Response({'status':'success'}, status=status.HTTP_200_OK)
+        except ObjectDoesNotExist:
+            return Response({'status':'error','error':'Classroom not found'}, status=status.HTTP_400_BAD_REQUEST)
+        
+
+class JoinClassroomView(APIView):
+    permission_classes = ([IsAuthenticated])
+    
+
+    def put(self,request):
+        try:
+            classroom  = Classroom.objects.get(id=request.data['classroom_id'])
+            classroom.participants.add(request.user)
+            classroom  = ClassroomSerializer(classroom).data
+            return Response({'status':'success','classroom':classroom}, status=status.HTTP_200_OK)
+        except ObjectDoesNotExist:
+            return Response({'status':'error','error':'Classroom not found'}, status=status.HTTP_400_BAD_REQUEST)
+
+
+
+class RemoveParticipantView(APIView):
+    permission_classes = ([IsAuthenticated])
+    
+
+    def put(self,request):
+        try:
+            classroom  = Classroom.objects.get(id=request.data['classroom_id'])
+            user= User.objects.get(id=request.data['user_id'])
+            classroom.participants.remove(user)
+            classroom  = ClassroomSerializer(classroom).data
+            return Response({'status':'success','classroom':classroom}, status=status.HTTP_200_OK)
+        except ObjectDoesNotExist:
+            return Response({'status':'error','error':'Classroom not found'}, status=status.HTTP_400_BAD_REQUEST)
+        
 class ClassroomView(APIView):
     permission_classes = ([IsAuthenticated])
 
@@ -463,7 +501,41 @@ class ClassroomView(APIView):
         term = Term.objects.get(is_current = True)
         classroom_id = request.GET.get('classroom_id')
         try:
-            classroom  = ClassroomSerializer(Classroom.objects.get(user=request.user, id=classroom_id)).data
+            classroom  = ClassroomSerializer(Classroom.objects.get(id=classroom_id, is_deleted= False)).data
             return Response({'status':'success','classroom':classroom}, status=status.HTTP_200_OK)
         except ObjectDoesNotExist:
-            return Response({'status':'error','error':'Classroom not found'}, status=status.HTTP_404_NOT_FOUND)
+            return Response({'status':'success','classroom':False}, status=status.HTTP_200_OK)
+
+
+class InviteParticipantView(APIView):
+
+    queryset = ParticipantInvite.objects.all()
+    permission_classes = ([IsAuthenticated])
+
+
+    def post(self,request):
+
+        try:
+            classroom_id = request.data['classroom_id']
+            classroom = Classroom.objects.get(id=classroom_id,user=request.user, is_deleted= False)
+        except ObjectDoesNotExist:
+            return Response( {'status':'error','error':'Classroom not found'},status=status.HTTP_404_NOT_FOUND)
+        # try:
+        #     ParticipantInvite.objects.get(classroom=classroom_id,email=email,is_accepted=False,is_rejected=False,is_deleted = False)
+        #     return Response( {'status':'error','error':'You sent an invite already'},status=status.HTTP_400_BAD_REQUEST)
+        # except ObjectDoesNotExist:
+        try:
+            email = str(request.data['participant_email']).lower()
+            participant_invite = ParticipantInvite.objects.create(email=email,classroom=classroom,invited_by = request.user)
+            invite_email_template = 'classrooms/participant_invite_email.html'
+            context = {}
+            # context['participant'] = participant        
+            context['classroom'] = classroom   
+            context['url'] = f'{settings.HOST_URL}/e-classrooms/{classroom.id}'
+            message = render_to_string(invite_email_template,context)
+            subject= "Classroom Invitation - SchoolMummy"
+            threading.Thread(target=resend_sendmail,args=(subject, [email], message,)).start()
+            return Response( {'status':'success',},status=status.HTTP_202_ACCEPTED)
+        except Exception as e:
+            return Response({'status':'error', 'error':str(e)},status=status.HTTP_400_BAD_REQUEST)
+
