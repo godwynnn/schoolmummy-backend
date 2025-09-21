@@ -990,9 +990,11 @@ class AdminCampuses(APIView):
         campus  = CampusSerializer(data=request.data)
         if campus.is_valid():
             campus = campus.save()
+            print("Campus created")
+            TeacherCampusProfile.objects.create(campus=campus,school=campus.school, user=request.user,is_admin = True)
             return Response({'status':'success','campus':CampusSerializer(campus,many=False).data,'profiles':get_all_school_profiles(request)},status=status.HTTP_200_OK)
         else:
-            return Response({'status':'error','error':campus.errors},status=status.HTTP_200_OK)
+            return Response({'status':'error','error':campus.errors},status=status.HTTP_400_BAD_REQUEST)
         
     @campus_admin_teacher_or_school_owner_check_decorator
     def put(self,request):
@@ -1619,6 +1621,7 @@ class CampusesView(APIView):
         campus  = CampusSerializer(data=request.data)
         if campus.is_valid():
             campus = campus.save()
+            TeacherCampusProfile.objects.create(campus=campus,school=campus.school, user=request.user,is_admin = True)
             return Response({'status':'success','campus':CampusSerializer(campus,many=False).data,'profiles':get_all_school_profiles(request)},status=status.HTTP_200_OK)
         else:
             return Response({'status':'error','error':campus.errors},status=status.HTTP_200_OK)

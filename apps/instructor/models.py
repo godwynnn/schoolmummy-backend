@@ -104,7 +104,7 @@ class TeacherCampusProfile(models.Model):
 
     def __str__(self):
         try:
-            return f"{self.user.first_name} {self.school.name}"
+            return f"{self.user.first_name} {self.campus.name}"
         except Exception:
             return str(self.id)
 
