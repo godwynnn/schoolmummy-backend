@@ -124,6 +124,7 @@ class TeacherClassProfileSerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         representation = super().to_representation(instance)
         representation['class'] = ClassSerializer(instance.campus_class,many=False).data
+        representation['campus'] = CampusSerializer(instance.campus,many=False).data
         # classes = []
         # for campus in campus_profile:
         #     for teacher_class in campus.classes.all():

@@ -23,7 +23,7 @@ from apps.account.threads import EmailThread
 from apps.classrooms.serializers import AssignmentSerializer, AssignmentSubmissionSerializer, ClassroomSerializer, MessageSerializer, ModuleSerializer
 from apps.instructor.models import Teacher
 from apps.pay.models import PartnerCommisions
-from apps.student.models import StudentCourses
+from apps.student.models import StudentCourses, StudentSchoolProfile
 from apps.student.serializers import CategorySerializer, CourseSerializer
 from apps.utils.email_sender import resend_sendmail
 from .models import *
@@ -440,7 +440,11 @@ class ClassroomsView(APIView):
 
     def get(self,request):
         term = Term.objects.get(is_current = True)
-        classrooms  = ClassroomSerializer(Classroom.objects.filter(user=request.user,is_deleted= False),many=True).data
+        user_classrooms = list(Classroom.objects.filter(user=request.user,is_deleted= False))
+        other_classrooms =Classroom.objects.filter(participants=request.user,is_deleted= False)
+        for classroom in other_classrooms.all():
+            user_classrooms.append(classroom)
+        classrooms  = ClassroomSerializer(user_classrooms,many=True).data
         return Response({'status':'success','classrooms':classrooms}, status=status.HTTP_200_OK)
     
 
@@ -471,9 +475,30 @@ class JoinClassroomView(APIView):
     def put(self,request):
         try:
             classroom  = Classroom.objects.get(id=request.data['classroom_id'])
-            classroom.participants.add(request.user)
+            if request.user not in classroom.participants.all():
+                classroom.participants.add(request.user)
             classroom  = ClassroomSerializer(classroom).data
             return Response({'status':'success','classroom':classroom}, status=status.HTTP_200_OK)
+        except ObjectDoesNotExist:
+            return Response({'status':'error','error':'Classroom not found'}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class AddClasView(APIView):
+    permission_classes = ([IsAuthenticated])
+    
+
+    def put(self,request):
+        print(request.data)
+        try:
+            classroom  = Classroom.objects.get(id=request.data['classroom_id'])
+            school_profiles = StudentSchoolProfile.objects.filter(school = request.data['school_id'], current_class = request.data['class_id'], campus = request.data['campus_id'])
+            count = 0
+            for profile in school_profiles:
+                if profile.student.user not in classroom.participants.all():
+                    classroom.participants.add(profile.student.user)
+                    count+=1
+            classroom  = ClassroomSerializer(classroom).data
+            return Response({'status':'success','classroom':classroom,'count':count}, status=status.HTTP_200_OK)
         except ObjectDoesNotExist:
             return Response({'status':'error','error':'Classroom not found'}, status=status.HTTP_400_BAD_REQUEST)
 
