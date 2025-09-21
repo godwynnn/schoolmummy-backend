@@ -488,7 +488,6 @@ class AddClasView(APIView):
     
 
     def put(self,request):
-        print(request.data)
         try:
             classroom  = Classroom.objects.get(id=request.data['classroom_id'])
             school_profiles = StudentSchoolProfile.objects.filter(school = request.data['school_id'], current_class = request.data['class_id'], campus = request.data['campus_id'])
