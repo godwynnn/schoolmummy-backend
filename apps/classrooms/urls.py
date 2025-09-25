@@ -10,18 +10,21 @@ from . import views as cviews
 
 urlpatterns = [
 
-
-    path('classroom', cviews.ClassRoomDashboard.as_view(),
-         name='classroom_dashboard'),
     path('classroom-messages', cviews.ClassMessgages.as_view()),
+    path('classrooms', cviews.ClassroomsView.as_view()),
+    path('join', cviews.JoinClassroomView.as_view()),
+    path('add-class', cviews.AddClasView.as_view()),
+    path('invite', cviews.InviteParticipantView.as_view()),
+    path('remove-participant', cviews.RemoveParticipantView.as_view()),
+    path('classroom', cviews.ClassroomView.as_view()),
     path('classroom-modules', cviews.ClassroomModules.as_view(),
          name='classroom_modules'),
 
-    path('classroom-assigments', cviews.ClassroomAssignmentsView.as_view(),
-         name='classroom_assignments'),
-  path("teacher/assignments", cviews.AssignmentListCreateAPIView.as_view(), name="assignment-list-create"),
+    # path('classroom-assigments', cviews.ClassroomAssignmentsView.as_view(),
+    #      name='classroom_assignments'),
+  path("assignments", cviews.AssignmentListCreateAPIView.as_view(), name="assignment-list-create"),
 #   path("student/assignments", cviews.AssignmentListCreateAPIView.as_view(), name="assignment-list-create"),
-    path("teacher/assignment", cviews.AssignmentDetailAPIView.as_view(), name="assignment-detail"),
+    path("assignment", cviews.AssignmentDetailAPIView.as_view(), name="assignment-detail"),
 
     # Submissions
     path("assignments/<int:pk>/submissions/my/", cviews.MySubmissionsAPIView.as_view(), name="my-submissions"),

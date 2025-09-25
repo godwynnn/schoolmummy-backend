@@ -60,13 +60,13 @@ def get_go_to(request):
 def contextObj(request):
 
     data = {}
-    data['session'] = Sessions.objects.get(is_current=True) 
+    data['session'] = Session.objects.get(is_current=True) 
     return data
 
 
 def getAllTeacherSchoolProfile(request):
-    teacher_profiles = TeacherSchoolProfile.objects.filter(teacher__user=request.user,is_deleted=False)
-    teacher_campuses = TeacherCampusProfile.objects.filter(teacher__user=request.user,is_deleted=False)
+    teacher_profiles = TeacherSchoolProfile.objects.filter(user=request.user,is_deleted=False)
+    teacher_campuses = TeacherCampusProfile.objects.filter(user=request.user,is_deleted=False)
     campuses = []
     for campus in teacher_campuses:
         campuses.append(campus.campus)
@@ -290,7 +290,7 @@ class Dashboard(APIView):
 
     def get(self, request):
         join_requests =  JoinRequestSerializer(JoinRequest.objects.filter(user= request.user).order_by('-date_time_added'),many=True).data
-        school_profiles = TeacherSchoolProfile.objects.filter(teacher__user= request.user,is_deleted=False)
+        school_profiles = TeacherSchoolProfile.objects.filter(user= request.user,is_deleted=False)
         serialized_school_profiles = TeacherSchoolProfileSerializer(school_profiles,many=True).data
         school_ids = []
         for profile in school_profiles:
@@ -573,7 +573,7 @@ class TeacherInviteView(APIView):
             invitation.is_accepted = True
             teacher = Teacher.objects.get(user=invitation.user)
             try:
-                teacher_school_profile = TeacherSchoolProfile.objects.get(teacher__user =invitation.user, school=invitation.school,is_deleted= False )
+                teacher_school_profile = TeacherSchoolProfile.objects.get(user =invitation.user, school=invitation.school,is_deleted= False )
                 return Response( {'error':'Teacher already added', 'status':'error',},status=status.HTTP_202_ACCEPTED)
             except ObjectDoesNotExist:
                 teacher_school_profile = TeacherSchoolProfile.objects.create(teacher = teacher, school=invitation.school )
