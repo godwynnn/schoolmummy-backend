@@ -1,12 +1,12 @@
 from rest_framework import serializers
 
-from apps.academy.models import Attendance, Campus, Class, Feedback, School, Section, Subject, Term
+from apps.academy.models import Attendance, Campus, Feedback, PromotionRule, School, SchoolClass, Section, Session, Subject, Term
 from apps.account.models import Plan
 from apps.administrator.serializers import PlanSerializer
 from apps.authentication.models import User
 from apps.authentication.serializers import UserSerializer
 from apps.instructor.models import Teacher, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
-from apps.student.models import Score, Student, StudentSchoolProfile
+from apps.student.models import PromotionHistory, Score, Student, StudentSchoolProfile
 from apps.student.serializers import StudentSerializer
 
 
@@ -90,7 +90,7 @@ class TeacherCampusSerializer(serializers.ModelSerializer):
 
 class ClassSerializer(serializers.ModelSerializer):
     class Meta:
-        model = Class
+        model = SchoolClass
         fields = '__all__'
 
     def to_representation(self, instance):
@@ -216,3 +216,30 @@ class FeedbackSerializer(serializers.ModelSerializer):
         representation = super().to_representation(instance)
         representation['user'] = UserSerializer(instance.user,many=False).data
         return representation
+    
+
+class PromotionHistorySerializer(serializers.ModelSerializer):
+    student_name = serializers.CharField(source="student_school_profile.student.user.get_full_name", read_only=True)
+    performed_by_name = serializers.CharField(source="performed_by.get_full_name", read_only=True)
+
+    class Meta:
+        model = PromotionHistory
+        fields = "__all__"
+
+class ManualPromotionSerializer(serializers.Serializer):
+    student_ids = serializers.ListField(child=serializers.IntegerField())
+    next_class_id = serializers.IntegerField(required=False)
+    repeat = serializers.BooleanField(default=False)
+    reason = serializers.CharField(required=False, allow_blank=True)
+
+
+
+class SessionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Session
+        fields = "__all__"
+
+class PromotionRuleSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = PromotionRule
+        fields = "__all__"

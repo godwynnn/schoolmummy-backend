@@ -8,9 +8,8 @@ from django.template.loader import render_to_string
 from django.contrib import messages
 from django.http import FileResponse, HttpResponse, JsonResponse
 from django.views.generic.base import TemplateView
-from apps.academy.models import Categories, Modules, School, Section, Topics
+from apps.academy.models import School, Section, Topics
 from apps.academy.serializers import SchoolSerializer
-from apps.academy.views import create_pdf
 from apps.classrooms.models import Assignment, AssignmentSubmission
 from apps.instructor.models import Teacher
 from apps.pay.models import PartnerCommisions
@@ -18,8 +17,6 @@ from apps.student.serializers import (
     ApplicationSerializer,
     AssignmentSerializer,
     AssignmentSubmissionSerializer,
-    CategorySerializer,
-    CourseSerializer,
     ReportSerializer,
     StudentSchoolProfileSerializer,
 )
@@ -70,7 +67,7 @@ class CourseDetails( APIView):
         html = "student/course_details.html"
         context = contextObj(request)
         try:
-            next_session = Sessions.objects.filter(
+            next_session = Session.objects.filter(
                 start_date__gt=datetime.today()
             ).order_by("-start_date")[0]
             context["next_session"] = next_session
@@ -166,7 +163,7 @@ class AddCourse(APIView):
     def get(self, request):
         html = "student/add_course.html"
         try:
-            next_session = Sessions.objects.filter(
+            next_session = Session.objects.filter(
                 start_date__gt=datetime.today()
             ).order_by("-start_date")[0]
         except Exception:
@@ -295,7 +292,7 @@ class AddCourse(APIView):
             pass
 
         try:
-            next_session = Sessions.objects.filter(
+            next_session = Session.objects.filter(
                 start_date__gt=datetime.today()
             ).order_by("-start_date")[0]
         except Exception:
@@ -422,7 +419,7 @@ class MyCourses( TemplateView):
             #     pass
             student["student_count"] = 1
             try:
-                student["session"] = Sessions.objects.get(id=student["session_id"])
+                student["session"] = Session.objects.get(id=student["session_id"])
             except ObjectDoesNotExist:
                 pass
             other_students = (
@@ -466,7 +463,7 @@ class StudentApplications( TemplateView):
         #     except ObjectDoesNotExist:
         #         pass
         #     try:
-        #         application['session'] = Sessions.objects.get(id=application['session_id'])
+        #         application['session'] = Session.objects.get(id=application['session_id'])
         #     except ObjectDoesNotExist:
         #         pass
         #     other_students = Applications.objects.filter(
@@ -509,15 +506,6 @@ class StudentClassrooms( TemplateView):
         return render(request, html, context)
 
 
-class CoursesAndCategories(APIView):
-    serializer_class = CourseSerializer
-
-    def get(self, request):
-        courses = Courses.objects.all()
-        categories = Categories.objects.all()
-        courses = CourseSerializer(courses, many=True).data
-        categories = CategorySerializer(categories, many=True).data
-        return Response(data={"courses": courses, "categories": categories})
 
 
 class MyScoreView( StudentCheck, TemplateView):
@@ -659,7 +647,7 @@ class Apply( TemplateView):
         context["payment"] = payment
         context["title"] = "Apply | Algoridm Academy"
         context["terms"] = Class.objects.all()
-        context["session"] = Sessions.objects.filter(is_current=True)
+        context["session"] = Session.objects.filter(is_current=True)
         context["classes"] = Class.objects.all()
         return render(request, template, context)
 
