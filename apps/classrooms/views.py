@@ -11,25 +11,15 @@ from django.template.loader import render_to_string
 from django.shortcuts import get_object_or_404
 from django.views.generic.edit import FormView
 from django.contrib import messages
-from django.http import HttpResponse, JsonResponse
-from django.views import View
-from django.views.generic.base import TemplateView
-from django.http import HttpResponseRedirect
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
-from apps.academy.models import Modules, Topics
-from apps.account.email_sender import EmailSender
-from apps.account.threads import EmailThread
-from apps.classrooms.serializers import AssignmentSerializer, AssignmentSubmissionSerializer, ClassroomSerializer, MessageSerializer, ModuleSerializer
+from apps.academy.models import Topics
+from apps.classrooms.serializers import AssignmentSerializer, AssignmentSubmissionSerializer, ClassroomSerializer, MessageSerializer
 from apps.instructor.models import Teacher
 from apps.pay.models import PartnerCommisions
 from apps.student.models import StudentCourses, StudentSchoolProfile
-from apps.student.serializers import CategorySerializer, CourseSerializer
 from apps.utils.email_sender import resend_sendmail
 from .models import *
-from django.contrib.auth.hashers import make_password, check_password
-from django.contrib.auth import login, logout
-from django.utils.crypto import get_random_string
 from sms import settings
 from apps.authentication.models import User
 from rest_framework.response import Response

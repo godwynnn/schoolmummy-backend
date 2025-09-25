@@ -193,7 +193,7 @@ class EmailInvoice(models.Model):
     scheduled_email = models.ForeignKey(ScheduledEmail,null=True,on_delete=models.SET_NULL,  default='', blank=True,max_length=200)
     payment = models.ForeignKey(AdsPayments,null=True,on_delete=models.SET_NULL,  default='', blank=True,max_length=200)
     payment_ref = models.CharField(max_length=100, default='',blank=True,)
-    date_time_added = models.DateTimeField(auto_now_add=True,null=True, blank=True)
+    date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
     is_active = models.BooleanField(default=False)
     is_used = models.BooleanField(default=False)
     unpaid_notification_sent = models.BooleanField(default=False)

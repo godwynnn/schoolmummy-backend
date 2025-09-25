@@ -3,7 +3,7 @@ import random
 from django.core.exceptions import ObjectDoesNotExist
 from django.db import models
 from tinymce.models import HTMLField
-from apps.academy.models import Courses, DaysPerWeek, Levels, School, Sessions, Class, Subject,Term,Campus
+from apps.academy.models import School, Session, SchoolClass, Subject,Term,Campus
 from apps.authentication.models import Profile, User
 from apps.pay.models import Payments
 from apps.utils.files import upload_student_files
@@ -20,8 +20,8 @@ class Student(models.Model):
     )
     user= models.OneToOneField(User,on_delete=models.CASCADE, default='')
     campus = models.ForeignKey(Campus,on_delete=models.SET_NULL,null=True, default='',)
-    current_class = models.ForeignKey(Class,on_delete=models.SET_NULL,null=True, default='',)
-    date_admitted= models.DateField(auto_now_add=True,null=True)
+    current_class = models.ForeignKey(SchoolClass,on_delete=models.SET_NULL,null=True, default='',)
+    date_admitted= models.DateField(auto_now=True,null=True)
     passport_photograph= models.FileField(default='',blank=True,upload_to= upload_student_files)
     last_report_card = models.FileField( default='',blank=True,upload_to= upload_student_files,)
     sidn = models.CharField(default='',max_length=200,blank=True)
@@ -31,6 +31,11 @@ class Student(models.Model):
     is_deleted = models.BooleanField(default=False)
     is_admin_created = models.BooleanField(default=False)
     is_parent_created = models.BooleanField(default=False)
+    graduated = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now=True)
+
+
+    
     def __str__(self) -> str:
         try:
             return self.user.get_full_name()
@@ -84,10 +89,11 @@ class StudentSchoolProfile(models.Model):
     )
     student = models.ForeignKey(Student, models.CASCADE, default='', blank=True, null=True)
     school = models.ForeignKey(School,models.SET_NULL,null=True, default='', blank=True,)
-    date_time_added = models.DateTimeField(auto_now_add=True,null=True, blank=True)
+    date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
     campus = models.ForeignKey(Campus,on_delete=models.CASCADE,  blank=True, default=None)
-    current_class = models.ForeignKey(Class,on_delete=models.SET_NULL,null=True, default=None,)
+    current_class = models.ForeignKey(SchoolClass,on_delete=models.SET_NULL,null=True, default=None,)
     is_deleted = models.BooleanField(default=False)
+
     class Meta:
         
         db_table = 'student_school_profiles'
@@ -120,19 +126,16 @@ class Applications(models.Model):
         editable=False,
     )
     user = models.ForeignKey(User, models.CASCADE, default='', blank=True, null=True)
-    class_applied_for = models.ForeignKey(Class, models.CASCADE, default='', blank=True, null=True,)
-    course = models.ForeignKey(Courses, models.DO_NOTHING, default='', blank=True, null=True)
-    level = models.ForeignKey(Levels, models.CASCADE, default='', blank=True, null=True)
+    class_applied_for = models.ForeignKey(SchoolClass, models.CASCADE, default='', blank=True, null=True,)
     learning_mode = models.CharField(max_length=100, default='',blank=False,choices=(('hybrid','hybrid'),('solo','solo')))
-    days = models.ForeignKey(DaysPerWeek, models.DO_NOTHING, default='', blank=True, null=True)
-    session = models.ForeignKey(Sessions, models.DO_NOTHING, default='', blank=True, null=True)
+    session = models.ForeignKey(Session, models.DO_NOTHING, default='', blank=True, null=True)
     payment = models.ForeignKey(Payments,null=True,on_delete=models.SET_NULL,  default='', blank=True,max_length=200 )
     status = models.CharField(max_length=100, default='awaiting payment',blank=False,choices=(('not started','not started'),
                                                                                          ('in progress','in progress'),
                                                                                          ('completed','completed'),
                                                                                          ('awaiting payment','awaiting payment')))
     admission_status = models.CharField(max_length=200,default='pending')
-    date_time_added = models.DateTimeField(auto_now_add=True,null=True, blank=True)
+    date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
     referred_by_user = models.ForeignKey(User, models.CASCADE, default='', blank=True, null=True,related_name='user')
     referred_by_text = models.CharField(max_length=200,default='',blank=True)
     passport_photograph= models.FileField(default='',blank=True,upload_to= upload_student_files)
@@ -187,15 +190,12 @@ class StudentCourses(models.Model):
         default=generate_custom_id,
         editable=False,
     )
-    course = models.ForeignKey(Courses, models.DO_NOTHING, default='', blank=True, null=True)
     user = models.ForeignKey(User, models.DO_NOTHING, default='', blank=True, null=True)
-    level = models.ForeignKey(Levels, models.DO_NOTHING, default='', blank=True, null=True)
-    session = models.ForeignKey(Sessions, models.DO_NOTHING, default='', blank=True, null=True)
-    days = models.ForeignKey(DaysPerWeek, models.DO_NOTHING, default='', blank=True, null=True)
+    session = models.ForeignKey(Session, models.DO_NOTHING, default='', blank=True, null=True)
     status = models.CharField(max_length=100, default='not started',blank=False,choices=(('not started','not started'),
                                                                                          ('in progress','in progress'),
                                                                                          ('completed','completed')))
-    date_time_added = models.DateTimeField(auto_now_add=True,null=True, blank=True)
+    date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
     payment = models.ForeignKey(Payments,null=True,on_delete=models.SET_NULL,  default='', blank=True,max_length=200 )
     payment_ref = models.CharField(max_length=100, default='',blank=False,)
     class Meta:
@@ -235,8 +235,16 @@ class Score(models.Model):
     grade = models.CharField(default='',blank=True,max_length=10)
     comment= models.CharField(default='',max_length=200,blank=True)
     term = models.ForeignKey(Term,on_delete=models.CASCADE, default=None)
-    student_class = models.ForeignKey(Class,on_delete=models.SET_NULL,null=True,default=None)
+    student_class = models.ForeignKey(SchoolClass,on_delete=models.SET_NULL,null=True,default=None)
 
+
+    @property
+    def total(self):
+        return float(self.test) + float(self.final_exam)
+
+    def __str__(self):
+        return f"{self.student_school_profile.student.user.get_full_name()} | {self.subject} | {self.term} => {self.total}"
+    
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=['student_school_profile','subject','term'],name='unique_score')
@@ -329,14 +337,31 @@ class Report(models.Model):
     student_school_profile = models.ForeignKey(StudentSchoolProfile,on_delete=models.SET_NULL,null=True,default=None)
     scores = models.ManyToManyField(Score,default='')
     term = models.ForeignKey(Term,on_delete=models.DO_NOTHING,default = None)
-    student_class = models.ForeignKey(Class,on_delete=models.SET_NULL,null=True,blank=True,default=None)
+    student_class = models.ForeignKey(SchoolClass,on_delete=models.SET_NULL,null=True,blank=True,default=None)
     comment= models.CharField(default='',max_length=200,blank=True)
     pin = models.ForeignKey(ReportPin,on_delete=models.SET_NULL,null=True,blank=True,default=None)
     days_present = models.IntegerField(default=0)
     days_absent = models.IntegerField(default=0)
     term_days = models.IntegerField(default=60)
+    average = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
+    position = models.PositiveIntegerField(null=True, blank=True)  # class rank
+    grade = models.CharField(max_length=5, blank=True, null=True)
+    remarks = models.TextField(blank=True, null=True)
+    generated_at = models.DateTimeField(auto_now=True)
+
+    def calculate_totals_and_average(self):
+        scores_qs = self.scores.all()
+        totals = [s.total for s in scores_qs]
+        total_score = sum(totals) if totals else 0
+        average = (total_score / len(totals)) if totals else 0
+        self.total_score = total_score
+        self.average = average
+        self.save()
+        return self.total_score, self.average
+
     
     class Meta:
+        ordering = ["-generated_at"]
         constraints = [
             models.UniqueConstraint(fields=['student_school_profile','term'],name='unique_report')
         ]
@@ -352,6 +377,32 @@ class Report(models.Model):
 
     def __str__(self):
         try:
-            return f"{self.student.user.first_name}"
+            return f"{self.student_school_profile.student.user.first_name}"
         except Exception:
             return str(self.id)
+
+
+
+
+class PromotionHistory(models.Model):
+    AUTO = "auto"
+    MANUAL = "manual"
+
+    PROMOTION_TYPES = [
+        (AUTO, "Automatic"),
+        (MANUAL, "Manual"),
+    ]
+
+    student_school_profile = models.ForeignKey(StudentSchoolProfile, on_delete=models.CASCADE, related_name="promotion_history")
+    from_class = models.ForeignKey(SchoolClass, on_delete=models.SET_NULL, null=True, related_name="promoted_from")
+    to_class = models.ForeignKey(SchoolClass, on_delete=models.SET_NULL, null=True, related_name="promoted_to")
+    promotion_type = models.CharField(max_length=10, choices=PROMOTION_TYPES)
+    performed_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL)
+    reason = models.TextField(blank=True, null=True)
+    promoted_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-promoted_at"]
+
+    def __str__(self):
+        return f"{self.student_school_profile.student.user.get_full_name()} {self.from_class} -> {self.to_class} ({self.promotion_type})"

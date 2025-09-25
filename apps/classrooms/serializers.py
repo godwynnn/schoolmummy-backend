@@ -1,7 +1,7 @@
 from rest_framework import serializers
 from django.contrib.auth.models import AnonymousUser, User
 from rest_framework.authtoken.models import Token
-from apps.academy.models import Categories, Courses,Modules, Section
+from apps.academy.models import Section
 from apps.academy.serializers import SubjectSerializer
 from apps.authentication.models import Profile
 from apps.authentication.serializers import UserSerializer
@@ -33,7 +33,7 @@ class CampusSerializer(serializers.ModelSerializer):
 
 class ClassSerializer(serializers.ModelSerializer):
     class Meta:
-        model = Class
+        model = SchoolClass
         fields = '__all__'
 
     def to_representation(self, instance):
@@ -111,15 +111,6 @@ class ClassroomSerializer(serializers.ModelSerializer):
             pass
         return representation
     
-
-class ModuleSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Modules
-        fields = '__all__'
-
-
-
-
   
 
 class AssignmentSubmissionSerializer(serializers.ModelSerializer):

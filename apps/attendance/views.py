@@ -13,7 +13,6 @@ from rest_framework.views import APIView, status
 from django.core.exceptions import ObjectDoesNotExist
 from apps.academy.models import Attendance, Campus
 from apps.academy.serializers import AttendanceSerializer
-from apps.academy.views import create_pdf
 from apps.authentication.models import User
 from django.template.loader import render_to_string
 from apps.instructor.models import Teacher
@@ -143,6 +142,14 @@ class Attendances(APIView):
         attendances =AttendanceSerializer(Attendance.objects.filter(user=request.user),many=True).data
         return Response({'status':'success','attendances':attendances,'message':message})
 
+
+class CampusAttendancesView(APIView):
+    permission_classes = ([IsAuthenticated])
+
+    def get(self,request):
+        # campus_id = request.data['campus_id']
+        attendances =AttendanceSerializer(Attendance.objects.filter(campus=request.GET.get('campus_id')),many=True).data
+        return Response({'status':'success','attendances':attendances})
 
 
 class Records(APIView):

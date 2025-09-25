@@ -1,8 +1,8 @@
 from datetime import datetime
 from rest_framework import serializers
 
-from apps.academy.models import Campus, Class, ProfessionalProfile, School, Section, Sessions, Subject, Term
-from apps.account.models import Plan
+from apps.academy.models import Campus, SchoolClass, School, Section, Session, Subject, Term
+from apps.account.models import Plan, ProfessionalProfile
 from apps.administrator.models import TeacherInvite
 from apps.authentication.models import User
 from apps.authentication.serializers import UserSerializer
@@ -59,7 +59,7 @@ class StudentSerializer(serializers.ModelSerializer):
         representation = super().to_representation(instance)
         representation = representation
         try:
-            representation['current_class'] = ClassSerializer(Class.objects.get(id= representation['current_class']),many=False).data
+            representation['current_class'] = ClassSerializer(SchoolClass.objects.get(id= representation['current_class']),many=False).data
         except Exception:
             pass
         try:
@@ -160,7 +160,7 @@ class ScoreSerializer(serializers.ModelSerializer):
     
 class ClassSerializer(serializers.ModelSerializer):
     class Meta:
-        model = Class
+        model = SchoolClass
         fields = '__all__'
 
     def to_representation(self, instance):
@@ -200,7 +200,7 @@ class TeacherSchoolProfileSerializer(serializers.ModelSerializer):
 
 class SessionSerializer(serializers.ModelSerializer):
     class Meta:
-        model = Sessions
+        model = Session
         fields = '__all__'
 
 

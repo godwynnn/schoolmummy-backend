@@ -60,7 +60,7 @@ def get_go_to(request):
 def contextObj(request):
 
     data = {}
-    data['session'] = Sessions.objects.get(is_current=True) 
+    data['session'] = Session.objects.get(is_current=True) 
     return data
 
 

@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from apps.academy.models import Campus, Class, School, Section, Sessions, Subject, Term
+from apps.academy.models import Campus, SchoolClass, School, Section, Session, Subject, Term
 from apps.account.models import Plan
 from apps.administrator.models import TeacherInvite
 from apps.authentication.models import User

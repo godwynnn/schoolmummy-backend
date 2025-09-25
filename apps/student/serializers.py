@@ -2,23 +2,12 @@ from rest_framework import serializers
 from django.contrib.auth.models import AnonymousUser, User
 from rest_framework.authtoken.models import Token
 
-from apps.academy.models import Categories, Courses, Class, School, Section
+from apps.academy.models import School, Section
 from apps.authentication.serializers import UserSerializer
 from apps.classrooms.models import Assignment, AssignmentSubmission
 from .models import *
 
 
-
-class CourseSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Courses
-        fields = '__all__'
-
-
-class CategorySerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Categories
-        fields = '__all__'
 
 
 class SubjectSerializer(serializers.ModelSerializer):
@@ -41,7 +30,7 @@ class ScoreSerializer(serializers.ModelSerializer):
 
 class SessionSerializer(serializers.ModelSerializer):
     class Meta:
-        model = Sessions
+        model = Session
         fields = '__all__'
 
 
@@ -120,7 +109,7 @@ class SectionSerializer(serializers.ModelSerializer):
 
 class ClassSerializer(serializers.ModelSerializer):
     class Meta:
-        model = Class
+        model = SchoolClass
         fields = '__all__'
 
     def to_representation(self, instance):
@@ -179,3 +168,12 @@ class AssignmentSubmissionSerializer(serializers.ModelSerializer):
         representation['student'] = StudentSerializer(instance.student).data
         return representation
   
+
+
+class PromotionHistorySerializer(serializers.ModelSerializer):
+    student_name = serializers.CharField(source="student_school_profile.student.user.get_full_name", read_only=True)
+    performed_by_name = serializers.CharField(source="performed_by.get_full_name", read_only=True)
+
+    class Meta:
+        model = PromotionHistory
+        fields = "__all__"

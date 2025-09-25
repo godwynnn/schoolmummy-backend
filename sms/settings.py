@@ -90,6 +90,7 @@ INSTALLED_APPS = [
     'apps.account',
     'apps.community',
     'apps.aps',
+    "django_apscheduler",
     'apps.email',
     'apps.job',
     'django_cleanup.apps.CleanupConfig',

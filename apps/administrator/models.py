@@ -46,7 +46,7 @@ class Administrator(models.Model):
         editable=False,
     )
     user = models.ForeignKey(User, models.CASCADE, default='')
-    date_time_added = models.DateTimeField(auto_now_add=True,null=True, blank=True)
+    date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
     plan_is_expired = models.BooleanField(default=False)
 
     class Meta:
@@ -83,7 +83,7 @@ class TeacherInvite(models.Model):
     # user=models.ForeignKey(User,on_delete=models.CASCADE,null=True,blank=False)
     email = models.EmailField(max_length=254, default='', blank=False)
     school=models.ForeignKey(School,on_delete=models.CASCADE,null=True,blank=False)
-    date_time_added = models.DateTimeField(auto_now_add=True)
+    date_time_added = models.DateTimeField(auto_now=True)
     is_accepted = models.BooleanField(default=False)
     is_rejected = models.BooleanField(default=False)
     is_deleted = models.BooleanField(default=False)
