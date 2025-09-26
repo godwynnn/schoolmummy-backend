@@ -1,0 +1,182 @@
+<div class="tab-pane  show uk-width-1-1 uk-height-1-1 uk-position-relative uk-child-width-1-1 " style=""
+    id="nav-messages" role="tabpanel" aria-labelledby="nav-messages-tab">
+    <div id="message-container" class="uk-position-absolute bottom-0 top-0 mb-5 p-2 mt-3 pb-3 uk-overflow-auto 
+                    uk-width-1-1">
+
+    </div>
+
+    <div class="uk-position-absolute bottom-0 border-top uk-width-1-1">
+        <div class="bg-white uk-width-1-1 uk-position-relative">
+
+            <form action="" id="message-form">
+                <div class="uk-child-width-expand uk-grid-small m-0 p-1 uk-width-1-1" uk-grid>
+                    <div class="uk-width-1-6 uk-text-center p-0">
+                        <button class="btn  p-1 rounded-circle btn-light" type="button"
+                            style="height: 40px;width: 40px;"><i class="fa fa-paperclip text-gray-dark"></i></button>
+                    </div>
+                    <div class="m-0 p-0">
+                        <textarea class="uk-textarea rounded-0 border-0 bg-transparent" rows="1" style="resize: none;"
+                            placeholder="Type a message" name="message" id="message"></textarea>
+
+                        <input type="hidden" class="form-control rounded-0 border-0" value="{{request.user.id}}"
+                            placeholder="Type a message" name="user">
+                        <input type="hidden" class="form-control rounded-0 border-0" value="{{classroom.id}}"
+                            placeholder="Type a message" name="classroom">
+                        {% csrf_token %}
+
+                    </div>
+                    <div class="uk-width-1-6 uk-text-center p-0">
+
+                        <button class="btn p-1 rounded-circle btn-light uk-disabled" id="message-send-btn"
+                            style="height: 40px;width: 40px;" type="submit"><i
+                                class="fa fa-paper-plane text-gray-dark"></i></button>
+
+                    </div>
+
+                </div>
+            </form>
+
+        </div>
+    </div>
+</div>
+
+<script>
+
+    $('#message-tab-btn').on('click', function () {
+        let scroll_to_bottom = document.getElementById('message-container');
+        scroll_to_bottom.scrollTop = scroll_to_bottom.scrollHeight;
+        $('#new-message-indicator').addClass('uk-hidden')
+
+    })
+
+    $('#message').on('input', function () {
+        let message = $(this)
+        if (message.val().length > 0) {
+            $('#message-send-btn').removeClass('uk-disabled')
+        }
+        else {
+            $('#message-send-btn').addClass('uk-disabled')
+        }
+    })
+
+
+    var loaded_messages_ids = []
+
+    $(window).ready(function (e) {
+        $.ajax({
+            beforeSend: function () {
+                showProgress()
+            },
+            complete: function () {
+
+                showProgress(value = 100)
+            },
+
+            url: "{% url 'classroom_messages' %}",
+            type: 'GET',
+            data: { 'classroom_id': '{{classroom.id}}', 'loaded_message_ids': [] },
+            success: function (response) {
+
+                if (response['success']) {
+                    $('#message-container').append(response['html_messages'])
+                    loaded_messages_ids= response['loaded_message_ids']
+                    
+                }
+
+
+
+            },
+            error: function (xhr, status, error) {
+
+            }
+        });
+
+
+    })
+
+
+
+    function reloadMessage() {
+
+        $.ajax({
+            beforeSend: function () {
+            },
+            complete: function () {
+            },
+
+            url: "{% url 'classroom_messages' %}",
+            type: 'GET',
+            data: { 'classroom_id': '{{classroom.id}}', 'loaded_message_ids': loaded_messages_ids },
+            success: function (response) {
+
+                if (response['success']) {
+
+
+
+                    $('#message-container').append(response['html_messages'])
+                    
+                    if (response['messages'].length) {
+                        
+                        loaded_messages_ids=response['loaded_message_ids']
+                        $('#new-message-indicator').removeClass('uk-hidden')
+                    }
+
+
+
+
+                }
+
+            },
+            error: function (xhr, status, error) {
+                // alert('An error occured. We are aware and are working on it')
+            }
+        });
+    }
+
+    setInterval(() => {
+        reloadMessage()
+    }, 2000);
+
+
+    $('#message-form').submit(function (e) {
+        e.preventDefault();
+        var message = $('#message')
+        var form_data = new FormData(this);
+        message.val('')
+        $.ajax({
+            beforeSend: function () {
+
+              
+            },
+            complete: function () {
+
+               
+
+            },
+
+            url: "{% url 'classroom_messages' %}",
+            type: 'post',
+            data: form_data,
+            contentType: false,
+            cache: false,
+            processData: false,
+            success: function (response) {
+                if (response['success']) {
+                    loaded_messages_ids.push(response['message']['id'])
+                    $('#message-container').append(response['html_message'])
+                    let scroll_to_bottom = document.getElementById('message-container');
+                    scroll_to_bottom.scrollTop = scroll_to_bottom.scrollHeight;
+                    $('#new-message-indicator').removeClass('uk-hidden')
+                }
+
+            },
+            error: function (xhr, status, error) {
+
+            }
+        });
+
+
+    })
+
+
+</script>

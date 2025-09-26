@@ -1,0 +1,94 @@
+<div class="tab-pane  position-relative  uk-height-1-1 uk-width-1-1" id="nav-assignments" role="tabpanel"
+    aria-labelledby="nav-assignments-tab">
+    <div class="uk-child-width-expand uk-grid-small uk-flex uk-flex-row border-bottom p-2 px-3" uk-grid>
+        <div class="">
+            <p class="text-dark uk-text-lead uk-text-bold">Assignments</p>
+        </div>
+        <div class="uk-text-right">
+            <button class="btn btn-primary rounded-3 btn-sm" title="Add new assignment" uk-tooltip>
+                <span uk-icon="icon: plus; ratio: 1"></span></button>
+        </div>
+
+    </div>
+
+    <div class="p-0  uk-position-absolute top-0 mt-5 uk-width-1-1">
+
+        <div class="p-0 header-navbar navbar-sticky classroom uk-width-1-1 position-relative shadow-none "
+            style="z-index: 2;">
+            <div class="uk-child-width-1-1">
+
+                <ul class="nav nav-tabs classroom course-nav uk-child-width-expand m-0  bg-white" uk-tab id="nav-tab"
+                    role="tablist">
+                    <li class="p-1"><a class="nav-item nav-link active rounded-pill " data-bs-toggle="tab"
+                            href="#nav-active-assignments" role="tab" aria-controls="nav-active-assignments-tab"
+                            aria-selected="true">
+                            <span><i class="fa fa-tasks mx-2 font-16 pt-2"></i></span> <span
+                                class="uk-visible@s font-16">Active
+                            </span> </a></li>
+                    <li class="p-1"><a class="nav-item nav-link  rounded-pill "
+                            data-bs-toggle="tab" href="#nav-pending-assignments" role="tab"
+                            aria-controls="nav-pending-assignments-tab" aria-selected="true">
+                            <span><i class="fa fa-tasks-alt mx-2 font-16  pt-2"></i></span> <span
+                                class="uk-visible@s font-16">Pending
+                            </span> </a></li>
+
+
+                </ul>
+
+            </div>
+        </div>
+    </div>
+    <div class="tab-content tutori-course-content uk-width-1-1 px-0   uk-height-1-1" id="nav-tabContent"
+        style="z-index: 1;">
+        <div class="tab-pane  show active uk-position-relative  uk-height-1-1 uk-width-1-1" style=""
+            id="nav-active-assignments" role="tabpanel" aria-labelledby="nav-active-assignments-tab">
+            <div id="assignments-container" class="uk-position-absolute bottom-0 top-0  mt-5 uk-overflow-auto p-2
+uk-width-1-1">
+            </div>
+        </div>
+
+        <div class="tab-pane uk-position-relative  uk-height-1-1 uk-width-1-1" style="" id="nav-pending-assignments"
+            role="tabpanel" aria-labelledby="nav-pending-assignments-tab">
+
+        </div>
+    </div>
+
+
+
+</div>
+
+
+<script>
+    $(window).ready(function (e) {
+        $.ajax({
+            beforeSend: function () {
+                showProgress()
+            },
+            complete: function () {
+
+                showProgress(value = 100)
+
+            },
+
+            url: "{% url 'classroom_assignments' %}",
+            type: 'GET',
+            data: { 'classroom_id': '{{classroom.id}}' },
+            success: function (response) {
+
+
+                if (response['success']) {
+                    $('#assignments-container').append(response['html_assignments'])
+
+                }
+
+            },
+            error: function (xhr, status, error) {
+
+            }
+        });
+
+
+    })
+
+
+</script>

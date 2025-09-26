@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+
+{% load static %}
+{% autoescape off %}
+
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <title>{{title}}</title>
+
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <meta name="description" content="" />
+    <meta name="keywords" content="">
+    <meta name="author" content="" />
+    <meta name="MobileOptimized" content="320">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;800;900&amp;display=swap"
+        rel="stylesheet">
+    <!-- favicon links -->
+    {% if settings.logo %}
+    <link rel="shortcut icon" type="image/ico" href="/media/algoridm/ads-favicon.png" />
+    {% endif %}
+    {% include 'ads_base/stylesheets.html' %}
+
+    <script src="{% static 'ads_base/js/uikit.min.js' %}"></script>
+    <script src="{% static 'ads_base/js/uikit-icons.min.js' %}"></script>
+
+    <!-- stylesheet end -->
+</head>
+
+<body>
+
+    {% block content %}
+
+
+    {% endblock content %}
+
+
+    {% endautoescape %}
+
+</body>
+
+</html>

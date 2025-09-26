@@ -1,0 +1,562 @@
+{% load static %}
+
+
+<div id="password-comfirm-modal" class="uk-flex-top" uk-modal tabindex="-1">
+    <div
+        class="uk-modal-dialog bg-transparent uk-padding-large uk-modal-body uk-margin-auto-vertical rounded-5 uk-overflow-hidden">
+        <div class="uk-padding-large bg-white rounded-5">
+            <p class="uk-text-bold uk-text-center">Enter your password to proceed</p>
+            <form action="" autocomplete="off">
+
+                <p class="woocommerce-form-row woocommerce-form-row--wide form-row form-row-wide">
+                    <!-- <label for="level">Password &nbsp;<span class="required">*</span></label> -->
+                    <input class="form-control" type="password" name="password" id="password"
+                        placeholder="Enter password">
+                </p>
+                <div class="uk-child-width-1-2 uk-grid">
+                    <div class="uk-text-center">
+                        <button class="btn btn-outline-dark btn-radius uk-modal-close" type="button">Cancel</button>
+
+                    </div>
+                    <div class="uk-text-center">
+                        <button class="btn btn-primary btn-radius uk-modal-close" id="password-form-submit-btn"
+                            target-form="">Submit</button>
+
+                    </div>
+                </div>
+            </form>
+        </div>
+
+    </div>
+</div>
+
+<div id="danger-message-modal" class="uk-flex-top" uk-modal tabindex="-1" style="">
+    <div
+        class="uk-modal-dialog bg-transparent uk-padding-large uk-modal-body uk-margin-auto-vertical rounded-5 uk-overflow-hidden">
+        <div class="uk-padding-large bg-white rounded-5 uk-text-center">
+            <i class="fa fa-3x fa-times-circle text-danger"></i>
+            <p id="danger-modal-message" class="text-dark uk-text-lead"></p>
+            <div class="uk-text- mt-5">
+                <button class="btn btn-outline-dark btn-radius uk-modal-close" type="button">Close</button>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<div id="success-message-modal" class="uk-flex-top" uk-modal tabindex="-1" style="">
+    <div
+        class="uk-modal-dialog bg-transparent uk-padding-large uk-modal-body uk-margin-auto-vertical rounded-5 uk-overflow-hidden">
+        <div class="uk-padding-large bg-white rounded-5 uk-text-center">
+            <i class="fa fa-3x fa-check-circle text-success"></i>
+            <p id="success-modal-message" class="text-dark uk-text-lead"></p>
+            <div class="uk-text-center mt-5">
+                <button class="btn btn-outline-dark btn-radius uk-modal-close" type="button">Close</button>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+<script src="{% static 'base/uikit/js/uikit.min.js' %}"></script>
+<script src="{% static 'base/uikit/js/uikit-icons.min.js' %}"></script>
+<!-- Bootstrap 5:0 -->
+<script src="{% static 'base/vendors/bootstrap/js/bootstrap.js' %}"></script>
+<!-- Counterup -->
+<script src="{% static 'base/vendors/counterup/waypoint.js' %}"></script>
+<script src="{% static 'base/vendors/counterup/jquery.counterup.min.js' %}"></script>
+<!--  Owl Carousel -->
+<script src="{% static 'base/vendors/owl/owl.carousel.min.js' %}"></script>
+<!-- Isotope -->
+<script src="{% static 'base/vendors/isotope/jquery.isotope.js' %}"></script>
+<script src="{% static 'base/vendors/isotope/imagelaoded.min.js' %}"></script>
+<!-- Animated Headline -->
+<script src="{% static 'base/vendors/animated-headline/animated-headline.js' %}"></script>
+<!-- Magnific Popup -->
+<script src="{% static 'base/vendors/magnific-popup/jquery.magnific-popup.min.js' %}"></script>
+
+<script src="{% static 'base/js/script.js' %}"></script>
+
+<script src="{% static 'base/js/fileupload.js' %}"></script>
+
+
+<script>
+
+    function calculateDistance(lat1, lon1, lat2, lon2, unit) {
+        if ((lat1 == lat2) && (lon1 == lon2)) {
+            return 0;
+        }
+        else {
+            var radlat1 = Math.PI * lat1 / 180;
+            var radlat2 = Math.PI * lat2 / 180;
+            var theta = lon1 - lon2;
+            var radtheta = Math.PI * theta / 180;
+            var dist = Math.sin(radlat1) * Math.sin(radlat2) + Math.cos(radlat1) * Math.cos(radlat2) * Math.cos(radtheta);
+            if (dist > 1) {
+                dist = 1;
+            }
+            dist = Math.acos(dist);
+            dist = dist * 180 / Math.PI;
+            dist = dist * 60 * 1.1515;
+            if (unit == "K") { dist = dist * 1.609344 }
+            if (unit == "N") { dist = dist * 0.8684 }
+            return dist;
+        }
+    }
+
+    function showError(error) {
+        switch (error.code) {
+            case error.PERMISSION_DENIED:
+                UIkit.notification("You need to allow access to your location to use this app", 'danger');
+                break;
+            case error.POSITION_UNAVAILABLE:
+                UIkit.notification("We couldn't get your location. You may not be able to use some features", 'danger');
+                break;
+            case error.TIMEOUT:
+                UIkit.notification("We couldn't get your location. You may not be able to use some features", 'danger');
+                break;
+            case error.UNKNOWN_ERROR:
+                UIkit.notification("We couldn't get your location. You may not be able to use some features", 'danger');
+
+                break;
+        }
+    }
+
+    function startScanner() {
+        // alert(distance*1000)
+
+
+        // To enforce the use of the new api with detailed scan results, call the constructor with an options object, see below.
+        const qrScanner = new QrScanner(
+
+            document.getElementById('reader'),
+            result => {
+
+                $('.scan-region-highlight-svg').css('stroke', 'green');
+                $.ajax({
+                    beforeSend: function () {
+                        qrScanner.stop()
+                        $('#camera-container').addClass('uk-hidden')
+                        showProgress()
+                    },
+                    complete: function () {
+                        showProgress(value = 100)
+                    },
+                    url: "{{request.path}}",
+                    type: 'post',
+                    data: {
+                        'user_id': result.data, 'csrfmiddlewaretoken': '{{csrf_token}}',
+                    },
+
+                    success: function (response) {
+
+                        // UIkit.notification(response['message'], response['status']);
+                        $('#attendance-main').addClass('uk-hidden')
+                        $('#attendance-message').html(response['html'])
+                        $('#attendance-message').removeClass('uk-hidden')
+                        setTimeout(() => {
+                            $('#camera-container').removeClass('uk-hidden')
+                            $('#attendance-message').empty()
+                            $('#attendance-message').addClass('uk-hidden')
+
+                            $('#attendance-main').removeClass('uk-hidden')
+
+                            qrScanner.start()
+
+                        }, 2000);;
+
+                    },
+                    error: function (xhr, status, error) {
+                        UIkit.notification(error, 'danger')
+                        setTimeout(() => {
+                            qrScanner.start()
+
+                        }, 2000);;
+                    }
+                });
+            },
+            {
+                onDecodeError: () => {
+
+                    $('.scan-region-highlight-svg').css('stroke', 'white')
+                }, returnDetailedScanResult: true,
+                alsoTryWithoutScanRegion: true,
+                highlightScanRegion: true,
+                highlightCodeOutline: true
+            },
+        );
+        cameraList = []
+        QrScanner.listCameras().then(result => {
+            cameraList = result
+            cameraList.forEach(camera => {
+                cameraList[cameraList.indexOf(camera)] = camera.id
+            });
+            qrScanner.setCamera(cameraList[0]);
+
+            cameraLength = cameraList.length
+            button = $('#camera-switch')
+            button.attr('value', 0)
+            $('#camera-switch').on('click', function () {
+                buttonvalue = button.attr('value')
+                if (buttonvalue < (cameraLength - 1)) {
+                    buttonvalue++
+                }
+                else {
+                    buttonvalue = 0
+                }
+                qrScanner.setCamera(cameraList[buttonvalue]);
+                button.attr('value', buttonvalue)
+            })
+            qrScanner.start().then(result => {
+                qrScanner.$overlay.style.stroke = 'white'
+                button.removeClass('uk-hidden')
+            });
+        });
+
+    }
+    function getLocation(callBack) {
+        if (navigator.geolocation) {
+            // $('#retry-container').addClass('uk-hidden')
+
+            navigator.geolocation.getCurrentPosition(callBack, showError);
+        } else {
+            UIkit.notification("Geolocation is not supported by this browser.", 'danger');
+        }
+    }
+
+
+    function markAttendance(position) {
+        // let distance = calculateDistance(position.coords.latitude,
+        //     position.coords.longitude, '{{campus.latitude}}',
+        //     '{{campus.longitude}}', 'K')
+        // if (distance * 1000 > 20) {
+        //     alert(distance * 1000)
+        //     UIkit.notification("You are outside allowed scan area.", 'danger');
+        //     $('#retry-container').removeClass('uk-hidden')
+        //     return
+
+        // }
+
+        $.ajax({
+            beforeSend: function () {
+                showProgress()
+            },
+            complete: function () {
+
+                showProgress(value = 100)
+
+            },
+            url: url,
+            type: 'get',
+            data: {
+                'csrfmiddlewaretoken': '{{csrf_token}}', 'lat': position.coords.latitude, 'lon': position.coords.longitude
+            },
+            success: function (response) {
+
+                if (response['message']) {
+                    UIkit.notification(response['message'], response['status']);
+                }
+
+            },
+            error: function (xhr, status, error) {
+
+            }
+        });
+
+
+    }
+
+
+    $('.attendance-btn').on('click', function (e) {
+        url = $(this).attr('request-url')
+        getLocation(markAttendance)
+    })
+
+    function closeContentModal(){
+        UIkit.modal($('#content-modal')).hide();
+    }
+
+    function bindEvents() {
+
+
+        $('.container-content-btn').unbind('click')
+
+        $('.container-content-btn').on('click', function (e) {
+            url = $(this).attr('content-url')
+            target = '#' + $(this).attr('target')
+
+            $.ajax({
+                beforeSend: function () {
+                    showProgress()
+                },
+                complete: function () {
+
+                    showProgress(value = 100)
+
+                },
+                url: url,
+                type: 'get',
+                data: {
+                    'csrfmiddlewaretoken': '{{csrf_token}}',
+                },
+                success: function (response) {
+
+                    $(target).html(response['html'])
+
+                },
+                error: function (xhr, status, error) {
+
+                }
+            });
+
+
+        })
+
+        $('.content-modal-btn').unbind('click')
+
+
+        $('.content-modal-btn').on('click', function (e) {
+            $('#content-modal-body').html('')
+            url = $(this).attr('content-url')
+
+            $.ajax({
+                beforeSend: function () {
+                    showProgress()
+                },
+                complete: function () {
+
+                    showProgress(value = 100)
+
+                },
+                url: url,
+                type: 'get',
+                data: {
+                    'csrfmiddlewaretoken': '{{csrf_token}}',
+                },
+                success: function (response) {
+
+                    $('#content-modal-body').html(response['form'])
+                    UIkit.modal($('#content-modal')).show();
+
+                    updateEvents()
+
+                },
+                error: function (xhr, status, error) {
+                    UIkit.modal($('#content-modal')).hide();
+
+                    UIkit.notification('Oops! Something went wrong', 'error');
+
+                }
+            });
+
+
+        })
+        $('.app-content-btn').unbind('click')
+        $('.app-content-btn').on('click', function (e) {
+            e.preventDefault()
+            path = $(this).attr('href')
+            $.ajax({
+                beforeSend: function () {
+                    showProgress()
+                },
+                complete: function () {
+
+                    showProgress(value = 100)
+
+                },
+                url: '{% url "academy" %}',
+                type: 'get',
+                data: {
+                    'csrfmiddlewaretoken': '{{csrf_token}}', 'path': String(path).split('#')[1],
+                },
+                success: function ({ title, html }) {
+                    window.title = title
+                    history.pushState({}, 'settungs', path)
+                    $('#workspace').html(html)
+                    updateEvents()
+                },
+                error: function (xhr, status, error) {
+
+                }
+            });
+
+
+        })
+
+
+        $('.search-list').unbind('input')
+        $('.search-list').on('input', function () {
+            var targets_left_counter = 0
+            var input = $(this)
+            var target = input.attr('target')
+            var target_elements = $('.' + target).toArray()
+            var target_params = input.attr('target-params').split(',')
+            target_elements.forEach(targetElement => {
+                for (let i = 0; i < target_params.length; i++) {
+                    try {
+
+                        if (targetElement.getAttribute(target_params[i]).toLowerCase().includes(input.val().toLowerCase())) {
+
+                            $(targetElement).removeClass('uk-hidden')
+                            break
+                        }
+
+                        else {
+
+                            $(targetElement).addClass('uk-hidden')
+
+                        }
+                    } catch (error) {
+
+                    }
+
+
+                }
+
+
+            });
+            var targets_left = $('.' + target).toArray()
+            targets_left.forEach(target => {
+                if (!$(target).css('display').includes('none')) {
+                    targets_left_counter += 1
+                }
+
+            });
+
+            if (targets_left_counter) {
+                $('.not-found').remove()
+            }
+            else {
+                $('.not-found').remove()
+
+                $('.' + target + '-container').append("<p class='not-found uk-text-danger uk-text-center'>" + target + " not found</p>")
+            }
+        })
+
+    }
+
+
+    function showProgress(value = 0.1) {
+
+        UIkit.util.ready(function () {
+            var bar = document.getElementById('js-progressbar');
+            bar.classList.remove("uk-hidden")
+
+            var animate = setInterval(function () {
+                if ((bar.value > 95) || (bar.value == 100) && value < 100) {
+                    bar.value = Math.floor(Math.random() * 100)
+                }
+                bar.value += value;
+
+                if ((bar.value >= bar.max || value == 100)) {
+                    bar.classList.add("uk-hidden")
+
+                    clearInterval(animate);
+                }
+
+            }, 5);
+        }
+        )
+    }
+
+
+    $('.hide-show-dropdown').on('click', function () {
+        if ($(this).hasClass('fa-chevron-up')) {
+            $(this).removeClass('fa-chevron-up').addClass('fa-chevron-down')
+
+        }
+        else if ($(this).hasClass('fa-chevron-down')) {
+            $(this).addClass('fa-chevron-up').removeClass('fa-chevron-down')
+        }
+
+    })
+
+
+    function updateEvents() {
+
+        $(document).ready(function () {
+            bindEvents()
+            // Create a new MutationObserver 
+            const observer = new MutationObserver((mutations) => {
+                bindEvents()
+            });
+
+            // Configure the observer to watch for changes 
+            const config = { attributes: true, childList: false, subtree: true };
+            let dynamicContainers = $('.dynamic-content-container').toArray()
+
+            dynamicContainers.forEach(element => {
+                observer.observe(element, config);
+            });
+
+            observer.observe(document.getElementById('workspace'), config);
+
+            // Later, you can disconnect the observer when you no longer need it 
+            // observer.disconnect();    
+        })
+    }
+
+    updateEvents()
+    $(window).ready(function () {
+        return
+        path = window.location
+        $.ajax({
+            beforeSend: function () {
+                showProgress()
+            },
+            complete: function () {
+
+                showProgress(value = 100)
+
+            },
+            url: path,
+            type: 'get',
+            data: {
+                'csrfmiddlewaretoken': '{{csrf_token}}', 'path': String(path).split('#')[1],
+            },
+            success: function ({ title, html }) {
+                window.title = title
+                window.history.pushState(null, path)
+                $('#workspace').html(html)
+                updateEvents()
+
+            },
+            error: function (xhr, status, error) {
+
+            }
+        });
+
+
+    })
+
+
+    $(window).ready(function () {
+        path = String(window.location.pathname)
+        links = $('a').toArray()
+        links.forEach(element => {
+            active_link = $(element)
+            if ( path.startsWith(active_link.attr('href'))) {
+                active_link.addClass('bg-info-light')
+            }
+        });
+    })
+
+    // UIkit.offcanvas($('#side-nav')).show();
+    
+    // setInterval(() => {
+    //    if($('#offcanvas-inner').css('display') == 'none' && $('#side-nav').css('display') != 'none'){
+    //             UIkit.offcanvas($('#side-nav')).hide()
+    //    }
+    //    else if ($('#offcanvas-inner').css('display') != 'none' && $('#side-nav').css('display') == 'none'){
+    //     UIkit.offcanvas($('#side-nav')).show()
+
+    //    }
+    // }, 500);
+
+    
+
+
+</script>

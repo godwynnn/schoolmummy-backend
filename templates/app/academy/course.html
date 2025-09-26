@@ -1,0 +1,47 @@
+{% load humanize %}
+
+<div class="course-grid course-style-3 bg-white">
+
+
+    <div class="course-content">
+
+        <p class="text-dark uk-text-large uk-margin-remove"> <a href="#" class="text-dark">{{application.course.name}}
+            </a> </p>
+        <p>{{application.course.certificate}}</p>
+        <div class="course-meta-info">
+            <div class="row">
+                {% if application.course.instructor %}
+                <div class="author me-3">
+                    <span class="uk-margin-right text-dark">Instructor</span> <img
+                        src="{{application.course.instructor.image.url}}" alt="" class="img-fluid">
+                    <a href="#">{{application.course.instructor.name}}</a>
+                </div>
+                {% endif %}
+                <div>
+                    <span class="students text-dark"><i
+                            class="far fa-users-class me-2"></i>{{application.student_count}}
+                    </span>
+                </div>
+
+            </div>
+        </div>
+
+        <div class="course-footer mt-20 d-flex align-items-center justify-content-between">
+            <!-- <div class="course-price">₦{{course.price|floatformat:2|intcomma}}</div> -->
+
+
+            {% if application.is_in_progress %}
+            <span class="text-blue">In progress </span> {% elif application.is_completed %}
+            <span class="text-green"> Completed </span>
+            {% elif application.is_not_started %}
+            <span class="text-dark">
+                Not started
+            </span> {% endif%}
+            <!-- {% if application.is_in_progress %}
+
+            <a href="{% url 'apply' %}" class="btn btn-main rounded-3 btn-sm">Join class</a>
+            {% endif %} -->
+        </div>
+
+    </div>
+</div>

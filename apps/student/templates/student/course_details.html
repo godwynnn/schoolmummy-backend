@@ -1,0 +1,257 @@
+{% extends 'students/base.html' %}
+
+{% block content %}
+
+<section class="page-wrapper p-4">
+    <div class="tutori-course-content ">
+        <div class="container">
+            <div class="row justify-content-center">
+
+                <div class="col-12">
+                    <p class="font-md uk-text-bold">{{course.name}}</p>
+                    {% if course.is_foundation %}
+                    <p class="">
+                        <span class="p-1 border border-2 uk-text-bold border-primary rounded-2 text-primary">Foundation
+                            course</span>
+                        <span class="bg-dark text-white p-1 rounded-2 px-2 uk-text-bold">Free</span>
+                    </p>
+                    {% endif %}
+                </div>
+                {% if course_applications and course.is_foundation %}
+
+                {% else %}
+                {% if pending %}
+                <div class="col-12 mt-4">
+                    <button class="bg-light text-gray  rounded-3"><i class="fa fa-plus"></i> Add course</button>
+                    <div uk-dropdown="mode:hover;" style="left: 0px !important;width: 200px;"
+                        class="p-3 rounded-4 shadow-none bg-gray-dark">
+                        <p class="text-white">You already have a running program. Complete it to add
+                            another</p>
+
+                    </div>
+                </div>
+                {% elif in_progress %}
+                <div class="col-12 mt-4">
+                    <button class="bg-light text-gray  rounded-3"><i class="fa fa-plus"></i> Add course</button>
+                    <div uk-dropdown="mode:hover;" style="left: 0px !important;width: 200px;"
+                        class="p-3 rounded-4 shadow-none bg-gray-dark">
+                        <p class="text-white">You already have a running program on this course. Complete it to add
+                            another</p>
+
+                    </div>
+                </div>
+                {% elif not next_session %}
+                <div class="col-12 mt-4">
+                    <button class="bg-light text-gray  rounded-3"><i class="fa fa-plus"></i> Add course</button>
+                    <div uk-dropdown="mode:hover;" style="left: 0px !important;width: 200px;"
+                        class="p-3 rounded-4 shadow-none bg-gray-dark">
+                        <p class="text-white">There is no upcoming session yet. Check back later</p>
+
+                    </div>
+                </div>
+                {% else %}
+
+                <div class="col-12 mt-4">
+                    <a href="{% url 'student_add_course' %}?id={{course.id}}" class="btn btn-primary rounded-3"><i
+                            class="fa fa-plus"></i> Add course</a>
+                </div>
+                {% endif %}
+                {% endif %}
+
+                <!-- <p class="uk-text-lead uk-text-bold mt-5 border-bottom text-gray">Summary</p> -->
+                <div class="row">
+                    <p class="uk-text-bold mt-5 uk-text-lead">Your applications</p>
+
+                    {% if course_applications %}
+                    {% for application in course_applications %}
+                    <div class="col-lg-6 col-xl-6 col-sm-6 mt-3">
+                        <div class="rounded-4 p-3 border bg-white">
+                            {% if not application.course.is_foundation %}
+                            <p class="uk-text-bold"> <span
+                                    class="p-2 bg-primary-blue-light rounded-5 px-4 text-primary">{{application.level.name}}</span>
+                            </p>
+                            {% endif %}
+                            <p class=" mt-1"><span class="uk-text-bold uk-margin-small-right"><i
+                                        class="far fa-clock"></i> </span>
+                                {% if application.course.is_foundation %}
+                                {{application.course.duration}}
+                                {% else %}
+                                {{application.level.duration}}
+                                {% endif %}
+                            </p>
+                            <p><span class="uk-text-bold  uk-margin-small-right"> <i
+                                        class="fa fa-circle-notch"></i></span> {{application.status}}
+                            </p>
+                        </div>
+
+                    </div>
+                    {% endfor %}
+                    {% else %}
+                    <div class="col-12 uk-text-center">
+                        <p>You have no previous application</p>
+                    </div>
+
+                    {% endif %}
+                    <div class="col-12">
+
+                    </div>
+                </div>
+                <div class="row mt-5">
+
+                    <div class="col-lg-12 col-xl-12">
+
+
+                        <!-- <div class="course-header-wrapper">
+                                <div class="course-thumb">
+                                    <img src="assets/images/course/lg-course.html" alt="" class="img-fluid w-100">
+                                </div>
+
+                                <div class="course-single-header">
+                                    <h2 class="course-title">{{course.name}} </h2>
+                                    <p>{{course.short_description}}
+                                    </p>
+                                    {% if course.student_count == 0 %}
+
+                                    {% else %}
+                                    <div class="course-header-meta">
+                                        <ul class="inline-list list-info">
+
+                                            <li><i class="fa fa-user me-2"></i>{{course.student_count}} enrolled
+                                                students
+                                            </li>
+                                        </ul>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div> -->
+
+
+                        <div>
+                            <ul class="uk-child-width-expand nav nav-tabs course-nav border-bottom" uk-tab id="nav-tab"
+                                role="tablist">
+                                <li class=""><a class="nav-item nav-link active" id="nav-home-tab" data-bs-toggle="tab"
+                                        href="#nav-home" role="tab" aria-controls="nav-home-tab"
+                                        aria-selected="true">Description</a></li>
+                                <li><a href="#nav-topics" class="nav-item nav-link" id="nav-topics-tab"
+                                        data-bs-toggle="tab">Curriculum</a></li>
+
+                            </ul>
+                        </div>
+                        <div class="tab-content tutori-course-content mt-4" id="nav-tabContent">
+                            <div class="tab-pane fade show active" id="nav-home" role="tabpanel"
+                                aria-labelledby="nav-home-tab">
+                                <div class="single-course-details ">
+                                    <p>{{course.full_description}}</p>
+
+                                </div>
+                            </div>
+
+                            <div class="tab-pane fade" id="nav-topics" role="tabpanel" aria-labelledby="nav-topics-tab">
+
+                                {% if course.is_foundation and modules %}
+                                <div class="mt-4">
+                                    <ul class="uk-nav-default shadow-none uk-width-1-1 border rounded-3 p-0 overflow-hidden"
+                                        uk-nav>
+                                        {% for module in modules %}
+
+                                        <li class="uk-parent">
+                                            <a href="#"
+                                                class="text-dark p-3 {% cycle 'bg-white' 'bg-light' %}">{{module.subject}}
+                                                <span class=" px-2 bg-primary-blue-light rounded-3 text-dark">
+                                                    {{module.duration_hour}}hr.{{module.duration_minutes}}
+                                                    min</span>
+                                                {% for topic in topics %}
+                                                {% if topic.module.id == module.id %}
+                                                {% if forloop.counter < 2 %} <span uk-nav-parent-icon></span>
+                                                    {% endif %}
+
+                                                    {% endif %}
+                                                    {% endfor %}
+                                            </a>
+
+                                            <ul class="uk-nav-sub uk-margin-left">
+                                                {% for topic in topics %}
+                                                {% if topic.module.id == module.id %}
+
+                                                <li class="p-1 border-bottom">{{topic.title}}</li>
+
+                                                {% endif %}
+                                                {% endfor %}
+                                            </ul>
+                                        </li>
+
+                                        {% endfor %}
+                                    </ul>
+
+                                </div>
+                                {% for level in course.levels.all %}
+                                <div class="mt-4" id="nav-{{level.id}}">
+                                    <ul class="uk-nav-default shadow-none uk-width-1-1 border rounded-3 overflow-hidden"
+                                        uk-nav>
+                                        <li class="uk-parent ">
+                                            <a href="" class="text-dark p-3 uk-text-lead bg-gray">{{level.name}}
+                                                <span uk-nav-parent-icon></span>
+                                            </a>
+                                            <ul class="uk-nav-sub p-3 rounded-3">
+
+
+
+                                                <ul class="uk-nav-default shadow-none uk-width-1-1 border rounded-3 p-0 overflow-hidden"
+                                                    uk-nav>
+                                                    {% for module in modules %}
+                                                    {% if module.level == level %}
+                                                    <li class="uk-parent">
+                                                        <a href="#"
+                                                            class="text-dark p-3 {% cycle 'bg-white' 'bg-light' %}">{{module.subject}}
+                                                            <span
+                                                                class=" px-2 bg-primary-blue-light rounded-3 text-dark">
+                                                                {{module.duration_hour}}hr.{{module.duration_minutes}}
+                                                                min</span>
+                                                            {% for topic in topics %}
+                                                            {% if topic.module.id == module.id %}
+                                                            {% if forloop.counter < 2 %} <span uk-nav-parent-icon>
+                                                                </span>
+                                                                {% endif %}
+
+                                                                {% endif %}
+                                                                {% endfor %}
+                                                        </a>
+
+                                                        <ul class="uk-nav-sub uk-margin-left">
+                                                            {% for topic in topics %}
+                                                            {% if topic.module.id == module.id %}
+
+                                                            <li class="p-1 border-bottom">{{topic.title}}</li>
+
+                                                            {% endif %}
+                                                            {% endfor %}
+                                                        </ul>
+                                                    </li>
+                                                    {% endif %}
+                                                    {% endfor %}
+                                                </ul>
+
+
+                                            </ul>
+
+
+                                        </li>
+
+
+                                    </ul>
+                                </div>
+                                {% endfor %}
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</section>
+
+{% endblock content %}

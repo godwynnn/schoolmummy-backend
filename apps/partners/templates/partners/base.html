@@ -1,0 +1,168 @@
+{% load static %}
+{% autoescape off %}
+<!DOCTYPE html>
+<html lang="zxx">
+
+<!-- Mirrored from themeturn.com/tf-db/Algoridm-demo/Algoridm/index.html by HTTrack Website Copier/3.x [XR&CO'2014], Thu, 22 Jun 2023 19:06:56 GMT -->
+
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <meta name="description" content="Algoridm Platforms - Success by quality">
+    <meta name="keywords"
+        content="education,Algoridm,instructor,lms,online,instructor,Algoridm Platforms,bootstrap,kindergarten,tutor,e learning">
+    <meta name="author" content="Algoridm Platforms">
+
+    <link rel="shortcut icon" type="image/ico" href="/media/resources/algoridm/partners-icon-white.png" />
+
+    <title>{{title}}</title>
+
+    <!-- Mobile Specific Meta-->
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    {% include 'base/stylesheets.html' %}
+</head>
+
+<body id="top-header">
+
+    {% include 'partners/heading.html' %}
+    {% if messages %}
+    {% for message in messages %}
+    <div class="alert uk-position-fixed uk-text-center uk-width-1-1
+    alert-{% if message.tags == 'error' %}danger{% elif message.tags == 'success' %}success{% endif %} messages"
+        role="alert" style="z-index: 1000">
+        {{ message }}
+    </div>
+    {% endfor %}
+
+    {% endif %}
+
+
+    {% block content %}
+
+
+    {% endblock content %}
+
+
+    {% include 'partners/footer.html' %}
+
+
+
+    {% endautoescape %}
+
+
+
+
+
+    <!-- 
+    Essential Scripts
+    =====================================-->
+    {% include 'base/scripts.html' %}
+    <script text="javascript">
+
+        function copyToClipboard(element) {
+
+            navigator.clipboard.writeText($(element).attr('copytext'));
+            $(element).text('Copied')
+            $(element).addClass('uk-animation-fade')
+            setTimeout((a) => {
+                $(element).text(a);
+                $(element).removeClass('uk-animation-fade')
+            }, 2000, 'Copy')
+        }
+
+
+
+        setTimeout(fade_out, 5000);
+        function fade_out() {
+            $(".messages").fadeOut().empty();
+        }
+
+        function hideElement(el) {
+            el.fadeOut()
+            el.addClass('uk-hidden')
+        }
+        $("form")[0].reset(); // this is to reset the form 
+
+
+        $('.level').on('change', function () {
+            if (this.selectedIndex == 1) {
+                $('.D').removeClass('uk-hidden')
+                $('.AD').addClass('uk-hidden')
+            }
+
+            else if (this.selectedIndex == 2) {
+                $('.AD').removeClass('uk-hidden')
+                $('.D').addClass('uk-hidden')
+            }
+        })
+
+        $('.show-password-eye').on('click', function () {
+            var btn = $(this)
+
+            $('#password').attr('type', 'text')
+            $('.hide-password-eye').removeClass('uk-hidden')
+            $('.show-password-eye').addClass('uk-hidden')
+        })
+
+
+        $('.hide-password-eye').on('click', function () {
+            var btn = $(this)
+            $('#password').attr('type', 'password')
+            $('.show-password-eye').removeClass('uk-hidden')
+            $('.hide-password-eye').addClass('uk-hidden')
+
+        })
+
+
+
+        $('.password-eye').on('click', function () {
+
+            $('#password').attr('type', 'text')
+            $('.password-eye').removeClass('fa-eye')
+            $('.password-eye').addClass('fa-eye-slash')
+
+
+        })
+
+
+        // $('.fa-eye').on('click', function () {
+
+        //     $('#access_pin').attr('type', 'text')
+
+        // })
+
+        // $('.1day').on('click',function(){
+        //     $('.1').removeClass('uk-hidden')
+        //     $('.2').addClass('uk-hidden')
+        //     $('.3').addClass('uk-hidden')
+
+        // })
+
+        // $('.2days').on('click',function(){
+        //     $('.2').removeClass('uk-hidden')
+        //     $('.1').addClass('uk-hidden')
+        //     $('.3').addClass('uk-hidden')
+
+        // })
+
+        // $('.3days').on('click',function(){
+        //     $('.3').removeClass('uk-hidden')
+        //     $('.1').addClass('uk-hidden')
+        //     $('.2').addClass('uk-hidden')
+
+        // })
+
+
+        $('#existing').on('click', function () {
+            $('#existing-form').removeClass('uk-hidden')
+
+            $('#new-form').addClass('uk-hidden')
+        })
+
+        $('#new').on('click', function () {
+            $('#new-form').removeClass('uk-hidden')
+            $('#existing-form').addClass('uk-hidden')
+        })
+    </script>
+</body>
+
+</html>

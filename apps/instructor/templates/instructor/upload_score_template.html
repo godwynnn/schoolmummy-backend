@@ -1,0 +1,153 @@
+{% autoescape off %}
+{% load static %}
+
+<section class="woocommerce">
+    <div class="container">
+        <div class="">
+            <div class="p-2 border-bottom">
+                <p class="uk-text-bold m-0 uk-text-left uk-text-lead">Upload {{subject.name}} Score - {{class.name}}</p>
+
+            </div>
+            <form method="post" enctype="multipart/form-data"
+                action="{% url 'instructor_upload_score_template' class_id=class.id subject_id=subject.id %}"
+                id="upload-score-template" class="register p-4">
+
+                {% csrf_token %}
+                <!-- <div class="js-upload uk-placeholder uk-text-center">
+                    <span uk-icon="icon: cloud-upload"></span>
+                    <span class="uk-text-middle">Drop file here or </span> -->
+                    <div id="fileUpload">
+
+                    </div>
+                <!-- </div> -->
+
+                <!-- <progress id="js-progressbar-2" class="uk-progress" value="0" max="100" hidden></progress> -->
+
+
+                <!-- <div class="row">
+
+                    <div class="col-xl-12">
+                        <p class="woocommerce-form-row woocommerce-form-row--wide form-row form-row-wide">
+                            <label>Choose file (xls, xlsx) &nbsp;<span class="required">*</span></label>
+                            <input type="file" class="form-control" name="template" id="template"
+                                placeholder="Choose file">
+                        </p>
+                    </div>
+
+                </div> -->
+
+                 <p class="woocommerce-FormRow form-row mt-4 uk-text-center">
+                    <button type="submit" class="btn-primary btn btn-sm rounded-2" name="register"
+                        value="Register">Upload
+                        score</button>
+                </p> 
+
+
+            </form>
+        </div>
+    </div>
+</section>
+
+<script>
+
+    $('#upload-score-template').submit(function (e) {
+        e.preventDefault()
+        let form = $(this)
+        let url = form.attr('action')
+        var form_data = new FormData(this);
+        $.ajax({
+            beforeSend: function () {
+                showProgress()
+            },
+            complete: function () {
+                showProgress(value = 100)
+            },
+            url: url,
+            type: 'post',
+            data: form_data,
+            processData: false,
+            contentType: false,
+            success: function (response) {
+
+                $('#ca').val('')
+                $('#test').val('')
+                $('#exam').val('')
+                $('#search-students').val('')
+                UIkit.notification(response['message'], response['status']);
+                if (response['html']) {
+
+                    $('#scores-container').html(response['html']).animate()
+                }
+            },
+            error: function (xhr, status, error) {
+
+            }
+        });
+
+
+    })
+    
+    $('#fileUpload').fileUpload({'multiple':false})
+
+
+    // var bar = document.getElementById('js-progressbar-2');
+
+    // UIkit.upload('.js-upload', {
+
+    //     url: "{% url 'instructor_download_score_template' class_id=class.id subject_id=subject.id %}",
+    //     multiple: false,
+    //     type:'POST',
+    //     method:'POST',
+
+    //     beforeSend: function () {
+    //     //    alert('uploading')
+    //     },
+    //     beforeAll: function () {
+    //     //    alert('Before all')
+    //     },
+    //     load: function () {
+    //         // alert('Loaded')
+    //     },
+    //     error: function () {
+    //         // alert('error uploading')
+    //     },
+    //     complete: function () {
+    //         // alert('completed')
+    //     },
+
+    //     loadStart: function (e) {
+    //         // alert('Loading started')
+
+    //         bar.removeAttribute('hidden');
+    //         bar.max = e.total;
+    //         bar.value = e.loaded;
+    //     },
+
+    //     progress: function (e) {
+    //         // alert('in progess')
+
+    //         bar.max = e.total;
+    //         bar.value = e.loaded;
+    //     },
+
+    //     loadEnd: function (e) {
+    //         alert('completed loading')
+    //         bar.max = e.total;
+    //         bar.value = e.loaded;
+    //     },
+
+    //     completeAll: function () {
+    //         alert('completed all')
+
+    //         setTimeout(function () {
+    //             bar.setAttribute('hidden', 'hidden');
+    //         }, 1000);
+
+    //         alert('Upload Completed');
+    //     }
+
+    // });
+
+</script>
+
+{% endautoescape %}

@@ -1,0 +1,70 @@
+
+{% extends 'ads_base/base.html' %}
+{% load static %}
+{% block content %}
+<section class="section-instructors mb-5 pt-4">
+    <div class="container">
+        <div>
+            <p class="uk-text-bold"> <span class="uk-text-lead ">{{website.business_name}} </span>
+            </p>
+
+        </div>
+
+        <div class="p-0 header-navbar navbar-sticky classroom uk-width-1-1 position-relative shadow-none "
+            style="z-index: 2;">
+            <div class="uk-child-width-expand">
+
+                <ul class="nav nav-tabs classroom course-nav uk-child-width-expand m-0  bg-white" uk-tab id="nav-tab"
+                    role="tablist">
+                    <li class="p-1"><a class="nav-item nav-link active rounded-pill " id="nav-overview-tab"
+                            data-bs-toggle="tab" href="#nav-overview" role="tab" aria-controls="nav-overview-tab"
+                            aria-selected="true">
+                            <span><i class="fa fa-circle-info mx-2 font-sm-14 pt-2"></i></span> <span
+                                class="uk-visible@s font-sm-14">Overview
+                            </span> </a></li>
+                    <li class=" p-1"><a class="nav-item nav-link  rounded-pill" id="nav-services-tab"
+                            data-bs-toggle="tab" href="#nav-services" role="tab" aria-controls="nav-services-tab"
+                            aria-selected="true"><span><i class="fa fa-bolt mx-2 font-sm-14 pt-2"></i></span> <span
+                                class="uk-visible@s font-sm-14  ">Services </span></a>
+                    </li>
+
+                    <li class=" p-1"><a class="nav-item nav-link  rounded-pill" id="nav-billings-tab"
+                        data-bs-toggle="tab" href="#nav-billings" role="tab" aria-controls="nav-billings-tab"
+                        aria-selected="true"><span><i class="fa fa-credit-card mx-2 font-sm-14 pt-2"></i></span> <span
+                            class="uk-visible@s font-sm-14  ">Billing </span></a>
+                </li>
+                    <li class="p-1"><a href="#nav-milestones" class="nav-item nav-link  rounded-pill"
+                            id="nav-milestones-tab" data-bs-toggle="tab" aria-controls="nav-milestones-tab"><span><i
+                                    class="fa fa-tasks mx-2 font-sm-14  pt-2"></i></span> <span
+                                class="uk-visible@s font-sm-14">Milestones
+                            </span></a></li>
+
+                    <li class="p-1"><a class="nav-item nav-link  rounded-pill " id="nav-settings-tab"
+                            data-bs-toggle="tab" href="#nav-settings" role="tab" aria-controls="nav-settings-tab"
+                            aria-selected="true">
+                            <span><i class="fa fa-cogs mx-2 font-sm-14  pt-2"></i></span> <span
+                                class="uk-visible@s font-sm-14">Settings
+                            </span> </a></li>
+
+                </ul>
+
+            </div>
+        </div>
+
+
+
+        <div class="tab-content tutori-course-content uk-width-1-1 px-0  uk-height-1-1" id="nav-tabContent"
+            style="z-index: 1;">
+
+            {% include 'ads_core/website/overview.html' %}
+            {% include 'ads_core/website/milestones.html' %}
+            {% include 'ads_core/website/services.html' %}
+            {% include 'ads_core/website/billings.html' %}
+            {% include 'ads_core/website/settings.html' %}
+
+        </div>
+
+
+    </div>
+</section>
+{% endblock content %}

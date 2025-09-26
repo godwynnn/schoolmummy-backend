@@ -1,0 +1,21 @@
+<div class=" mt-3">
+    <p class="uk-text-bold"><span class="bg-gray rounded-pill p-2 px-3">Active subscriptions</span> </p>
+
+    {% if website.payment_plan == 'full' %}
+    {% include 'ads/website/service_billing.html' %}
+
+    {% elif website.payment_plan == 'recharge' %}
+    {% include 'ads/website/recharge_ui.html' %}
+
+    <div>
+        <a href="" class="btn btn-sm bg-yellow btn-light rounded-2 mt-5">Buy this website for
+            {% if website.category == 'business' %}₦150,000.00
+            {% elif website.category == 'ecommerce' %} ₦300,000.00
+            {% elif website.category == 'blog' %} ₦250,000
+            {% elif website.category == 'portfolio' %}₦100,000.00 
+            {% endif %} </a>
+    </div>
+    {% endif %}
+</div>
+
+

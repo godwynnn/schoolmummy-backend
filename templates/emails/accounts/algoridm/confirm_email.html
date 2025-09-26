@@ -1,0 +1,46 @@
+{% extends 'algoridm/base.html' %}
+
+{% block content %}
+<section class="page-wrapper woocommerce single mt-0 pt-0 ">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-6 col-xl-5">
+                <div class="login-form shadow-none rounded-3 border ">
+                    <div class="form-header text-left">
+                        <p class="mb-3 uk-text-lead">Confirm your email</p>
+                        <p>Enter the 6 digits code sent to your email <b>{{email}}</b></p>
+
+                    </div>
+                    <form class="woocommerce-form woocommerce-form-login login" method="post"
+                        action="{{request.build_absolute_uri}}">
+                        {% csrf_token %}
+                        <p class="woocommerce-form-row woocommerce-form-row--wide form-row form-row-wide">
+                            <label for="token">Enter Code&nbsp;<span class="required">*</span></label>
+                            <input type="text" class="woocommerce-Input woocommerce-Input--text input-text form-control"
+                                name="token" id="token" autocomplete="token" value=""
+                                placeholder="Enter code">
+                        </p>
+                        <div class="row justify-content-center">
+                            <div class="col">
+                                <a href="#">Didn't get code? Resend</a>
+                            </div>
+                            <div class="uk-text-right col">
+                                <button type="submit" class="btn btn-primary rounded-3 btn-sm"
+                                name="login" value="Log in">Proceed</button>
+                            </div>
+                            
+                            
+                        </div>
+                    
+                        
+                        <!-- <p class="woocommerce-register mt-5">
+                            Don't have an account yet? <a href="{% url 'signup'%}?redirect_url={{redirect_url}}&app_public={{app_public}}"
+                                class="text-decoration-underline">Sign Up for Free</a>
+                        </p> -->
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock content %}

@@ -1,0 +1,120 @@
+<div id="classroom-side-nav" class="uk-height-viewport p-0 border-0 
+uk-position-relative uk-width-1-5 uk-visible@m">
+    <div class="uk-flex uk-flex-column p-2  uk-width-1-1">
+        <div class="uk-text-left">
+            <a href="{% url 'student_dashboard' %}">
+                <img src="/media/resources/algoridm/academy-logo.png" alt="" class="img-fluid " style="width: 100px;" />
+            </a>
+        </div>
+
+        <div class="mt-5 p-1 bg-info-light rounded-5">
+            <div class="rounded-5 uk-overflow-hidden">
+                <ul class="uk-nav-default uk-child-width-1-1 m-0" uk-tab>
+
+                    <li class="p-1"><a
+                            class="btn btn-radius border-0 p-3 active px-1 text-dark uk-child-width-expand uk-grid-small m-0"
+                            aria-controls="nav-dashboard-tab" data-bs-toggle="tab" uk-grid href="#nav-dashboard">
+                            <i class="fa fa-home uk-margin-small-right uk-width-1-6 m-0"></i><span
+                                class="uk-text-left  uk-text-normal ">Dashboard</span> </a></li>
+                    <li class="p-1"><a
+                            class="btn  btn-radius p-3 border-0  px-1 text-dark uk-child-width-expand uk-grid-small m-0"
+                            aria-controls="nav-participants-tab" data-bs-toggle="tab" uk-grid href="#nav-participants">
+                            <i class="fa fa-users uk-margin-small-right uk-width-1-6 m-0"></i><span
+                                class="uk-text-left  uk-text-normal ">Participants</span> </a></li>
+                    <li class="p-1"><a
+                            class="btn  btn-radius p-3  border-0  px-1 text-dark uk-child-width-expand uk-grid-small m-0"
+                            aria-controls="nav-messages-tab" data-bs-toggle="tab" uk-grid id="message-tab-btn"
+                            href="#nav-messages">
+                            <i class="fa-regular fa-comment uk-margin-small-right uk-width-1-6 m-0"></i><span
+                                class="uk-text-left  uk-text-normal ">Messages</span>
+                            <span id="new-message-indicator" class=" uk-hidden uk-animation-fade"><i
+                                    class="fa fa-circle text-red font-sm-10"></i></span> </a></li>
+                    <li class="p-1"><a
+                            class="btn  btn-radius p-3 border-0   px-1 text-dark uk-child-width-expand uk-grid-small m-0"
+                            aria-controls="nav-forum-tab" data-bs-toggle="tab" uk-grid href="#nav-forum">
+                            <i class="fa-regular fa-comments uk-margin-small-right uk-width-1-6 m-0"></i><span
+                                class="uk-text-left  uk-text-normal ">Forum <span
+                                    class="p-1 bg-light text-primary rounded-pill font-sm-10 px-2"> coming
+                                    soon</span></span> </a></li>
+
+                    <li class="p-1"><a
+                            class="btn  p-3 btn-radius border-0   px-1 text-dark uk-child-width-expand uk-grid-small m-0"
+                            uk-grid href="#nav-assignments" aria-controls="nav-assignments-tab" data-bs-toggle="tab">
+                            <i class="fa fa-list uk-margin-small-right uk-width-1-6 m-0"></i><span
+                                class="uk-text-left  uk-text-normal ">Assignments</span> </a></li>
+
+                    <li class="p-1"><a
+                            class="btn  p-3 btn-radius border-0  px-1 text-dark uk-child-width-expand uk-grid-small m-0"
+                            uk-grid href="#nav-curriculum" class="nav-item nav-link  rounded-pill" data-bs-toggle="tab"
+                            aria-controls="nav-curriculum-tab">
+                            <i class="fa fa-tasks uk-margin-small-right uk-width-1-6 m-0"></i><span
+                                class="uk-text-left uk-text-normal ">Curriculum</span> </a></li>
+                    <li class="p-1"><a
+                            class="btn  btn-radius p-3  border-0  px-1 text-dark uk-child-width-expand uk-grid-small m-0"
+                            uk-grid href="#nav-announcements" class="nav-item nav-link  rounded-pill"
+                            data-bs-toggle="tab" aria-controls="nav-announcements-tab">
+                            <i class="fa-regular fa-newspaper uk-margin-small-right uk-width-1-6 m-0"></i><span
+                                class="uk-text-left uk-text-normal ">Announcements</span> </a></li>
+                </ul>
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+
+
+
+<!--Mobile Nav-->
+
+
+<div id="mobile-classroom-side-nav" class="uk-height-viewport p-0 uk-hidden@m"
+    uk-offcanvas="overlay: true; mode: slide;bg-close:true">
+    <div class="uk-offcanvas-bar uk-flex uk-flex-column bg-light p-2 border-end border">
+        <div class="uk-child-width-expand uk-grid-small m-0" uk-grid>
+            <div class="p-0">
+                <a href="{% url 'student_dashboard' %}">
+                    <img src="/media/resources/algoridm/academy-logo.png" alt="" class="img-fluid "
+                        style="width: 100px;" />
+                </a>
+            </div>
+            <div class="uk-text-right">
+                <button class="btn m-0 rounded-3 p-0 uk-margin-small-right px-3" type="button"
+                    uk-toggle="target: #mobile-classroom-side-nav"><i class="fa fa-times fa-2x text-gray">
+                    </i></button>
+            </div>
+        </div>
+        <div class="mt-5 rounded-5  p-2">
+            <div class="rounded-5 uk-overflow-hidden">
+                <ul class="uk-nav-default" uk-nav>
+
+                    <li class=""><a class="btn  p-3 px-1 text-dark uk-child-width-expand uk-grid-small m-0" uk-grid
+                            href="{% url 'student_dashboard' %}">
+                            <i class="fa fa-home uk-margin-small-right uk-width-1-6 m-0"></i><span
+                                class="uk-text-left  uk-text-normal ">Home</span> </a></li>
+                    <li class=""><a class="btn  p-3  px-1 text-dark uk-child-width-expand uk-grid-small m-0" uk-grid
+                            href="{% url 'student_add_course' %}">
+                            <i class="fa fa-plus uk-margin-small-right uk-width-1-6 m-0"></i><span
+                                class="uk-text-left  uk-text-normal ">Add course</span> </a></li>
+                    <li class=""><a class="btn  p-3  px-1 text-dark uk-child-width-expand uk-grid-small m-0" uk-grid
+                            href="{% url 'student_my_courses' %}">
+                            <i class="fa fa-list-check uk-margin-small-right uk-width-1-6 m-0"></i><span
+                                class="uk-text-left  uk-text-normal ">My courses</span> </a></li>
+                    <li class=""><a class="btn  p-3  px-1 text-dark uk-child-width-expand uk-grid-small m-0" uk-grid
+                            href="{% url 'student_my_applications' %}">
+                            <i class="fa fa-list uk-margin-small-right uk-width-1-6 m-0"></i><span
+                                class="uk-text-left  uk-text-normal ">My applications</span> </a></li>
+
+                    <li class=""><a class="btn  p-3  px-1 text-dark uk-child-width-expand uk-grid-small m-0" uk-grid
+                            href="{% url 'student_my_classrooms' %}">
+                            <i class="fa fa-chalkboard-teacher uk-margin-small-right uk-width-1-6 m-0"></i><span
+                                class="uk-text-left uk-text-normal ">Classrooms</span> </a></li>
+                </ul>
+            </div>
+
+        </div>
+    </div>
+
+
+</div>

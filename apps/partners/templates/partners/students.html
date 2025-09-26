@@ -1,0 +1,73 @@
+{% extends 'partners/base.html' %}
+{% block content %}
+
+
+<section class="section-instructors section-padding">
+    <div class="container">
+        <p class="font-lg border-bottom">Referred students</p>
+        {% if referrals %}
+        <div class="row">
+
+            {% for application in referrals %}
+            <div class="col-lg-4 col-md-6 col-sm-6">
+                <div class="border rounded-3 mb-5 p-3">
+
+                    <div class="">
+                        <div class="">
+                            <p class="uk-text-lead uk-margin-remove">{{application.user.first_name}} {{application.user.last_name}}</p>
+                            <p class="uk-margin-remove">{{application.course.name}}</p>
+                            <p class=" uk-margin-remove text-dark">Date activated: {{application.date_time_added}}</p>
+                            <p class=" uk-margin-remove text-dark">Payment status:
+                               {% if application.payment.status == 'pending' %}
+                               <span class="text-blue"> pending </span> 
+                            {% elif application.payment.status == 'success' %}
+                            <span class="text-green"> paid
+                            </span>
+                            {% else %}
+                            <span class="text-warning"> awaiting payment
+                            </span>
+                            {% endif %}
+                            </p>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+
+            {% endfor %}
+
+        </div>
+        {% else %}
+        <p class="mb-5">You have no referral for now.</p>
+
+        {% endif %}
+        <div class="bg-yellow p-4 rounded-3">
+            <p class="uk-text-lead text-dark">Recommend our courses and earn lifetime commissions </p>
+
+            <p class="text-dark">You can use your personal link below to invite students</p>
+            <div class="uk-position-relative row ">
+                <div class="col">
+                    <input type="text" class="form-control bg-white rounded-3 uk-display-inline-block"
+                        value="{{request.scheme}}://{{request.get_host}}{% url 'signup' %}?ref_code={{user.user_id}}">
+
+                </div>
+                <div class="col">
+                    <button copytext="{{request.scheme}}://{{request.get_host}}{% url 'signup' %}?ref_code={{user.user_id}}"
+                        class="uk-box-shadow-hover-xlarge btn btn-primary rounded-3 btn-sm-2" id="me"
+                        onclick="copyToClipboard(this)">
+                       Copy
+                    </button>
+                </div>
+                <span
+                    class="text-dark uk-text-bold uk-margin-left uk-hidden copied btn-warning p-2 rounded-3 uk-position-center-right">Copied!</span>
+            </div>
+
+            
+        </div>
+    </div>
+</section>
+
+
+
+{% endblock content %}

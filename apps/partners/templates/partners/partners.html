@@ -1,0 +1,95 @@
+{% extends 'partners/public/base.html' %}
+{% block content %}
+<section class="woocommerce single page-wrapper uk-padding-remove-vertical mt-2">
+    <div class="container uk-padding">
+
+        <div class="uk-inline">
+            <img src="/media/resources/pexels-photo-933964.jpeg" width="1800" height="800" alt="">
+            <div class="uk-overlay uk-overlay-primary uk-light uk-position-bottom">
+                <p class="text-white uk-text-lead ">Join our Partners' programs </p>
+                <p class="text-white">Work with us . Earn commission</p>
+            </div>
+        </div>
+
+        <div class="uk-padding bg-primary-yellow-light mt-5">
+
+            <p class="text-dark">
+
+                Are you ready to embark on a journey of unparalleled growth and financial success? We're
+                thrilled to
+                invite you to join our exclusive affiliate program and become a crucial member of our dynamic
+                team!
+
+                Imagine a world where your passion for education meets boundless earning potential.
+                <!-- Our
+                        affiliate program is designed to empower you to achieve your dreams while promoting a
+                        product/service that genuinely adds value to people's lives. -->
+            </p>
+            <div class="">
+                <a href="{% url 'partner_dashboard' %}" class="btn btn-main btn-radius">Go to dashboard</a>
+            </div>
+        </div>
+        <!--  Course category -->
+        <section class="course-category-3 section-padding bg-white">
+            <div class="container">
+                <div class="row mb-70 justify-content-center">
+                    <div class="col-xl-8">
+                        <div class="section-heading text-center">
+                            <h2 class="font-lg">Programs</h2>
+                            <!-- <p>Aenean eu leo quam. Pellentesque ornare sem lacinia quam</p> -->
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+
+                    <div class="col-xl-4 uk-text-small col-lg-4 col-sm-6 text-center mt-2">
+
+                        <a href="{% url 'partner_students' %}"
+                            class="uk-width-1-1 uk-text-left p-4 btn rounded-3 border 
+                            {% cycle 'border-success' 'border-dark' 'border-secondary' 'border-warning' 'border-info' 'border-primary' %}">
+
+                            <span class="uk-display-inline-block uk-text-bold  uk-text-lead">Invite for life-time earnings</span> <br>
+                            <span class="mt-4 uk-text-normal">Invite your friends and families. 
+                                Earn life-time commissions on each product/service they purchase on all Algoridm Platforms </span>
+                        </a>
+
+                    </div>
+                    <div class="col-xl-4 uk-text-small col-lg-4 col-sm-6 text-center mt-2">
+
+                        <a href="{% url 'partner_students' %}"
+                            class="uk-width-1-1 uk-text-left p-4 btn rounded-3 border 
+                            {% cycle 'border-success' 'border-dark' 'border-secondary' 'border-warning' 'border-info' 'border-primary' %}">
+
+                            <span class="uk-display-inline-block uk-text-bold  uk-text-lead">Invite student</span> <br>
+                            <span class="mt-4 uk-text-normal">Recommend our courses and earn lifetime commissions. You earn as high as N1,500 for each student that buys our course. </span>
+                        </a>
+
+                    </div>
+
+                    <div class="col-xl-4 uk-text-small col-lg-4 col-sm-6 text-center mt-2">
+
+                        <a
+                            class="uk-width-1-1 uk-text-left p-4 btn rounded-3 border 
+                {% cycle 'border-success' 'border-dark' 'border-secondary' 'border-warning' 'border-info' 'border-primary' %}">
+
+                            <span class="uk-display-inline-block uk-text-bold  uk-text-lead">Hire our students</span>
+                            <br>
+                            <span class="mt-4">Comming soon!</span>
+                        </a>
+
+                    </div>
+
+
+                </div>
+            </div>
+        </section>
+        <!--  Course category End -->
+
+
+
+    </div>
+</section>
+<!--shop register end-->
+
+{% endblock content %}

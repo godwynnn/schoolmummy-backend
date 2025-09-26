@@ -1,0 +1,52 @@
+{% extends 'app/partners/base.html' %}
+{% block content %}
+<section class="woocommerce single page-wrapper uk-padding-remove-vertical mt-2">
+    <div class="container uk-padding">
+
+        <div class="uk-inline">
+            <img src="{{affiliate_image.file.url}}" width="1800" height="800" alt="">
+            <div class="uk-overlay uk-overlay-primary uk-light uk-position-bottom">
+                <p class="text-white uk-text-lead ">Join our affiliate program </p>
+                <p class="text-white">Recommend courses . Earn commission</p>
+            </div>
+        </div>
+
+<!-- 
+        <div class="about-img uk-position-relative uk-inline">
+            <div class="uk-overlay uk-light uk-position-bottom">
+
+                            <img src="{{affiliate_image.file.url}}" alt="" class="img-fluid">
+
+            </div>
+            <div class="uk-position-center text-center uk-padding">
+
+                <h3 class="text-white">Join our affiliate program </h3>
+                <p class="uk-text-lead text-white">Recommend courses . Earn commission</p>
+            </div>
+
+
+        </div> -->
+
+        <div class="uk-padding bg-primary-yellow-light mt-5">
+
+            <p class="text-dark">
+
+                Are you ready to embark on a journey of unparalleled growth and financial success? We're
+                thrilled to
+                invite you to join our exclusive affiliate program and become a crucial member of our dynamic
+                team!
+
+                Imagine a world where your passion for education meets boundless earning potential.
+                <!-- Our
+                        affiliate program is designed to empower you to achieve your dreams while promoting a
+                        product/service that genuinely adds value to people's lives. -->
+            </p>
+            <div class="">
+                <a href="{% url 'partner_dashboard' %}" class="btn btn-main btn-radius">Go to dashboard</a>
+            </div>
+        </div>
+    </div>
+</section>
+<!--shop register end-->
+
+{% endblock content %}
