@@ -11,7 +11,7 @@ from django.shortcuts import get_object_or_404
 from django.contrib import messages
 from django.views.generic.base import TemplateView
 from django.contrib.auth.mixins import LoginRequiredMixin
-from apps.academy.models import ProfessionalProfile, School
+from apps.academy.models import School
 from apps.academy.serializers import SchoolSerializer
 from apps.account.email_sender import EmailSender
 from apps.account.threads import EmailThread
@@ -61,7 +61,7 @@ def get_go_to(request):
 def contextObj(request):
 
     data = {}
-    data['session'] = Sessions.objects.get(is_current=True) 
+    data['session'] = Session.objects.get(is_current=True) 
     return data
 
 
@@ -157,146 +157,6 @@ class TeachACourse(InstructorCheck, TemplateView):
         return redirect('academy_dashboard')
 
 
-class InstructorClassrooms(InstructorCheck, TemplateView):
-
-    def get(self, request):
-        html = 'instructor/classrooms.html'
-        context = contextObj(request)
-        classrooms  = ClassRooms.objects.filter(~Q(status='completed'),instructor=request.user)
-        context['title'] = 'Classrooms | Algoridm Academy'
-        context['classrooms'] = classrooms
-        return render(request, html, context)
-    
-
-class Classes(InstructorCheck, TemplateView):
-
-    def get(self, request):
-        html = 'instructor/classes.html'
-        context = contextObj(request)
-        classes = Class.objects.filter(section = get_instructor(request).section)
-        context['title'] = 'Classes | Algoridm Academy'
-        context['classes'] = classes
-        return render(request, html, context)
-    
-
-class ClassView(InstructorCheck, TemplateView):
-
-    def get(self, request,class_id):
-        html = 'instructor/class.html'
-        context = contextObj(request)
-        try:
-            current_class = Class.objects.get(id = class_id)
-            students = Student.objects.filter(current_class=current_class)
-            context['students'] = students
-
-        except ObjectDoesNotExist:
-            current_class = ''
-        context['title'] = 'Classes | Algoridm Academy'
-        context['class'] = current_class
-        return render(request, html, context)
-
-
-class ClassStudentsView(InstructorCheck, TemplateView):
-
-    def get(self, request,class_id):
-        html = 'instructor/students.html'
-        context = contextObj(request)
-        
-        try:
-            current_class = Class.objects.get(id = class_id)
-            students = Student.objects.filter(current_class=current_class,campus = self.instructor.campus)
-            context['students'] = students
-            context['title'] = f'Students {current_class.name} | Algoridm Academy'
-        except ObjectDoesNotExist:
-            current_class = ''
-            context['title'] = f'Students | Algoridm Academy'
-
-        context['class'] = current_class
-        return render(request, html, context)
-
-
-class ClassSubjectScoreView(InstructorCheck, TemplateView):
-
-    def get(self, request,class_id,subject_id):
-        template = 'instructor/score_contents.html'
-        context = contextObj(request)
-        term = Term.objects.get(is_current = True)
-        current_class = Class.objects.get(id = class_id)
-        try:
-            subject = Subject.objects.get(teacher=request.user,id = subject_id)
-            context['subject'] = subject
-            scores = Score.objects.filter(subject = subject,term=term,student_class = current_class)
-            context['scores'] = scores
-        except ObjectDoesNotExist:
-            current_class = ''
-        context['term'] = term
-        context['class'] = current_class
-        scores_html  = render_to_string(template,context,request)
-        return JsonResponse({'status':'success','message':"Score added successfully <i class='fa fa-check-circle'></i>",'html':scores_html})
-        
-    
-
-
-class ClassScoreView(InstructorCheck, TemplateView):
-
-    def get(self, request,class_id):
-        html = 'instructor/scores.html'
-        context = contextObj(request)
-        term = Term.objects.get(is_current = True)
-        try:
-            current_class = Class.objects.get(id = class_id)
-
-        except ObjectDoesNotExist:
-            current_class = ''
-            context['title'] = f'Students | Algoridm Academy'
-            messages.error(request,"Class not found")
-            return render(request, html, context)
-        teacher_subjects = Subject.objects.filter(teacher=request.user,)
-        default_subject = teacher_subjects.first()
-        context['subject'] =  default_subject
-        context['subjects'] = teacher_subjects
-        scores = Score.objects.filter(subject = default_subject,term=term,student_class = current_class)
-        context['scores'] = scores
-        context['title'] = f' {current_class.name} Scores - {current_class.name} | Algoridm Academy'        
-        context['term'] = term
-        context['class'] = current_class
-        return render(request, html, context)
-    
-
-class ClassScoreContentsView(InstructorCheck, TemplateView):
-
-    def get(self, request,class_id):
-        template = 'instructor/score_contents.html'
-        context = contextObj(request)
-        term = Term.objects.get(is_current = True)
-        subject_id = request.GET.get('subject_id')
-        try:
-            current_class = Class.objects.get(id = class_id)
-
-        except ObjectDoesNotExist:
-            current_class = ''
-            context['title'] = f'Students | Algoridm Academy'
-            messages.error(request,"Class not found")
-            return render(request, html, context)        
-        teacher_subjects = Subject.objects.filter(teacher=request.user,)
-        context['subjects'] = teacher_subjects
-        if subject_id:
-            try:
-                subject = teacher_subjects.get(id=subject_id)
-            except ObjectDoesNotExist:
-                subject = ''
-        else:
-            subject = teacher_subjects.first()
-        context['subject'] =  subject
-        scores = Score.objects.filter(subject = subject,term=term,student_class = current_class)
-        context['scores'] = scores
-        context['term'] = term
-        context['class'] = current_class
-        html  = render_to_string(template,context,request)
-        return JsonResponse({'html':html})
-    
-
-
 class Dashboard(APIView):
 
     permission_classes = ([IsAuthenticated])
@@ -381,54 +241,12 @@ class Scores(APIView):
          return Response({'status':'error','error':'Score does not exist'})
        
 
-        
-    
-class EditScore(InstructorCheck, APIView):
-
-    def get(self,request,score_id):
-        template = 'instructor/edit_score.html'
-        context = contextObj(request)
-        try:
-            score = Score.objects.get(id = score_id)
-        except ObjectDoesNotExist:
-            return JsonResponse({'form':"<p class='text-danger'>Score record not found>/p>"})
-        subjects = Subject.objects.filter(teacher = request.user)
-        context['subjects'] = subjects
-        context['score'] = score
-        form  = render_to_string(template,context,request)
-        return JsonResponse({'form':form})
-    
-    def post(self,request,score_id):
-        context = contextObj(request)
-        score_instance = ScoreSerializer(instance = Score.objects.get(id=score_id), data = request.POST)
-    
-        if score_instance.is_valid():
-            try:
-                score_instance.save()
-            except IntegrityError as e:
-                return JsonResponse({'status':'danger','message':"Score record already exist for this student"})
-        else:
-            return JsonResponse({'status':'danger','message':score_instance.errors})
-        template = 'instructor/score_item.html'
-        context['score'] = score_instance.instance
-        score_html  = render_to_string(template,context,request)
-        return JsonResponse({'status':'success','message':"Score edited successfully <i class='fa fa-check-circle'></i>",'html':score_html})
-        
-    def delete(self,request,score_id):
-        try:
-            score = Score.objects.get(id=score_id)
-            score.delete()
-            return JsonResponse({'status':'success','message':"Score deleted <i class='fa fa-check-circle'></i>"})
-        except ObjectDoesNotExist:
-            return JsonResponse({'status':'danger','message':'Score record not found'})        
-       
-
 class DownloadScoresTemplate( APIView):
     def get(self,request,subject_id,class_id):
         context = contextObj(request)
         campus = get_instructor(request).campus
         try:
-            current_class = Class.objects.get(id = class_id)
+            current_class = SchoolClass.objects.get(id = class_id)
         except ObjectDoesNotExist:
             return redirect('instructor_dashboard')
         students = Student.objects.filter(current_class=current_class)      
@@ -465,9 +283,9 @@ class UploadScores( APIView):
         template = 'instructor/upload_score_template.html'
         context = contextObj(request)
         try:
-            current_class = Class.objects.get(id = class_id)
+            current_class = SchoolClass.objects.get(id = class_id)
         except ObjectDoesNotExist:
-            return JsonResponse({'form':"<p class='text-danger'>Class not found>/p>"})
+            return JsonResponse({'form':"<p class='text-danger'>SchoolClass not found>/p>"})
         students = Student.objects.filter(current_class=current_class)
         context['students'] = students    
         context['class'] = current_class        
@@ -484,7 +302,7 @@ class UploadScores( APIView):
         wb = openpyxl.load_workbook(score_template).active
         wb_data = list(wb.rows)[1:]
         subject = Subject.objects.get(id=subject_id)
-        student_class =  Class.objects.get(id=class_id)
+        student_class =  SchoolClass.objects.get(id=class_id)
         term = Term.objects.get(is_current = True)
         context['term'] = term
 
@@ -642,7 +460,7 @@ class TeacherInviteView(APIView):
             subject= "Invitation Rejected - SchoolMummy"
             threading.Thread(target=resend_sendmail,args=(subject, [invitation.school.user.email], message,)).start()    
         invitation.save()
-        return Response( {'profiles':g(request), 'status':'success','is_accepted':action=='accept'},status=status.HTTP_202_ACCEPTED)
+        return Response( {'profiles':(request), 'status':'success','is_accepted':action=='accept'},status=status.HTTP_202_ACCEPTED)
     
 
 
@@ -710,7 +528,7 @@ class StudentView(APIView):
         school_name_words = Campus.objects.get(id = request.data['campus']).school.name.strip().split(' ')
         for word in school_name_words:
             school_initials+=word[0]
-        current_class = Class.objects.get(id=request.data['current_class'])
+        current_class = SchoolClass.objects.get(id=request.data['current_class'])
         sidn = f'{school_initials}{current_class.index}{str(round(random.random() * 9999999999999999))[:5]}'.lower()
         password = str(round(random.random() * 9999999999999999))[:6]
         request.data['email'] = f'{sidn}@schoolmummy.com'
@@ -844,7 +662,7 @@ class AssignTeacherToClass(APIView):
             if existing_class_profile.id not in class_ids:
                 existing_class_profile.delete()
         for class_id in class_ids:
-            campus_class = Class.objects.get(id=class_id)
+            campus_class = SchoolClass.objects.get(id=class_id)
             TeacherClassProfile.objects.get_or_create(school=teacher_campus_profile.school, campus=teacher_campus_profile.campus,user=teacher_campus_profile.user,campus_class=campus_class,is_deleted=False)
         return Response({'status':'success'})
 

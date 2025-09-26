@@ -1,5 +1,5 @@
 from django.db import models
-from apps.academy.models import Campus, Class, Courses, DaysPerWeek, School,Section, Subject
+from apps.academy.models import Campus, SchoolClass, School,Section, Subject
 from apps.authentication.models import User
 from apps.utils.uuid_generator import generate_custom_id
 
@@ -16,7 +16,7 @@ class Teacher(models.Model):
     )
     user = models.ForeignKey(User, models.CASCADE, default=None,)
     is_employed = models.BooleanField(default=False)
-    date_time_added = models.DateTimeField(auto_now_add=True,null=True, blank=True)
+    date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
     cv = models.FileField(default='',blank=True)
     intro_video = models.FileField(default='',blank=True)
     cover_photo = models.ImageField(blank=True)
@@ -55,7 +55,7 @@ class TeacherSchoolProfile(models.Model):
     )
     user = models.ForeignKey(User, models.CASCADE, default=None, blank=True, null=True)
     school = models.ForeignKey(School,models.SET_NULL,null=True, default='', blank=True,)
-    date_time_added = models.DateTimeField(auto_now_add=True,null=True, blank=True)
+    date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
     campuses = models.ManyToManyField(Campus,blank=True, default='')
     is_deleted = models.BooleanField(default=False)
     class Meta:
@@ -91,7 +91,7 @@ class TeacherCampusProfile(models.Model):
     )    
     user = models.ForeignKey(User, models.CASCADE, default=None, blank=True, null=True)
     school = models.ForeignKey(School,models.SET_NULL,null=True, default='', blank=True,)
-    date_time_added = models.DateTimeField(auto_now_add=True,null=True, blank=True)
+    date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
     section = models.ForeignKey(Section, on_delete=models.SET_NULL,null=True, default=None)
     campus = models.ForeignKey(Campus,models.SET_NULL,null=True, blank=True, default=None)
     is_admin = models.BooleanField(default=False)
@@ -104,7 +104,7 @@ class TeacherCampusProfile(models.Model):
 
     def __str__(self):
         try:
-            return f"{self.user.first_name} {self.school.name}"
+            return f"{self.user.first_name} {self.campus.name}"
         except Exception:
             return str(self.id)
 
@@ -131,10 +131,10 @@ class TeacherClassProfile(models.Model):
     
     user = models.ForeignKey(User, models.CASCADE, default=None, blank=True, null=True)
     school = models.ForeignKey(School,models.SET_NULL,null=True, default='', blank=True,)
-    date_time_added = models.DateTimeField(auto_now_add=True,null=True, blank=True)
+    date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
     campus = models.ForeignKey(Campus,models.SET_NULL,null=True, blank=True, default='')
     subjects = models.ManyToManyField(Subject, default='',blank=True)
-    campus_class = models.ForeignKey(Class,models.SET_NULL,null=True, default='',blank=True)
+    campus_class = models.ForeignKey(SchoolClass,models.SET_NULL,null=True, default='',blank=True)
     is_deleted = models.BooleanField(default=False)
 
     class Meta:
@@ -171,7 +171,7 @@ class JoinRequest(models.Model):
     
     user=models.ForeignKey(User,on_delete=models.CASCADE,null=True,blank=False)
     school=models.ForeignKey(School,on_delete=models.CASCADE,null=True,blank=False)
-    date_time_added = models.DateTimeField(auto_now_add=True)
+    date_time_added = models.DateTimeField(auto_now=True)
     is_accepted = models.BooleanField(default=False)
     is_rejected = models.BooleanField(default=False)
     is_deleted = models.BooleanField(default=False)

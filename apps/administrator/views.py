@@ -21,7 +21,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.utils.decorators import method_decorator
 import json
-from apps.academy.models import Campus, Class, Subject
+from apps.academy.models import Campus, SchoolClass, Subject
 from apps.academy.serializers import CampusSerializer, StudentSchoolProfileSerializer
 from apps.administrator.serializers import ReportPinSerializer, ReportSerializer, SchoolSerializer, TeacherCampusProfileSerializer, TeacherInviteSerializer, TeacherSchoolProfileSerializer, TeacherSerializer
 from apps.authentication.serializers import UserSerializer
@@ -205,7 +205,7 @@ class StudentView(APIView):
         school_name_words = Campus.objects.get(id = request.data['campus']).school.name.strip().split(' ')
         for word in school_name_words:
             school_initials+=word[0]
-        current_class = Class.objects.get(id=request.data['current_class'])
+        current_class = SchoolClass.objects.get(id=request.data['current_class'])
         sidn = f'{school_initials}{current_class.index}{str(round(random.random() * 9999999999999999))[:5]}'.lower()
         password = str(round(random.random() * 9999999999999999))[:6]
         request.data['email'] = f'{sidn}@schoolmummy.com'
@@ -331,7 +331,7 @@ class AdminCampusDetails( AdminCheck,TemplateView):
         campus = Campus.objects.get(id=id, school = school)
         context['campus'] = campus
         context['students'] = Student.objects.filter(campus = campus).count()
-        context['classes'] = Class.objects.filter(campus = campus).count()
+        context['classes'] = SchoolClass.objects.filter(campus = campus).count()
         context['teachers'] = Teacher.objects.filter(campus = campus).count()
 
         try:
@@ -350,7 +350,7 @@ class AdminClasses(AdminCheck, TemplateView):
         context = contextObj(request)
         school = self.school
         campus = Campus.objects.get(id=campus_id, school = school)
-        classes = Class.objects.filter(campus =campus)
+        classes = SchoolClass.objects.filter(campus =campus)
         context['title'] = 'Classes | Algoridm Academy'
         context['classes'] = classes
         return render(request, html, context)
@@ -362,7 +362,7 @@ class AdminClassDetails(AdminCheck, TemplateView):
         html = 'academy/class.html'
         context = contextObj(request)
         school = self.school
-        current_class = Class.objects.get(id =class_id,campus__school = school)
+        current_class = SchoolClass.objects.get(id =class_id,campus__school = school)
         students = Student.objects.filter(current_class=class_id)
         context['students'] = students
         context['title'] = 'Classes | Algoridm Academy'
@@ -376,7 +376,7 @@ class AdminClassContentsView(AdminCheck, TemplateView):
         template = 'academy/class_contents.html'
         context = contextObj(request)
         try:
-            current_class = Class.objects.get(id = class_id,campus__school = self.school)
+            current_class = SchoolClass.objects.get(id = class_id,campus__school = self.school)
             context['class'] = current_class
             context['campus'] = current_class.campus
             context['students'] = Student.objects.filter(current_class = class_id)        
@@ -573,7 +573,7 @@ class AssignTeacherToCampus(APIView):
         # try:
         #     teacher_school_profile.classes.clear()
         #     for class_id in class_ids:
-        #         teacher_school_profile.classes.add(Class.objects.get(id=class_id))
+        #         teacher_school_profile.classes.add(SchoolClass.objects.get(id=class_id))
         # except Exception as e:
         #     return Response({'status':'error','error':str(e)})
         return Response({'status':'success','schools':get_all_schools(request)})
@@ -637,7 +637,7 @@ class AssignTeacherToClass(APIView):
         TeacherClassProfile.objects.filter(campus=campus_id,user=teacher_campus_profile.user).delete()
         
         for class_id in class_ids:
-            campus_class = Class.objects.get(id=class_id)
+            campus_class = SchoolClass.objects.get(id=class_id)
             TeacherClassProfile.objects.create(school=teacher_campus_profile.school, campus=teacher_campus_profile.campus,user=teacher_campus_profile.user,campus_class=campus_class)
         return Response({'status':'success','schools':get_all_schools(request)})
 

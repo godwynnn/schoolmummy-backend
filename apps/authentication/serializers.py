@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from apps.academy.models import Class, Section
+from apps.academy.models import SchoolClass, Section
 from apps.authentication.models import DeletedUser, Profile, Security, User
 from rest_framework.authtoken.models import Token
 from knox.models import AuthToken
@@ -15,7 +15,7 @@ class SectionSerializer(serializers.ModelSerializer):
 
 class ClassSerializer(serializers.ModelSerializer):
     class Meta:
-        model = Class
+        model = SchoolClass
         fields = '__all__'
 
     def to_representation(self, instance):

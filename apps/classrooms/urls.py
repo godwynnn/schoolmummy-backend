@@ -12,6 +12,10 @@ urlpatterns = [
 
     path('classroom-messages', cviews.ClassMessgages.as_view()),
     path('classrooms', cviews.ClassroomsView.as_view()),
+    path('join', cviews.JoinClassroomView.as_view()),
+    path('add-class', cviews.AddClasView.as_view()),
+    path('invite', cviews.InviteParticipantView.as_view()),
+    path('remove-participant', cviews.RemoveParticipantView.as_view()),
     path('classroom', cviews.ClassroomView.as_view()),
     path('classroom-modules', cviews.ClassroomModules.as_view(),
          name='classroom_modules'),

@@ -28,7 +28,7 @@ class AdsPayments(models.Model):
     screenshot = models.ImageField(blank=True,default='')
     payment_ref = models.CharField(max_length=100,default='', blank=True,)
     payment_id = models.CharField(max_length=100,default='',blank=True,)
-    date_time_added = models.DateTimeField(auto_now_add=True)
+    date_time_added = models.DateTimeField(auto_now=True)
     date_time_approved = models.DateTimeField(null=True)
     date_time_paid = models.DateTimeField(null=True)
     updated = models.BooleanField(default=False)

@@ -71,7 +71,7 @@ class User(AbstractUser, PermissionsMixin):
     username = models.CharField(max_length=200,default='',blank=True)
     gender = models.CharField(max_length=200,default='',blank=True)
     date_of_birth = models.DateField(default=None,null=True)
-    date_time_added = models.DateTimeField(auto_now_add=True,null=True,)
+    date_time_added = models.DateTimeField(auto_now=True,null=True,)
     is_active = models.BooleanField(_("active"),
         default=False,
         help_text=_(
@@ -102,7 +102,7 @@ class DeletedUser(models.Model):
     gender = models.CharField(max_length=200,default='',blank=True)
     date_of_birth = models.DateField(default=None,null=True)
     profile_type = models.CharField(default='',max_length=200,blank=True)
-    date_time_added = models.DateTimeField(auto_now_add=True,null= True, )
+    date_time_added = models.DateTimeField(auto_now=True,null= True, )
     def __str__(self):
         return self.email
     

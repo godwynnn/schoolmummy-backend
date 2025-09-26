@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from apps.academy.models import Campus, Class, School, Section, Sessions, Subject, Term
+from apps.academy.models import Campus, SchoolClass, School, Section, Session, Subject, Term
 from apps.account.models import Plan
 from apps.administrator.models import TeacherInvite
 from apps.authentication.models import User
@@ -161,11 +161,13 @@ class TeacherCampusProfileSerializer(serializers.ModelSerializer):
         representation['user'] = UserSerializer(instance.user,many=False).data
         representation['students'] =StudentSerializer(Student.objects.filter(campus=instance.campus.id),many=True).data
         if instance.is_admin:
-            teachers = [] 
+            teacher_users = []
             campus_teachers = TeacherCampusProfile.objects.filter(campus= instance.campus.id,is_deleted= False)
-            for campus_teacher in campus_teachers:
-                teachers.append(campus_teacher.teacher)
-            representation['teachers'] = TeacherSerializer(teachers,many=True).data
+            for profile in campus_teachers:
+                user = UserSerializer(profile.user).data
+                user['id']=profile.id
+                teacher_users.append(user)
+            representation['teachers'] = UserSerializer(teacher_users,many=True).data
         return representation
 
 
@@ -201,7 +203,7 @@ class ScoreSerializer(serializers.ModelSerializer):
     
 class ClassSerializer(serializers.ModelSerializer):
     class Meta:
-        model = Class
+        model = SchoolClass
         fields = '__all__'
 
     def to_representation(self, instance):
@@ -264,7 +266,7 @@ class TeacherSchoolProfileSerializer(serializers.ModelSerializer):
 
 class SessionSerializer(serializers.ModelSerializer):
     class Meta:
-        model = Sessions
+        model = Session
         fields = '__all__'
 
 
