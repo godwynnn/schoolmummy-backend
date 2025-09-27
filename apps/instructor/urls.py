@@ -15,50 +15,15 @@ urlpatterns = [
     path('remove-student',cviews.RemoveStudentFromSchool.as_view()),
     path('campus-profile',cviews.TeacherSchoolCampusProfile.as_view()),
     path('class-profile',cviews.TeacherClassProfileView.as_view()),
-
-    path("classes", cviews.Classes.as_view(), name="instructor_classes"),
-    path(
-        "class/<str:class_id>", cviews.ClassView.as_view(), name="instructor_class_view"
-    ),
-    path(
-        "class/<str:class_id>/students",
-        cviews.ClassStudentsView.as_view(),
-        name="instructor_class_students_view",
-    ),
     path(
         "teach-a-course",
         cviews.TeachACourse.as_view(),
         name="instructor_teach_a_course",
     ),
     path(
-        "e-classrooms",
-        cviews.InstructorClassrooms.as_view(),
-        name="instructor_classrooms",
-    ),
-    path(
-        "scores/<int:class_id>",
-        cviews.ClassScoreView.as_view(),
-        name="instructor_scores",
-    ),
-    path(
-        "scores/contents/<int:class_id>",
-        cviews.ClassScoreContentsView.as_view(),
-        name="instructor_score_contents",
-    ),
-    path(
-        "scores/<int:class_id>/<int:subject_id>",
-        cviews.ClassSubjectScoreView.as_view(),
-        name="instructor_subject_scores",
-    ),
-    path(
         "scores",
         cviews.Scores.as_view(),
         name="instructor_add_score",
-    ),
-    path(
-        "edit-score/<int:score_id>",
-        cviews.EditScore.as_view(),
-        name="instructor_edit_score",
     ),
     path(
         "score-template/download/<int:class_id>/<int:subject_id>",

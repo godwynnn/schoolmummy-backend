@@ -34,7 +34,7 @@ class Job(models.Model):
     campus = models.ForeignKey(Campus,on_delete=models.SET_NULL,null=True, default='',blank=True)
     salary = models.IntegerField(default=0,blank=True)
     is_deleted = models.BooleanField(default=False)
-    date_time_added = models.DateTimeField(auto_now_add=True,null=True, blank=True)
+    date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
 
     class Meta:
         db_table = 'jobs'
@@ -54,7 +54,7 @@ class JobApplication(models.Model):
     is_rejected = models.BooleanField(default=False)
     is_withdrawn = models.BooleanField(default=False)
     is_deleted = models.BooleanField(default=False)
-    date_time_added = models.DateTimeField(auto_now_add=True,null=True, blank=True)
+    date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
 
     class Meta:
         db_table = 'job_applications'

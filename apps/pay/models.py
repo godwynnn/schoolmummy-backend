@@ -35,7 +35,7 @@ class Wallets(models.Model):
 
     user = models.OneToOneField(User,on_delete=models.CASCADE,null=True,blank=True)
     balance = models.IntegerField(default=0,blank=True)
-    date_time_added = models.DateTimeField(auto_now_add=True)
+    date_time_added = models.DateTimeField(auto_now=True)
     
     def __str__(self):
         return self.user.get_full_name()
@@ -96,7 +96,7 @@ class Payments(models.Model):
     amount = models.IntegerField(default=0,blank=True)
     screenshot = models.ImageField(blank=True,default='')
     reference = models.CharField(max_length=100,default='', blank=True,)
-    date_time_added = models.DateTimeField(auto_now_add=True)
+    date_time_added = models.DateTimeField(auto_now=True)
     date_time_approved = models.DateTimeField(null=True)
     date_time_paid = models.DateTimeField(null=True)
     updated = models.BooleanField(default=False)
@@ -151,7 +151,7 @@ class Transfers(models.Model):
     amount = models.IntegerField(default=0,blank=True)
     transfer_ref = models.CharField(max_length=100,default='', blank=True,)
     transfer_id = models.CharField(max_length=100,default='',blank=True,)
-    date_time_added = models.DateTimeField(auto_now_add=True)
+    date_time_added = models.DateTimeField(auto_now=True)
     is_approved = models.BooleanField(default=False)
     is_deleted = models.BooleanField(default=False)
     description = models.TextField(default='',max_length=1000,blank=True)
@@ -205,7 +205,7 @@ class PartnerCommisions(models.Model):
     user=models.ForeignKey(User,on_delete=models.SET_NULL,null=True,blank=False)
     amount = models.IntegerField(default=0,blank=True)
     payment_ref = models.CharField(max_length=100,default='',blank=True,)
-    date_time_added = models.DateTimeField(auto_now_add=True)
+    date_time_added = models.DateTimeField(auto_now=True)
     is_deleted = models.BooleanField(default=False)
     comment = models.CharField(default='No Comment',max_length=500,blank=True)
     purpose = models.CharField(default='',max_length=500,blank=True)
@@ -248,7 +248,7 @@ class MonthlySubscription(models.Model):
     
     user = models.ForeignKey(User, default='',on_delete=models.CASCADE, auto_created=True)
     payment = models.ForeignKey(Payments,null=True,on_delete=models.SET_NULL,  default='', blank=True,max_length=200 )
-    date_time_added = models.DateTimeField(auto_now_add=True,null=True, blank=True)
+    date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
     start_date = models.DateField(null=True)
     expiry_date = models.DateField(null=True)
     is_expired = models.BooleanField(default=False)

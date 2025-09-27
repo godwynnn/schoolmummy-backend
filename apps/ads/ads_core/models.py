@@ -49,7 +49,7 @@ class Website(models.Model):
         editable=False,
     )
     
-    date_time_added = models.DateTimeField(auto_now_add=True,null=True, blank=True)
+    date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
     link = models.TextField(default='',max_length=1000,blank=True)
     domain_name = models.CharField(max_length=200,default='',blank=True)
     resource_url = models.URLField(default='',blank=True)
@@ -58,7 +58,7 @@ class Website(models.Model):
     admin_email = models.EmailField(default='')
     admin_full_name = models.CharField(max_length=500,default='',blank=True)
     status = models.CharField(max_length=100, default='queued',blank=False)
-    date_time_added = models.DateTimeField(auto_now_add=True,null=True, blank=True)
+    date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
     expected_completion_date = models.DateField(null=True, blank=True)
     completion_date = models.DateTimeField(null=True, blank=True)
     launch_date = models.DateTimeField(null=True,blank=True)
@@ -111,7 +111,7 @@ class HostingInvoice(models.Model):
     
     payment = models.ForeignKey(AdsPayments,null=True,on_delete=models.SET_NULL,  default='', blank=True,max_length=200)
     payment_ref = models.CharField(max_length=100, default='',blank=True,)
-    date_time_added = models.DateTimeField(auto_now_add=True,null=True, blank=True)
+    date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
     start_date = models.DateField(null=True)
     expiry_date = models.DateField(null=True)
     is_expired = models.BooleanField(default=False)

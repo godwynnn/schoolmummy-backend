@@ -17,7 +17,7 @@ class Status(models.Model):
     
     user = models.ForeignKey(User, on_delete=models.SET_NULL,null=True,)
     comment = models.TextField(max_length=2000,blank=True,default='')
-    date_time_added = models.DateTimeField(auto_now_add=True,null=True)
+    date_time_added = models.DateTimeField(auto_now=True,null=True)
     date_time_modified = models.DateTimeField(auto_now=True)
     liked_by = models.ManyToManyField(User,default='',blank=True, related_name='status_liked_by')
     viewed_by = models.ManyToManyField(User,default='',blank=True,related_name='status_viewed_by')
@@ -46,7 +46,7 @@ class Space(models.Model):
     user = models.ForeignKey(User, on_delete=models.SET_NULL,null=True,)
     name = models.CharField(default='',max_length=200)
     statuses = models.ManyToManyField(Status,default='',blank=True)
-    date_time_added = models.DateTimeField(auto_now_add=True,null=True)
+    date_time_added = models.DateTimeField(auto_now=True,null=True)
     date_time_modified = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -77,7 +77,7 @@ class Comment(models.Model):
     user = models.ForeignKey(User, on_delete=models.SET_NULL,null=True,)
     status =  models.ForeignKey(Status, on_delete=models.SET_NULL,null=True, related_name='status')
     is_deleted = models.BooleanField(default=False)
-    date_time_added = models.DateTimeField(auto_now_add=True,null=True)
+    date_time_added = models.DateTimeField(auto_now=True,null=True)
     date_time_modified = models.DateTimeField(auto_now=True)
     liked_by = models.ManyToManyField(User,default='',blank=True, related_name='liked_by')
     viewed_by = models.ManyToManyField(User,default='',blank=True,related_name='viewed_by')
@@ -109,7 +109,7 @@ class Reply(models.Model):
     comment = models.ForeignKey(Comment, on_delete=models.SET_NULL,null=True,)
     status =  models.ForeignKey(Status, on_delete=models.SET_NULL,null=True,)
     is_deleted = models.BooleanField(default=False)
-    date_time_added = models.DateTimeField(auto_now_add=True,null=True)
+    date_time_added = models.DateTimeField(auto_now=True,null=True)
     date_time_modified = models.DateTimeField(auto_now=True)
     liked_by = models.ManyToManyField(User,default='',blank=True,related_name='reply_liked')
     

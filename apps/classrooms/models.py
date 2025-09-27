@@ -12,7 +12,7 @@ from PIL import Image
 from io import BytesIO
 from django.core.files import File
 from django.contrib.auth.hashers import make_password
-from apps.academy.models import  Campus, Class, Courses, DaysPerWeek, Levels, School, Sessions, Subject, Term
+from apps.academy.models import  Campus, SchoolClass, School, Session, Subject, Term
 from apps.authentication.models import User
 from django.utils.crypto import get_random_string
 
@@ -32,25 +32,26 @@ def upload_class_message_files(instance, filename):
 
 
 
-class ClassRooms(models.Model):
+class Classroom(models.Model):
     id = models.CharField(
         primary_key=True,
         max_length=50,
         default=generate_custom_id,
         editable=False,
     )
-    
-    
-    school = models.ForeignKey(School, models.DO_NOTHING, default='', blank=True, null=True)
-    classroom_class = models.ForeignKey(Class, models.DO_NOTHING, default='', blank=True, null=True)
-    session = models.ForeignKey(Sessions, models.DO_NOTHING, default='', blank=True, null=True)
-    days = models.ForeignKey(DaysPerWeek, models.DO_NOTHING, default='', blank=True, null=True)
-    instructor = models.ForeignKey(User, models.SET_NULL, default='', blank=True, null=True,related_name="group_instructor")
-    status = models.CharField(max_length=100, default='not started',blank=False,choices=(('not started','not started'),
-                                                                                         ('in progress','in progress'),
-                                                                                         ('completed','completed')))
-    date_time_added = models.DateTimeField(auto_now_add=True,null=True, blank=True)
+    name = models.CharField(max_length=100, default='',blank=False)
+    school = models.ForeignKey(School, models.DO_NOTHING, default=None, blank=True, null=True)
+    campus = models.ForeignKey(Campus, models.DO_NOTHING, default=None, blank=True, null=True)
+    classroom_class = models.ForeignKey(SchoolClass, models.DO_NOTHING, default=None, blank=True, null=True,related_name='classroom_class')
+    session = models.ForeignKey(Session, models.DO_NOTHING, default=None, blank=True, null=True)
+    term = models.ForeignKey(Term, models.DO_NOTHING, default=None, blank=True, null=True)
+    user = models.ForeignKey(User, models.SET_NULL, default=None,null=True)
+    participants = models.ManyToManyField(User, default=None, blank=True,related_name='participants')
+    date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
     link = models.TextField(default='',max_length=1000,blank=True)
+    is_deleted = models.BooleanField(default=False)
+
+
     class Meta:
         
         db_table = 'classrooms'
@@ -58,7 +59,7 @@ class ClassRooms(models.Model):
 
     def __str__(self):
         try:
-            return f"{self.course.name} {self.session.month} {self.session.start_date.year}"
+            return f"{self.session.month} {self.session.start_date.year}"
         except Exception:
             return str(self.id)
 
@@ -68,8 +69,12 @@ class ClassRooms(models.Model):
         # except Exception:
         #     pass
 
-        super(ClassRooms,self).save()
+        super(Classroom,self).save()
 
+
+    def delete(self,*args,**kwargs):
+        self.is_deleted = True
+        super(Classroom,self).save()
 
 
 
@@ -80,17 +85,17 @@ class Messages(models.Model):
         default=generate_custom_id,
         editable=False,
     )
-    school = models.ForeignKey(School, models.DO_NOTHING, default='', blank=True, null=True)
-    classroom_class = models.ForeignKey(Class, models.DO_NOTHING, default='', blank=True, null=True)
-    campus = models.ForeignKey(Campus, models.DO_NOTHING, default='', blank=True, null=True)
-    sender = models.ForeignKey(User, models.CASCADE, default='', blank=True, null=True)
+    school = models.ForeignKey(School, models.DO_NOTHING, default=None, blank=True, null=True)
+    classroom_class = models.ForeignKey(SchoolClass, models.DO_NOTHING, default=None, blank=True, null=True)
+    campus = models.ForeignKey(Campus, models.DO_NOTHING, default=None, blank=True, null=True)
+    sender = models.ForeignKey(User, models.CASCADE, default=None, blank=True, null=True)
     term = models.ForeignKey(Term, models.CASCADE, default=None, blank=True, null=True)
-    classroom = models.ForeignKey(ClassRooms, models.DO_NOTHING, default=None, blank=True, null=True)
-    text = models.TextField(max_length=2000, default='',blank=False,)
-    file = models.FileField(default='',upload_to=upload_class_message_files,blank=True,null=True)
+    classroom = models.ForeignKey(Classroom, models.DO_NOTHING, default=None, blank=True, null=True)
+    text = models.TextField(max_length=2000, default=None,blank=False,)
+    file = models.FileField(default=None,upload_to=upload_class_message_files,blank=True,null=True)
     is_sent = models.BooleanField(default=True)
     is_delivered = models.BooleanField(default=False)
-    date_time_added = models.DateTimeField(auto_now_add=True,null=True, blank=True)
+    date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
 
     class Meta:
         
@@ -117,19 +122,22 @@ class Assignment(models.Model):
         editable=False,
     )
     classroom_class = models.ForeignKey(
-        Class, on_delete=models.CASCADE, related_name="assignments"
+        SchoolClass, on_delete=models.CASCADE, related_name="assignments"
+    )
+    classroom = models.ForeignKey(
+        Classroom, on_delete=models.CASCADE, null=True, default=None
     )
     title = models.CharField(max_length=255)
     description = models.TextField(blank=True)
     week = models.PositiveIntegerField(blank=True, null=True)
     due_date = models.DateTimeField()
-    date_time_added = models.DateTimeField(auto_now_add=True)
-    teacher = models.ForeignKey(Teacher, models.CASCADE, default='', blank=True, null=True)
-    school = models.ForeignKey(School,models.SET_NULL,null=True, default='', blank=True,)
-    campus = models.ForeignKey(Campus,models.SET_NULL,null=True, blank=True, default='')
-    subject = models.ForeignKey(Subject,models.SET_NULL,null=True, blank=True, default='')
-    term = models.ForeignKey(Term,models.SET_NULL,null=True, blank=True, default='')
-    attachment = models.FileField(default='',upload_to=upload_class_message_files,blank=True,null=True)
+    date_time_added = models.DateTimeField(auto_now=True)
+    teacher = models.ForeignKey(Teacher, models.CASCADE, default=None, blank=True, null=True)
+    school = models.ForeignKey(School,models.SET_NULL,null=True, default=None, blank=True,)
+    campus = models.ForeignKey(Campus,models.SET_NULL,null=True, blank=True, default=None)
+    subject = models.ForeignKey(Subject,models.SET_NULL,null=True, blank=True, default=None)
+    term = models.ForeignKey(Term,models.SET_NULL,null=True, blank=True, default=None)
+    attachment = models.FileField(default=None,upload_to=upload_class_message_files,blank=True,null=True)
     
     def __str__(self):
         return f"{self.title} (Week {self.week})"
@@ -151,9 +159,9 @@ class AssignmentSubmission(models.Model):
     attempt_number = models.PositiveIntegerField(default=1)
     text = models.TextField(blank=True)
     attachment = models.FileField(upload_to=upload_class_message_files, blank=True, null=True)
-    date_time_added = models.DateTimeField(auto_now_add=True)
+    date_time_added = models.DateTimeField(auto_now=True)
     classroom_class = models.ForeignKey(
-        Class, on_delete=models.CASCADE, related_name="classroom", default=None, null=True,
+        SchoolClass, on_delete=models.CASCADE, related_name="classroom", default=None, null=True,
     )
     school = models.ForeignKey(School,models.SET_NULL,null=True, default='', blank=True,)
     campus = models.ForeignKey(Campus,models.SET_NULL,null=True, blank=True, default='')
@@ -189,3 +197,38 @@ class AssignmentSubmission(models.Model):
             assignment=self.assignment, student=self.student
         ).order_by("-attempt_number").first()
         return latest and latest.id == self.id
+
+
+
+class ParticipantInvite(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
+    # user=models.ForeignKey(User,on_delete=models.CASCADE,null=True,blank=False)
+    email = models.EmailField(max_length=254, default='', blank=False)
+    classroom=models.ForeignKey(Classroom,on_delete=models.CASCADE,null=True,blank=False)
+    date_time_added = models.DateTimeField(auto_now=True)
+    is_accepted = models.BooleanField(default=False)
+    is_rejected = models.BooleanField(default=False)
+    is_deleted = models.BooleanField(default=False)
+    invited_by = models.ForeignKey(User,on_delete=models.CASCADE,null=True,blank=False,related_name='participant_invited_by')
+    class Meta:
+        
+        db_table = 'participantinvites'
+
+
+    def __str__(self):
+        return self.email + ' '+ str(self.classrom.name)
+
+    # def save(self,*args,**kwargs):
+    #     if self.name == 'Premium':
+    #         self.price=5000
+    #     super(JoinRequest,self).save()
+
+    def delete(self,*args,**kwargs):
+        self.is_deleted = True
+        super(ParticipantInvite,self).save()
