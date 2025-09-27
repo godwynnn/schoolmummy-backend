@@ -14,7 +14,6 @@ from datetime import timedelta
 import os
 from pathlib import Path
 from decouple import config
-import dj_database_url
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -33,14 +32,14 @@ DEBUG = bool(config('DEBUG'))
 ENV = config('ENV')
 
 
-ALLOWED_HOSTS = ['api.schoolmummy.com', '127.0.0.1',]
+ALLOWED_HOSTS = [config('ALLOWED_HOST'), '127.0.0.1',]
 CSRF_TRUSTED_ORIGINS = [
-   'https://api.schoolmummy.com', 'https://app.schoolmummy.com','https://127.0.0.1:5173','https://localhost:5173'
+   f'https://{config('ALLOWED_HOST')}', f'https://{config('ALLOWED_FRONTEND')}','https://127.0.0.1:5173','https://localhost:5173'
 ]
 CORS_ALLOWED_ORIGINS = [
     "https://localhost:5173",
 'https://127.0.0.1:5173',
-    'https://app.schoolmummy.com'
+    f'https://{config('ALLOWED_FRONTEND')}'
 ]
 
 if ENV == 'prod':
