@@ -174,6 +174,8 @@ class CreateQuestionsByAiView(APIView):
 
                         else:
                             data.append(Question.objects.get(topic=topic))
+
+                            
             else:
                 prompt=''
                 if test.description not in [None,' ']:
