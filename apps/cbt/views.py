@@ -143,7 +143,7 @@ class CreateQuestionsByAiView(APIView):
             if len(test.topics.all())>0:
                 ques_per_each=math.ceil(test.no_of_questions/len(test.topics.all()))
 
-                if len(data) < test.no_of_questions:
+                while len(data) <= test.no_of_questions:
                     for topic in test.topics.all():
                         if topic not in [x.topic for x in Question.objects.all()]:
                             prompt=''
@@ -152,21 +152,25 @@ class CreateQuestionsByAiView(APIView):
                                                                                
                                 res,raw_reponse=generate_from_prompt(prompt)
                                 question=Question.objects.create(
-                                    title=res['question'],
-                                    answer=res['answer'],
+                                    title=res[0]['question'],
+                                    answer=res[0]['answer'],
+                                    topic=topic,
                                     raw_response=raw_reponse
                                 )
-                                data.append(question)
+                                data.append(QuestionSerializer(question).data)
                             else:
+                                print('ok')
                                 prompt=f'Generate {ques_per_each} {test.subject} for {test.class_name} related to {topic.title},'
                                                                                
                                 res,raw_reponse=generate_from_prompt(prompt)
+                                print(res)
                                 question=Question.objects.create(
-                                    title=res['question'],
-                                    answer=res['answer'],
+                                    title=res[0]['question'],
+                                    answer=res[0]['answer'],
+                                    topic=topic,
                                     raw_response=raw_reponse
                                 )
-                                data.append(question)
+                                data.append(QuestionSerializer(question).data)
 
                         else:
                             data.append(Question.objects.get(topic=topic))
@@ -180,7 +184,9 @@ class CreateQuestionsByAiView(APIView):
 
 
 
-            return Response(data)
+            return Response({
+                'data':data
+            })
             
         except Exception as e:
             return Response({

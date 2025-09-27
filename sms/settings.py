@@ -95,7 +95,6 @@ INSTALLED_APPS = [
     'apps.ai',
     'apps.cbt',
     "django_apscheduler",
-    'apps.email',
     'django_cleanup.apps.CleanupConfig',
     'django.contrib.humanize',
     'tinymce',

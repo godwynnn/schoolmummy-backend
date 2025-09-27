@@ -11,4 +11,4 @@ class TestSerializer(serializers.ModelSerializer):
 class QuestionSerializer(serializers.ModelSerializer):
     class Meta:
         model = Question
-        fields = "__all__"
+        fields = ['title','topic','options','answer','generated_by_ai']

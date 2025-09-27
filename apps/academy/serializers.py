@@ -243,3 +243,8 @@ class PromotionRuleSerializer(serializers.ModelSerializer):
     class Meta:
         model = PromotionRule
         fields = "__all__"
+
+class TopicSerializer(serializers.ModelSerializer):
+    class Meta:
+        model=Topics
+        fields="__all__"
