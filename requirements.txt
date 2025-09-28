@@ -32,3 +32,4 @@ dj-database-url==1.0.0
 openpyxl
 pandas
 django_apscheduler
+google-genai
