@@ -35,6 +35,7 @@ urlpatterns = [
     path('community/',include('apps.community.urls')),
     path('classroom/',include('apps.classrooms.urls')),
     path('attendance/',include('apps.attendance.urls')),
+    path('cbt/',include('apps.cbt.urls')),
     # path('',include('apps.classrooms.urls')),
 
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

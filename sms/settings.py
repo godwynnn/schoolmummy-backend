@@ -89,9 +89,11 @@ INSTALLED_APPS = [
     'apps.account',
     'apps.community',
     'apps.aps',
-    "django_apscheduler",
     'apps.email',
     'apps.job',
+    'apps.ai',
+    'apps.cbt',
+    "django_apscheduler",
     'django_cleanup.apps.CleanupConfig',
     'django.contrib.humanize',
     'tinymce',
@@ -301,7 +303,7 @@ SMTP_HOST = config('SMTP_HOST')
 SMTP_PASSWORD=config('SMTP_PASSWORD')
 SMTP_PORT=config('SMTP_PORT')
 
-
+GEMINI_SECRET_KEY=config('GEMINI_SECRET_KEY')
 
 # EMAIL_CREDENTIALS = {
            

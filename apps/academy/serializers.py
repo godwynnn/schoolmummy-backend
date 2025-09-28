@@ -8,7 +8,7 @@ from apps.authentication.serializers import UserSerializer
 from apps.instructor.models import Teacher, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
 from apps.student.models import PromotionHistory, Score, Student, StudentSchoolProfile
 from apps.student.serializers import StudentSerializer
-
+from  .models import Topics
 
 
 class TeacherSerializer(serializers.ModelSerializer):
@@ -243,3 +243,8 @@ class PromotionRuleSerializer(serializers.ModelSerializer):
     class Meta:
         model = PromotionRule
         fields = "__all__"
+
+class TopicSerializer(serializers.ModelSerializer):
+    class Meta:
+        model=Topics
+        fields="__all__"

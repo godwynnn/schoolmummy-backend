@@ -8,3 +8,8 @@ __pycache__/
 db.sqlite3
 .env
 logs/
+.env
+env/
+/env
+sms-backend/.env
+logs/

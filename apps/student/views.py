@@ -29,6 +29,7 @@ from django.db.models import Q
 from django.http import HttpResponse
 import base64
 
+
 def get_go_to(request):
     return request.META["QUERY_STRING"]
 

@@ -75,7 +75,8 @@ class Topics(models.Model):
         db_table = 'topics'
 
     def __str__(self):
-        return f"{self.subject.name} {self.title}"
+        return f"{self.title}"
+        # return f"{self.subject.name} {self.title}"
     
 
 class School(models.Model):
@@ -100,6 +101,9 @@ class School(models.Model):
     # Promotion settings
     auto_promote_all = models.BooleanField(default=True)
     promotion_pass_mark = models.PositiveIntegerField(default=40)  # used if auto_promote_all=False
+
+    # class Meta:
+    #     db_table = 'schools'
 
     def __str__(self):
         return self.name

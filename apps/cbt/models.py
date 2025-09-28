@@ -1,0 +1,54 @@
+from django.db import models
+# from django.contrib.postgres.fields import ArrayField
+# Create your models here.
+# models.py
+from django.db import models
+
+
+# apps/ai/models.py
+from django.db import models
+from apps.academy.models import Topics,School,Campus
+
+
+class Question(models.Model):
+    title = models.CharField(max_length=100, null=True,blank=True)
+    topic=models.ForeignKey(Topics,null=True,blank=True,on_delete=models.CASCADE)
+    options=models.JSONField(null=True,blank=True,max_length=999999)
+    answer=models.CharField(max_length=1000,null=True,blank=True)
+    raw_response=models.JSONField(null=True,blank=True,max_length=999999)
+    generated_by_ai=models.BooleanField(default=False)
+
+
+
+
+class Test(models.Model):
+    
+    TERM_CHOICES = [
+        ("first", "First Term"),
+        ("second", "Second Term"),
+        ("third", "Third Term"),
+    ]
+
+    TEST_TYPE_CHOICES = [
+        ("test", "Test"),
+        ("mid_term", "Mid Term"),
+        ("final_exam", "Final Exam"),
+    ]
+
+    subject = models.CharField(max_length=100, null=True,blank=True)
+    school=models.ForeignKey(School,null=True,blank=True,on_delete=models.CASCADE)
+    campus=models.ForeignKey(Campus,null=True,blank=True,on_delete=models.CASCADE)
+    class_name = models.CharField(max_length=50,null=True,blank=True)  # "Class" is reserved word in Python
+    term = models.CharField(max_length=20, choices=TERM_CHOICES)
+    test_type = models.CharField(max_length=20, choices=TEST_TYPE_CHOICES)
+    duration=models.IntegerField(null=True,blank=True)
+    questions = models.ManyToManyField(Question,blank=True)
+    topics=models.ManyToManyField(Topics,blank=True)
+    description = models.TextField(blank=True, null=True)
+    raw_response=models.JSONField(null=True,blank=True,max_length=999999)
+    no_of_options_per_questions=models.IntegerField(null=True,blank=True)
+    no_of_questions=models.IntegerField(null=True,blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.subject} - {self.test_type} ({self.term})"
