@@ -7,7 +7,7 @@ from django.db import models
 
 # apps/ai/models.py
 from django.db import models
-from apps.academy.models import Topics,School,Campus
+from apps.academy.models import Topics,School,Campus,SchoolClass,Subject
 
 
 class Question(models.Model):
@@ -35,10 +35,10 @@ class Test(models.Model):
         ("final_exam", "Final Exam"),
     ]
 
-    subject = models.CharField(max_length=100, null=True,blank=True)
+    subject = models.ForeignKey(Subject,on_delete=models.CASCADE, null=True,blank=True)
     school=models.ForeignKey(School,null=True,blank=True,on_delete=models.CASCADE)
     campus=models.ForeignKey(Campus,null=True,blank=True,on_delete=models.CASCADE)
-    class_name = models.CharField(max_length=50,null=True,blank=True)  # "Class" is reserved word in Python
+    school_class = models.ForeignKey(SchoolClass,on_delete=models.CASCADE,null=True,blank=True)  # "Class" is reserved word in Python
     term = models.CharField(max_length=20, choices=TERM_CHOICES)
     test_type = models.CharField(max_length=20, choices=TEST_TYPE_CHOICES)
     duration=models.IntegerField(null=True,blank=True)

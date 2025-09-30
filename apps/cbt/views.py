@@ -10,7 +10,7 @@ from .serializers import *
 from pydantic import BaseModel
 import json
 from apps.ai.utils import *
-from apps.academy.models import Topics
+from apps.academy.models import *
 from apps.academy.serializers import TopicSerializer
 from .models import *
 import math
@@ -48,61 +48,67 @@ class TestData(APIView):
     def post(self,request):
         print(request)
         try:
-            subject=request.data.get('subject',None)
-            class_name=request.data.get('class',None)
+            subject_id=request.data.get('subject',None)
+            class_id=request.data.get('class',None)
             term=request.data.get('term',None)
             test_type=request.data.get('test_type',None)
             duration=request.data.get('duration',None)
             creator=request.data.get('creator',None)
-            topics=str(request.data.get('topics',None)).split(',')
+            topics=request.data.get('topics',None)
             generate_by_ai=request.data.get('generate_by_ai',True)
             description=request.data.get('description',None)
             no_of_options_per_questions=request.data.get('no_of_options_per_questions',1)
             no_of_questions=request.data.get('no_of_questions',1)
-            print(len(topics))
 
 
             data=[]
-            if None in [subject,class_name,term,test_type,duration]:
+            if None in [subject_id,class_id,term,test_type,duration]:
                 return Response({
                     'message':'subject,class,term,test,duration fields can\'t be empty'
                 },status=status.HTTP_406_NOT_ACCEPTABLE)
             else:
-                test=Test.objects.create(subject=subject,class_name=class_name,
+                subject=Subject.objects.get(id=subject_id)
+                class_name=SchoolClass.objects.get(id=class_id)
+                # term=Term.objects.get(id=term_id)
+                
+                test=Test.objects.create(subject=subject,school_class=class_name,
                                             term=term,test_type=test_type,duration=duration,
                                             description=description,no_of_questions=int(no_of_questions)         
                                              )
                 if generate_by_ai:
-
-                    
-                    
-                    if len(topics)>0:
-                        i=0
-                        # for topic in topics:
-                        while i<len(topics):
-                            topic=topics[i]
+  
+                    if topics is not None:
+                        topics=str(topics).split(',')
+                        if len(topics)>0:
                             
-                            existing_topics=list(map(lambda x:x.title,
-                                                list(filter(lambda x:  x.title == topic, Topics.objects.all()))))
-                            
-                            print(existing_topics)
-                            if topic not in existing_topics:
-                                print('ok')
-                                new_topic=Topics.objects.create(
-                                    title=topic
-                                )
+                            i=0
+                            # for topic in topics:
+                            while i<len(topics):
+                                topic=topics[i]
+                                
+                                existing_topics=list(map(lambda x:x.title,
+                                                    list(filter(lambda x:  x.title == topic, Topics.objects.all()))))
+                                
+                                # print(existing_topics)
+                                if topic not in existing_topics:
+                                    print('ok')
+                                    new_topic=Topics.objects.create(
+                                        title=topic
+                                    )
 
-                                test.topics.add(new_topic)                                
-                            test.topics.add(Topics.objects.get(title=topic))
-                            i+=1
-                        test.save()
-                        
-                        return Response({
-                            'message':'Test created',
-                            'data':TestSerializer(test).data,
-                            'generate_by_ai':generate_by_ai,
-                        },status=status.HTTP_200_OK)
+                                    test.topics.add(new_topic)                                
+                                test.topics.add(Topics.objects.get(title=topic))
+                                i+=1
+                            test.save()
+                            
+                            return Response({
+                                'message':'Test created',
+                                'data':TestSerializer(test).data,
+                                'generate_by_ai':generate_by_ai,
+                            },status=status.HTTP_200_OK)
                     else:
+                        print('ok yes')
+                        Topics.objects.create(title=f'{class_name.name} {subject.name} question')
                         return Response({
                             'message':'Test created',
                             'data':TestSerializer(test).data,
@@ -143,52 +149,65 @@ class CreateQuestionsByAiView(APIView):
             if len(test.topics.all())>0:
                 ques_per_each=math.ceil(test.no_of_questions/len(test.topics.all()))
 
-                while len(data) <= test.no_of_questions:
+                while len(data) < test.no_of_questions:
+                    
+                    
                     for topic in test.topics.all():
-                        if topic not in [x.topic for x in Question.objects.all()]:
-                            prompt=''
+                        question_exist=Question.objects.filter(topic=topic)
+                        # if topic not in [x.topic for x in Question.objects.all()]:
+                        if not question_exist.exists():
+                            prompt=f'Generate {ques_per_each} {test.subject} for {test.school_class.name} related to {topic.title},'
                             if test.description not in [None,' ']:
-                                prompt=f'Generate {ques_per_each} {test.subject} for {test.class_name} related to {topic.title}, {test.description}'
-                                                                               
-                                res,raw_reponse=generate_from_prompt(prompt)
+                                prompt+=f', {test.description}'
+                                                                            
+                            res,raw_reponse=generate_from_prompt(prompt)
+                            for item in res:
+                                if len(data) >= test.no_of_questions:
+                                    break
                                 question=Question.objects.create(
-                                    title=res[0]['question'],
-                                    answer=res[0]['answer'],
+                                    title=item['question'],
+                                    answer=item['answer'],
+                                    options=item['options'],
                                     topic=topic,
-                                    raw_response=raw_reponse
+                                    # raw_response=raw_reponse
                                 )
                                 data.append(QuestionSerializer(question).data)
-                            else:
-                                print('ok')
-                                prompt=f'Generate {ques_per_each} {test.subject} for {test.class_name} related to {topic.title},'
-                                                                               
-                                res,raw_reponse=generate_from_prompt(prompt)
-                                print(res)
-                                question=Question.objects.create(
-                                    title=res[0]['question'],
-                                    answer=res[0]['answer'],
-                                    topic=topic,
-                                    raw_response=raw_reponse
-                                )
-                                data.append(QuestionSerializer(question).data)
+                            
 
                         else:
-                            data.append(Question.objects.get(topic=topic))
+                            # print(topic.title)
+                            if len(data) >= test.no_of_questions:
+                                    break
+                            data.extend(QuestionSerializer(Question.objects.filter(topic=topic),many=True).data)
+                            continue
+                    
 
-                            
             else:
-                prompt=''
+                prompt=f'Generate {test.no_of_questions} {test.subject} questions for {test.school_class.name}'
                 if test.description not in [None,' ']:
-                    prompt=f'Generate {test.no_of_questions} {test.subject} questions for {test.class_name}, {test.description}'
-                else:
-                    prompt=f'Generate {test.no_of_questions} {test.subject} questions for {test.class_name}'
+                    prompt+=f', {test.description}'
+                
                 res,raw_reponse=generate_from_prompt(prompt)
+                print(res)
+                
+                for item in res:
+                    if len(data)<=test.no_of_questions:
+                        question=Question.objects.create(
+                            title=item['question'],
+                            answer=item['answer'],
+                            options=item['options'],
+                            topic=topic,
+                            # raw_response=raw_reponse
+                        )
+                        data.append(QuestionSerializer(question).data)
+        
 
 
 
             return Response({
-                'data':data
-            })
+                'data':data,
+                'count':len(data)
+            },status=status.HTTP_200_OK)
             
         except Exception as e:
             return Response({
@@ -199,4 +218,17 @@ class CreateQuestionsByAiView(APIView):
 class CreateQuestionView(APIView):
     permission_classes = [AllowAny]
     def post(self, request):
-        pass
+        subject_id=request.data.get('subject',None)
+        class_id=request.data.get('class',None)
+        term=request.data.get('term',None)
+        test_type=request.data.get('test_type',None)
+        duration=request.data.get('duration',None)
+        creator=request.data.get('creator',None)
+        topics=request.data.get('topics',None)
+        generate_by_ai=request.data.get('generate_by_ai',True)
+        description=request.data.get('description',None)
+        no_of_options_per_questions=request.data.get('no_of_options_per_questions',1)
+        no_of_questions=request.data.get('no_of_questions',1)
+
+
+

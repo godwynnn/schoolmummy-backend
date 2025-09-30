@@ -33,7 +33,7 @@ DEBUG = bool(config('DEBUG'))
 ENV = config('ENV')
 
 
-ALLOWED_HOSTS = ['api.schoolmummy.com', '127.0.0.1',]
+ALLOWED_HOSTS = ['api.schoolmummy.com', '127.0.0.1','localhost']
 CSRF_TRUSTED_ORIGINS = [
    'https://api.schoolmummy.com', 'https://app.schoolmummy.com','https://127.0.0.1:5173','https://localhost:5173'
 ]
