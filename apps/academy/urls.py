@@ -3,7 +3,7 @@ from django.urls import path
 from .views import (
     CampusesView, ClassesView, SectionsView, SubjectsView, ScoresView, JoinRequestView, StudentView, RemoveStudentFromSchool, RemoveTeacherFromSchool,
     AssignTeacherToSchool, AssignTeacherToCampus, MakeAdminCampus, AssignTeacherToClass,
-    AssignSubjectToTeacher, TeacherProfessional, StudentReportsView, SchoolCampusTeachersView,
+    AssignSubjectToTeacher, TeacherInviteView, TeacherProfessional, StudentReportsView, SchoolCampusTeachersView,
     TeacherSchoolCampusProfileView, TeacherClassProfileView, ReportPinView,
     DashboardView, InviteTeacherView, SchoolCampusProfileView, AllSchoolsView, SchoolsView, TeacherSchoolProfilesView,
     TermsView, SessionsView, StudentProfileView, SchoolProfilesView, FeedbackView,
@@ -57,6 +57,11 @@ urlpatterns = [
     path('reports/generate',GenerateReportView.as_view(), name="report-generate"),
     path('reports/generate-term',GenerateReportsForTermView.as_view(), name="report-generate-term"),
     path('rankings',RankingsView.as_view(), name="rankings"),
+    path(
+        "invite",
+        TeacherInviteView.as_view(),
+        name="",
+    ),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
  
 urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)

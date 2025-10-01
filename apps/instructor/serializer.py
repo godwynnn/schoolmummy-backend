@@ -1,9 +1,8 @@
 from datetime import datetime
 from rest_framework import serializers
 
-from apps.academy.models import Campus, SchoolClass, School, Section, Session, Subject, Term
+from apps.academy.models import Campus, SchoolClass, School, Section, Session, Subject, TeacherInvite, Term
 from apps.account.models import Plan, ProfessionalProfile
-from apps.administrator.models import TeacherInvite
 from apps.authentication.models import User
 from apps.authentication.serializers import UserSerializer
 from apps.pay.models import MonthlySubscription
