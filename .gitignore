@@ -13,3 +13,4 @@ env/
 /env
 sms-backend/.env
 logs/
+/stats
