@@ -2,11 +2,8 @@ from django.db import models
 # from django.contrib.postgres.fields import ArrayField
 # Create your models here.
 # models.py
-from django.db import models
 
 
-# apps/ai/models.py
-from django.db import models
 from apps.academy.models import Topics,School,Campus,SchoolClass,Subject
 
 

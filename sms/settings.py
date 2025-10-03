@@ -33,14 +33,16 @@ DEBUG = bool(config('DEBUG'))
 ENV = config('ENV')
 
 
-ALLOWED_HOSTS = ['api.schoolmummy.com', '127.0.0.1','localhost']
+ALLOWED_HOSTS = ['*','api.schoolmummy.com', '127.0.0.1','localhost','ln7c3tgm-8000.uks1.devtunnels.ms']
 CSRF_TRUSTED_ORIGINS = [
-   'https://api.schoolmummy.com', 'https://app.schoolmummy.com','https://127.0.0.1:5173','https://localhost:5173'
+   'https://api.schoolmummy.com', 'https://app.schoolmummy.com','https://127.0.0.1:5173','https://localhost:5173',
+   'wss://ln7c3tgm-8000.uks1.devtunnels.ms'
 ]
 CORS_ALLOWED_ORIGINS = [
     "https://localhost:5173",
 'https://127.0.0.1:5173',
-    'https://app.schoolmummy.com'
+    'https://app.schoolmummy.com',
+    'wss://ln7c3tgm-8000.uks1.devtunnels.ms'
 ]
 
 if ENV == 'prod':
@@ -71,6 +73,7 @@ CORS_ALLOW_CREDENTIALS = True
 # Application definition
 
 INSTALLED_APPS = [
+    "daphne",
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -104,6 +107,9 @@ INSTALLED_APPS = [
     'rest_framework.authtoken',
     'rest_framework_simplejwt',
     'django_extensions',
+
+
+    'channels',
 ]
 
 MIDDLEWARE = [
@@ -166,6 +172,18 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = 'sms.wsgi.application'
+
+ASGI_APPLICATION = "sms.asgi.application"
+REDIS_URL = os.environ.get("REDIS_URL", "redis://127.0.0.1:6379")
+CHANNEL_LAYERS = {
+    "default": {
+        "BACKEND": "channels_redis.core.RedisChannelLayer",
+        "CONFIG": {
+            "hosts": [REDIS_URL],
+        },
+    },
+}
+
 
 
 # Database

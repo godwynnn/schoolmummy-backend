@@ -26,3 +26,4 @@ def generate_from_prompt(prompt):
 
         return data,response.text
         
+
