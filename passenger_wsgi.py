@@ -2,8 +2,8 @@ import sys, os
 
 # Passenger on cPanel runs the default python, which is python 2
 # so the first thing we do is force a switch to python3 in the virtualenv
-
-INTERP = "/var/www/clients/client1/web2/web/venv/bin/python3.12"
+from decouple import config
+INTERP = f"/var/www/clients/{config("CLIENT_ID")}/{config("CLIENT_WEB")}/web/venv/bin/python3.12"
 
 # sys.executable is the path of the running Python
 # Check to see that the correct Python version is running. The first

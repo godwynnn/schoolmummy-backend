@@ -1,28 +1,20 @@
 from random import random
 import threading
-from django.core.paginator import Paginator,PageNotAnInteger,EmptyPage
 from django.http import JsonResponse
 from rest_framework.views import APIView,status
 from rest_framework.response import Response
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
-from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from apps.instructor.models import Teacher
 from apps.administrator.models import Administrator
 from apps.student.models import Student
 from apps.utils.email_sender import resend_sendmail
 from .serializers import *
-from django.middleware.csrf import get_token
-from django.contrib.auth.models import AnonymousUser
-from rest_framework.authtoken.models import Token
-from rest_framework import generics,viewsets,status
-from rest_framework.pagination import PageNumberPagination,LimitOffsetPagination
-from django.contrib.auth import login, authenticate,logout
-from rest_framework.authentication import BasicAuthentication
+from rest_framework import status
+from django.contrib.auth import login, logout
 from rest_framework.permissions import IsAuthenticated,AllowAny
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.core.exceptions import ObjectDoesNotExist
 from django.contrib.auth.hashers import check_password,make_password
-from django.conf import settings
 from apps.authentication.models import DeletedUser, PasswordResetCode, User, VerificationCode
 import secrets
 import string
@@ -419,7 +411,7 @@ def send_verification_email(user:User):
     code.code= make_password(code_digits)
     code.save()
     print(code_digits)
-    message = """<p>Hi there!, <br> <br>Thank you for joining <b>SchoolMummy  </>. <br> <br>
+    message = """<p>Hi there!,<br> <br>
     <b>Use """ + code_digits + """ as your activation code</b></p>"""
     subject = 'SchoolMummy   - Account creation'
     threading.Thread(target=resend_sendmail,args=(subject, [user.email], message,)).start()

@@ -1,14 +1,12 @@
 # academic/models.py
 from datetime import datetime
 from django.db import models
-from django.conf import settings
 from django.utils import timezone
 from apps.authentication.models import User
 
 # keep your helper imports (adjust paths if needed)
 from apps.utils.uuid_generator import generate_custom_id
-from apps.utils.files import upload_school_file, upload_user_avatar, upload_student_files
-from tinymce.models import HTMLField
+from apps.utils.files import upload_school_file
 
 
 # ---------- School / Section ----------
@@ -80,9 +78,11 @@ class Topics(models.Model):
     
 
 class School(models.Model):
+
     id = models.CharField(primary_key=True, max_length=50, default=generate_custom_id, editable=False)
     user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True)
-    curriculum = models.ForeignKey(Curriculum, on_delete=models.CASCADE, null=True, default=None, blank=True)
+    curriculum = models.CharField(max_length=200, default='', blank=True)
+    category = models.CharField(max_length=200, default='', blank=True)
     subjects = models.ManyToManyField(Subject, default=None, blank=True)
     classes = models.ManyToManyField(SchoolClass, default=None, blank=True)
     topics = models.ManyToManyField(Topics, default=None, blank=True)
@@ -101,7 +101,8 @@ class School(models.Model):
     # Promotion settings
     auto_promote_all = models.BooleanField(default=True)
     promotion_pass_mark = models.PositiveIntegerField(default=40)  # used if auto_promote_all=False
-
+    delivery_mode = models.CharField(
+        max_length=10, default='',)
     # class Meta:
     #     db_table = 'schools'
 
@@ -202,10 +203,12 @@ class Campus(models.Model):
     photo = models.ImageField(upload_to=upload_school_file, blank=True, null=True)
     sections = models.ManyToManyField(Section, blank=True)
     mode = models.CharField(default='', max_length=200, blank=True)
+    country = models.CharField(default='', max_length=200, blank=True)
     gender = models.CharField(default='', max_length=200, blank=True)
     admins = models.ManyToManyField(User, blank=True)
     attendace_mode = models.CharField(max_length=20, blank=True, default='', choices=(('qr_code', 'qr_code'), ('location', 'location')))
     is_deleted = models.BooleanField(default=False)
+    school_country = models.BooleanField(default=True)
 
     class Meta:
         db_table = 'campuses'
@@ -277,3 +280,61 @@ class Attendance(models.Model):
         db_table = 'attendances'
 
 
+
+
+
+
+
+
+class TeacherInvite(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    
+    # user=models.ForeignKey(User,on_delete=models.CASCADE,null=True,blank=False)
+    email = models.EmailField(max_length=254, default='', blank=False)
+    school=models.ForeignKey(School,on_delete=models.CASCADE,null=True,blank=False)
+    date_time_added = models.DateTimeField(auto_now=True)
+    is_accepted = models.BooleanField(default=False)
+    is_rejected = models.BooleanField(default=False)
+    is_deleted = models.BooleanField(default=False)
+    invited_by = models.ForeignKey(User,on_delete=models.CASCADE,null=True,blank=False,related_name='invited_by')
+    class Meta:
+        
+        db_table = 'teacherinvites'
+
+
+    def __str__(self):
+        return self.email + ' '+ str(self.school.name)
+
+    # def save(self,*args,**kwargs):
+    #     if self.name == 'Premium':
+    #         self.price=5000
+    #     super(JoinRequest,self).save()
+
+    def delete(self,*args,**kwargs):
+        self.is_deleted = True
+        super(TeacherInvite,self).save()
+
+
+class Organization(models.Model):
+    id = models.CharField(primary_key=True, max_length=50, default=generate_custom_id, editable=False)
+    name = models.CharField(default='', max_length=200, blank=True)
+    user = models.ForeignKey(User,on_delete=models.CASCADE, default=None,)
+    is_deleted = models.BooleanField(default=False)
+
+    class Meta:
+        db_table = 'organizations'
+
+    def __str__(self):
+        return f"{self.name}"
+
+    def delete(self,*args,**kwargs):
+        self.is_deleted = True
+        super(Organization,self).save()
+
+    def save(self, *args, **kwargs):
+        super(Organization, self).save(*args, **kwargs)

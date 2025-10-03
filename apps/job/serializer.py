@@ -1,13 +1,9 @@
 from rest_framework import serializers
 
-from apps.academy.models import Campus, SchoolClass, School, Section, Session, Subject, Term
-from apps.account.models import Plan
-from apps.administrator.models import TeacherInvite
-from apps.authentication.models import User
+from apps.academy.models import Campus, School, Subject
 from apps.authentication.serializers import UserSerializer
 from apps.instructor.models import Teacher
 from apps.job.models import Job, JobApplication
-from apps.student.models import Report, Score, Student
 from django.core.exceptions import ObjectDoesNotExist
 
 

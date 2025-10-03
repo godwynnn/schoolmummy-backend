@@ -1,7 +1,5 @@
 from django.db import models
-from apps.academy.models import School
 from apps.authentication.models import User
-from apps.pay.models import Payments
 from apps.utils.uuid_generator import generate_custom_id
 
 # Create your models here.
@@ -70,37 +68,3 @@ class Administrator(models.Model):
 
 
    
-
-
-class TeacherInvite(models.Model):
-    id = models.CharField(
-        primary_key=True,
-        max_length=50,
-        default=generate_custom_id,
-        editable=False,
-    )
-    
-    # user=models.ForeignKey(User,on_delete=models.CASCADE,null=True,blank=False)
-    email = models.EmailField(max_length=254, default='', blank=False)
-    school=models.ForeignKey(School,on_delete=models.CASCADE,null=True,blank=False)
-    date_time_added = models.DateTimeField(auto_now=True)
-    is_accepted = models.BooleanField(default=False)
-    is_rejected = models.BooleanField(default=False)
-    is_deleted = models.BooleanField(default=False)
-    invited_by = models.ForeignKey(User,on_delete=models.CASCADE,null=True,blank=False,related_name='invited_by')
-    class Meta:
-        
-        db_table = 'teacherinvites'
-
-
-    def __str__(self):
-        return self.email + ' '+ str(self.school.name)
-
-    # def save(self,*args,**kwargs):
-    #     if self.name == 'Premium':
-    #         self.price=5000
-    #     super(JoinRequest,self).save()
-
-    def delete(self,*args,**kwargs):
-        self.is_deleted = True
-        super(TeacherInvite,self).save()

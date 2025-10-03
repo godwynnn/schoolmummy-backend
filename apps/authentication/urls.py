@@ -1,8 +1,5 @@
-from django.contrib import admin
 from django.urls import path
-from django.urls import include, re_path
 from . import views as authviews
-from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import (
     TokenObtainPairView,
     TokenRefreshView,

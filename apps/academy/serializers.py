@@ -8,8 +8,19 @@ from apps.authentication.serializers import UserSerializer
 from apps.instructor.models import Teacher, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
 from apps.student.models import PromotionHistory, Score, Student, StudentSchoolProfile
 from apps.student.serializers import StudentSerializer
-from  .models import Topics
+from  .models import TeacherInvite, Topics
 
+
+class TeacherInviteSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = TeacherInvite
+        fields = '__all__'
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        representation['user'] = UserSerializer( User.objects.get(email = instance.email),many=False).data if instance.email else None
+        representation['school'] = SchoolSerializer(instance.school,many=False).data
+        return representation
 
 class TeacherSerializer(serializers.ModelSerializer):
     class Meta:

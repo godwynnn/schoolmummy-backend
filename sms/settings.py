@@ -14,7 +14,6 @@ from datetime import timedelta
 import os
 from pathlib import Path
 from decouple import config
-import dj_database_url
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -35,14 +34,17 @@ ENV = config('ENV')
 
 ALLOWED_HOSTS = ['*','api.schoolmummy.com', '127.0.0.1','localhost','ln7c3tgm-8000.uks1.devtunnels.ms']
 CSRF_TRUSTED_ORIGINS = [
-   'https://api.schoolmummy.com', 'https://app.schoolmummy.com','https://127.0.0.1:5173','https://localhost:5173',
+   f'https://{config('ALLOWED_HOST')}', f'https://{config('ALLOWED_FRONTEND')}','https://127.0.0.1:5173','https://localhost:5173',
    'wss://ln7c3tgm-8000.uks1.devtunnels.ms'
 ]
+ALLOWED_HOSTS = [config('ALLOWED_HOST'), '127.0.0.1',]
+
 CORS_ALLOWED_ORIGINS = [
     "https://localhost:5173",
 'https://127.0.0.1:5173',
-    'https://app.schoolmummy.com',
+   
     'wss://ln7c3tgm-8000.uks1.devtunnels.ms'
+    f'https://{config('ALLOWED_FRONTEND')}'
 ]
 
 if ENV == 'prod':
@@ -141,7 +143,6 @@ LOGIN_URL = '/auth/login'
 
 
 
-from rest_framework.settings import api_settings
 
 
 # REST_KNOX={
@@ -311,7 +312,7 @@ TINYMCE_DEFAULT_CONFIG = {
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-
+APPEND_SLASH=False
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 RESEND_SMTP_PORT = 587
 RESEND_SMTP_USERNAME = 'resend'

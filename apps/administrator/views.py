@@ -1,34 +1,20 @@
-import base64
-from datetime import datetime
-import os
 import random
-import re
 import threading
 from rest_framework.views import APIView,status
 from rest_framework.response import Response
-from django.shortcuts import render, redirect
+from django.shortcuts import render
 from django.core.exceptions import ObjectDoesNotExist
-from django.db import utils
-from django.contrib import auth
 from django.template.loader import render_to_string
-from django.contrib import messages
-from rest_framework.permissions import IsAuthenticated,AllowAny
-from django.http import HttpResponse, JsonResponse
-from django.views import View
+from rest_framework.permissions import IsAuthenticated
+from django.http import JsonResponse
 from django.views.generic.base import TemplateView
-from django.http import HttpResponseRedirect
-from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.utils.decorators import method_decorator
-import json
 from apps.academy.models import Campus, SchoolClass, Subject
 from apps.academy.serializers import CampusSerializer, StudentSchoolProfileSerializer
-from apps.administrator.serializers import ReportPinSerializer, ReportSerializer, SchoolSerializer, TeacherCampusProfileSerializer, TeacherInviteSerializer, TeacherSchoolProfileSerializer, TeacherSerializer
+from apps.administrator.serializers import ReportPinSerializer, ReportSerializer, SchoolSerializer, TeacherSchoolProfileSerializer
 from apps.authentication.serializers import UserSerializer
 from apps.instructor.models import JoinRequest, Teacher, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
 from apps.instructor.serializer import JoinRequestSerializer
-from apps.pay.models import MonthlySubscription
-from apps.pay.serializers import MonthlySubscriptionSerializer
 from apps.student.models import Report, ReportPin, Score, Student, StudentSchoolProfile
 from apps.student.serializers import StudentSerializer
 from apps.utils.email_sender import resend_sendmail
@@ -720,7 +706,7 @@ class Dashboard(APIView):
 
 class InviteTeacherView(APIView):
 
-    queryset = TeacherInvite.objects.all()
+    queryset = Teacher.objects.all()
     permission_classes = ([IsAuthenticated])
 
     def get(self, request):
@@ -742,11 +728,11 @@ class InviteTeacherView(APIView):
         except ObjectDoesNotExist:
             return Response( {'status':'error','error':'School not found'},status=status.HTTP_404_NOT_FOUND)
         try:
-            TeacherInvite.objects.get(school=school_id,email=email,is_accepted=False,is_rejected=False,is_deleted = False)
+            Teacher.objects.get(school=school_id,email=email,is_accepted=False,is_rejected=False,is_deleted = False)
             return Response( {'status':'error','error':'You sent an invite already'},status=status.HTTP_400_BAD_REQUEST)
         except ObjectDoesNotExist:
 
-            teacher_invite = TeacherInvite.objects.create(email=email,school=school,invited_by = request.user)
+            teacher_invite = Teacher.objects.create(email=email,school=school,invited_by = request.user)
             invite_email_template = 'administrator/teacher_invite_email.html'
             context = {}
             # context['teacher'] = teacher        
