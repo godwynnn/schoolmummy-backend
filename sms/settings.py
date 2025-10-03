@@ -32,18 +32,18 @@ DEBUG = bool(config('DEBUG'))
 ENV = config('ENV')
 
 
-ALLOWED_HOSTS = ['*','api.schoolmummy.com', '127.0.0.1','localhost','ln7c3tgm-8000.uks1.devtunnels.ms']
+ALLOWED_HOSTS = ['*','api.schoolmummy.com', '127.0.0.1','localhost','ln7c3tgm-8000.uks1.devtunnels.ms',config('ALLOWED_HOST')]
 CSRF_TRUSTED_ORIGINS = [
    f'https://{config('ALLOWED_HOST')}', f'https://{config('ALLOWED_FRONTEND')}','https://127.0.0.1:5173','https://localhost:5173',
-   'wss://ln7c3tgm-8000.uks1.devtunnels.ms'
+   'wss://ln7c3tgm-8000.uks1.devtunnels.ms','ws://127.0.0.1:8000'
 ]
-ALLOWED_HOSTS = [config('ALLOWED_HOST'), '127.0.0.1',]
 
 CORS_ALLOWED_ORIGINS = [
     "https://localhost:5173",
 'https://127.0.0.1:5173',
    
-    'wss://ln7c3tgm-8000.uks1.devtunnels.ms'
+    'wss://ln7c3tgm-8000.uks1.devtunnels.ms',
+    'ws://127.0.0.1:8000',
     f'https://{config('ALLOWED_FRONTEND')}'
 ]
 
