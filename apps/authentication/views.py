@@ -19,7 +19,7 @@ from apps.authentication.models import DeletedUser, PasswordResetCode, User, Ver
 import secrets
 import string
 from django.utils.decorators import method_decorator
-
+from social_django.utils import psa
 
 
 def getUserData(request):
@@ -718,3 +718,61 @@ class DeleteAccount(APIView):
         user = request.user   
         user.delete()
         return Response({"status": "success"},status=status.HTTP_200_OK)
+
+
+
+
+from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework.decorators import api_view, permission_classes
+def get_tokens_for_user(user):
+    refresh = RefreshToken.for_user(user)
+
+    return {
+        'refresh': str(refresh),
+        'access': str(refresh.access_token),
+    }
+
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+@psa()
+def VerifySocialLogin(request, backend):
+    # scheme = request.is_secure() and "https" or "http"
+    # url=f'{requestUrl(request)}/oauth/convert-token/'
+    token=request.data.get('access_token')
+
+    user = request.backend.do_auth(token)
+    print(user,user.first_name)
+
+
+    if user:
+        # new_user=User.objects.get(user=user)
+        print(user)
+        user,_=User.objects.get_or_create(
+            first_name=user.first_name,
+            last_name=user.last_name,
+            email=user.email,
+            is_active=True
+
+            )
+        print(user)
+        
+        token=get_tokens_for_user(user)
+        print(token)
+        
+        return Response(
+            {
+                'token': token,
+                'user':UserSerializer(user,many=False).data
+            },
+            status=status.HTTP_200_OK,
+            )
+    else:
+        return Response(
+            {
+                'errors': {
+                    'token': 'Invalid token'
+                    }
+            },
+            status=status.HTTP_400_BAD_REQUEST,
+        )

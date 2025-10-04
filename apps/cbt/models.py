@@ -4,7 +4,8 @@ from django.db import models
 # models.py
 
 
-from apps.academy.models import Topics,School,Campus,SchoolClass,Subject
+from apps.academy.models import (Topics,School,Campus,SchoolClass,Subject,
+                                 Organization)
 
 
 class Question(models.Model):
@@ -18,7 +19,7 @@ class Question(models.Model):
 
 
 
-class Test(models.Model):
+class Test(models.Model): #Please note that this models references both Test and Competition setup
     
     TERM_CHOICES = [
         ("first", "First Term"),
@@ -45,6 +46,12 @@ class Test(models.Model):
     raw_response=models.JSONField(null=True,blank=True,max_length=999999)
     no_of_options_per_questions=models.IntegerField(null=True,blank=True)
     no_of_questions=models.IntegerField(null=True,blank=True)
+
+    organization=models.ForeignKey(Organization,blank=True,null=True,on_delete=models.CASCADE)
+    max_age=models.IntegerField(null=True,blank=True)
+    min_age=models.IntegerField(null=True,blank=True)
+    competition_date=models.DateTimeField(null=True,blank=True)
+    application_deadline=models.DateTimeField(null=True,blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):

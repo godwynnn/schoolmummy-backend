@@ -40,19 +40,26 @@ class TestData(APIView):
     permission_classes=[AllowAny]
     # authentication_classes=[JWTAuthentication]
     def post(self,request):
-        print(request)
+     
         try:
             subject_id=request.data.get('subject',None)
             class_id=request.data.get('class',None)
+            school_id=request.data.get('school',None)
             term=request.data.get('term',None)
             test_type=request.data.get('test_type',None)
             duration=request.data.get('duration',None)
             creator=request.data.get('creator',None)
             topics=request.data.get('topics',None)
-            generate_by_ai=request.data.get('generate_by_ai',True)
+            generate_by_ai=request.data.get('generate_by_ai',False)
             description=request.data.get('description',None)
             no_of_options_per_questions=request.data.get('no_of_options_per_questions',1)
             no_of_questions=request.data.get('no_of_questions',1)
+            organization=request.data.get('organization')
+            max_age=request.data.get('max_age')
+            min_age=request.data.get('min_age')
+            competition_date=request.data.get('competition_date')
+            application_deadline=request.data.get('application_deadline')
+
 
 
             data=[]
@@ -63,14 +70,17 @@ class TestData(APIView):
             else:
                 subject=Subject.objects.get(id=subject_id)
                 class_name=SchoolClass.objects.get(id=class_id)
+                school=School.objects.get(id=school_id)
                 # term=Term.objects.get(id=term_id)
                 
                 test=Test.objects.create(subject=subject,school_class=class_name,
                                             term=term,test_type=test_type,duration=duration,
-                                            description=description,no_of_questions=int(no_of_questions)         
+                                            description=description, organization=organization,
+                                            school=school
                                              )
-                if generate_by_ai:
-  
+                if generate_by_ai in ['true',True]:
+                    test.no_of_questions=int(no_of_questions)
+                    test.save()
                     if topics is not None:
                         topics=str(topics).split(',')
                         if len(topics)>0:
@@ -211,18 +221,31 @@ class CreateQuestionsByAiView(APIView):
 
 class CreateQuestionView(APIView):
     permission_classes = [AllowAny]
-    def post(self, request):
-        subject_id=request.data.get('subject',None)
-        class_id=request.data.get('class',None)
-        term=request.data.get('term',None)
-        test_type=request.data.get('test_type',None)
-        duration=request.data.get('duration',None)
-        creator=request.data.get('creator',None)
-        topics=request.data.get('topics',None)
-        generate_by_ai=request.data.get('generate_by_ai',True)
-        description=request.data.get('description',None)
-        no_of_options_per_questions=request.data.get('no_of_options_per_questions',1)
-        no_of_questions=request.data.get('no_of_questions',1)
+    def post(self, request,id):
+        try:
+            test=Test.objects.get(id=id)
+
+
+            serializer=QuestionSerializer(data=request.data)
+            if serializer.is_valid():
+                
+                serializer.save()
+                test.questions.add(serializer)
+                test.save()
+                return Response({
+                    'data':serializer.data
+                }, status=status.HTTP_200_OK)
+        except Test.DoesNotExist:
+            return Response({
+                'message':'test not found',
+                'data':[]
+            },status=status.HTTP_404_NOT_FOUND)
+        except Exception as e:
+            return Response({
+                'message':f'error occured at {e}',
+                'data':[]
+            },status=status.HTTP_400_BAD_REQUEST)
+
 
 
 
