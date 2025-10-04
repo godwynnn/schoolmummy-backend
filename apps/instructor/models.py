@@ -93,7 +93,7 @@ class TeacherCampusProfile(models.Model):
     school = models.ForeignKey(School,models.SET_NULL,null=True, default='', blank=True,)
     date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
     section = models.ForeignKey(Section, on_delete=models.SET_NULL,null=True, default=None)
-    campus = models.ForeignKey(Campus,models.SET_NULL,null=True, blank=True, default=None)
+    campus = models.ForeignKey(Campus,models.CASCADE,null=True, blank=True, default=None)
     is_admin = models.BooleanField(default=False)
     is_deleted = models.BooleanField(default=False)
 

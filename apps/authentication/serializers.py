@@ -1,9 +1,6 @@
 from rest_framework import serializers
 from apps.academy.models import SchoolClass, Section
 from apps.authentication.models import DeletedUser, Profile, Security, User
-from rest_framework.authtoken.models import Token
-from knox.models import AuthToken
-from django.core.exceptions import ObjectDoesNotExist
 
 from apps.student.models import Student
 
@@ -20,10 +17,10 @@ class ClassSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-        try:
-            representation['section'] = SectionSerializer(Section.objects.get(id= instance.section.id),many=False).data
-        except Exception as e :
-            print(e)
+        # try:
+        #     representation['section'] = SectionSerializer(Section.objects.get(id= instance.section.id),many=False).data
+        # except Exception as e :
+        #     print(e)
         return representation
    
 class StudentSerializer(serializers.ModelSerializer):

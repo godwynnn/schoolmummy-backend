@@ -2,12 +2,11 @@
 import threading
 import random
 from collections import defaultdict
-
 from django.core.exceptions import ObjectDoesNotExist, PermissionDenied
 from django.template.loader import render_to_string
 from django.contrib import messages
 from django.shortcuts import get_object_or_404
-
+from django.db.models import Q
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.views import APIView
@@ -15,7 +14,7 @@ from rest_framework import status
 
 # serializers & models used across your 3 parts
 from apps.academy.serializers import (
-    CampusSerializer, ClassSerializer, FeedbackSerializer, SchoolSerializer,
+    CampusSerializer, ClassSerializer, FeedbackSerializer, SchoolClassSerializer, SchoolSerializer,
     SectionSerializer, StudentSchoolProfileSerializer, SubjectSerializer,
     TeacherClassProfileSerializer, TeacherInviteSerializer, TeacherSchoolProfileSerializer, TermSerializer,
     StudentSerializer
@@ -91,9 +90,17 @@ def get_all_students(request):
     return StudentSerializer(students, many=True).data
 
 
+# def get_all_school_profiles(request):
+#     profiles = TeacherSchoolProfile.objects.filter(user=request.user, is_deleted = False)
+#     return TeacherSchoolProfileSerializer(profiles, many=True).data
+
+
 def get_all_school_profiles(request):
-    profiles = TeacherSchoolProfile.objects.filter(user=request.user)
-    return TeacherSchoolProfileSerializer(profiles, many=True).data
+    schools = School.objects.filter(
+        Q(user=request.user) | Q(teacherschoolprofile__user=request.user, teacherschoolprofile__is_deleted=False),
+        is_deleted=False
+    ).distinct()
+    return SchoolSerializer(schools, many=True).data
 
 
 class CustomLoginRequiredMixin:
@@ -111,7 +118,7 @@ class ClassesView(APIView):
     permission_classes = [AllowAny]
 
     def get(self, request):
-        classes = ClassSerializer(SchoolClass.objects.all(), many=True).data
+        classes = ClassSerializer(SchoolClass.objects.all().order_by('level'), many=True).data
         return Response({'status': 'success', 'classes': classes}, status=status.HTTP_200_OK)
 
 
@@ -290,7 +297,7 @@ class StudentView(APIView):
         # create user + student, similar to your code
         # build unique sidn and email
         try:
-            campus = Campus.objects.get(id=request.data['campus'])
+            campus = Campus.objects.get(id=request.data['campus_id'])
             current_class = SchoolClass.objects.get(id=request.data['current_class'])
         except Exception as e:
             return Response({'status': 'error', 'error': 'Campus or SchoolClass not found'}, status=status.HTTP_400_BAD_REQUEST)
@@ -328,9 +335,9 @@ class StudentView(APIView):
 
             StudentSchoolProfile.objects.get_or_create(
                 student=student,
-                school=student.campus.school,
+                school=campus.school,
                 is_deleted=False,
-                campus=student.campus,
+                campus=campus,
                 current_class=current_class
             )
             return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
@@ -341,7 +348,7 @@ class StudentView(APIView):
     def put(self, request):
         # update student & profile
         try:
-            student_school_profile = StudentSchoolProfile.objects.get(id=request.data['student_id'], school=request.data['school_id'])
+            student_school_profile = StudentSchoolProfile.objects.get(id=request.data['student_id'], school=request.data['school_id'], is_deleted =False)
         except ObjectDoesNotExist:
             return Response({'status': 'error', 'error': 'Student school profile not found'}, status=status.HTTP_404_NOT_FOUND)
 
@@ -365,24 +372,19 @@ class StudentView(APIView):
 
         return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
 
-
-# ---------------------------------------------------------
-# Remove student & teacher endpoints (merged)
-# ---------------------------------------------------------
-class RemoveStudentFromSchool(APIView):
-    permission_classes = ([IsAuthenticated])
-
-    def post(self, request):
+    def delete(self, request):
         # confirm the caller is campus admin for that school
+        school_id = request.data['school_id']
         try:
-            teacher_campus_profile = TeacherCampusProfile.objects.get(user=request.user, school=request.data['school_id'], campus=request.data['campus_id'], is_deleted=False)
+            school = School.objects.get(id=school_id, user = request.user)
         except ObjectDoesNotExist:
-            return Response({'error': 'You are not authorized to perform this action', 'status': 'error'}, status=status.HTTP_403_FORBIDDEN)
+            try:
+                teacher_campus_profile = TeacherCampusProfile.objects.get(user=request.user, school=school_id, is_admin = True, campus=request.data['campus_id'], is_deleted=False)
+                school = teacher_campus_profile.school
+            except ObjectDoesNotExist:
+                return Response({'error': 'You are not authorized to perform this action', 'status': 'error'}, status=status.HTTP_403_FORBIDDEN)
 
-        if not teacher_campus_profile.is_admin:
-            return Response({'error': 'You are not authorized to perform this action', 'status': 'error'}, status=status.HTTP_403_FORBIDDEN)
-
-        student_profiles = StudentSchoolProfile.objects.filter(id=request.data['student_id'], school__user=teacher_campus_profile.school.user, school=request.data['school_id'], is_deleted=False)
+        student_profiles = StudentSchoolProfile.objects.filter(id=request.data['student_id'], school=school_id, is_deleted=False)
         if not student_profiles.exists():
             return Response({'error': 'Student not found', 'status': 'error'}, status=status.HTTP_404_NOT_FOUND)
 
@@ -402,10 +404,15 @@ class RemoveStudentFromSchool(APIView):
         return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_202_ACCEPTED)
 
 
+# ---------------------------------------------------------
+# Remove student & teacher endpoints (merged)
+# ---------------------------------------------------------
+
+
 class RemoveTeacherFromSchool(APIView):
     permission_classes = ([IsAuthenticated])
 
-    def post(self, request):
+    def delete(self, request):
         # permission: must be school owner/admin (original code had checks)
         try:
             teacher_school_profiles = TeacherSchoolProfile.objects.filter(id=request.data['teacher_id'], school__user=request.user, school_id=request.data['school_id'], is_deleted=False)
@@ -777,6 +784,19 @@ class AllSchoolsView(APIView):
         return Response({'status': 'success', 'profiles': schools}, status=status.HTTP_200_OK)
 
 
+class CreateSubjectView(APIView):
+    permission_classes = ([IsAuthenticated])
+
+    def post(self, request):
+        serializer = SubjectSerializer(data=request.data, partial = True)
+        if serializer.is_valid():
+            subject = serializer.save(created_by=request.user)
+            school = School.objects.get(id=request.data['school_id'])
+            school.subjects.add(subject)
+            return Response({'status': 'success', 'subject': SubjectSerializer(subject).data, 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
+        return Response({'status': 'error', 'error': str(serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
+    
+
 class SchoolsView(APIView):
     permission_classes = ([IsAuthenticated])
 
@@ -788,7 +808,7 @@ class SchoolsView(APIView):
         serializer = SchoolSerializer(data=request.data, partial = True)
         if serializer.is_valid():
             school = serializer.save(user=request.user)
-            TeacherSchoolProfile.objects.create(school=school, user=request.user)
+            # TeacherSchoolProfile.objects.create(school=school, user=request.user)
             return Response({'status': 'success', 'school': SchoolSerializer(school).data, 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
         return Response({'status': 'error', 'error': str(serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -799,6 +819,37 @@ class SchoolsView(APIView):
             serializer.save()
             return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
         return Response({'status': 'error', 'error': str(serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class RemoveClassFromSchoolView(APIView):
+    permission_classes = ([IsAuthenticated])
+
+
+    def put(self, request):
+        try:
+            school = School.objects.get(id=request.data['school_id'])
+        except ObjectDoesNotExist:
+            return Response({'status': 'error', 'error':'School not found'}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            school.classes.remove(SchoolClass.objects.get(id=request.data['class_id']))
+            return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
+        except ObjectDoesNotExist:
+            return Response({'status': 'error', 'error':'Class not found'}, status=status.HTTP_400_BAD_REQUEST)
+
+class RemoveSubjectFromSchoolView(APIView):
+    permission_classes = ([IsAuthenticated])
+
+
+    def put(self, request):
+        try:
+            school = School.objects.get(id=request.data['school_id'])
+        except ObjectDoesNotExist:
+            return Response({'status': 'error', 'error':'School not found'}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            school.subjects.remove(Subject.objects.get(id=request.data['subject_id']))
+            return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
+        except ObjectDoesNotExist:
+            return Response({'status': 'error', 'error':'Subject not found'}, status=status.HTTP_400_BAD_REQUEST)
 
 
 # ---------------------------------------------------------
@@ -950,6 +1001,39 @@ class TeacherClassProfileView(APIView):
             return Response({'status': 'error', 'error': 'Campus not found', 'profile': False}, status=status.HTTP_404_NOT_FOUND)
 
 
+class ClassProfileView(APIView):
+    permission_classes = ([IsAuthenticated])
+
+    def get(self, request):
+        try:
+            school_id = request.GET.get('school_id')
+            campus_id = request.GET.get('campus_id')
+            class_id = request.GET.get('class_id')
+            student_profiles = StudentSchoolProfile.objects.filter(current_class=class_id,school=school_id,campus=campus_id, is_deleted=False)
+            serialized_student_profiles = StudentSchoolProfileSerializer(student_profiles, many=True).data
+            school_class = SchoolClass.objects.get(id=class_id)
+            serialized_school_class = SchoolClassSerializer(school_class).data
+            return Response({'status': 'success', 'profiles': {
+                'students': serialized_student_profiles,'class':serialized_school_class
+            }}, status=status.HTTP_200_OK)
+        except ObjectDoesNotExist:
+            return Response({'status': 'error', 'error': 'Class not found', 'profile': False}, status=status.HTTP_404_NOT_FOUND)
+        
+
+class TeacherCampusProfileView(APIView):
+    permission_classes = ([IsAuthenticated])
+
+    def get(self, request):
+        try:
+            school_id = request.GET.get('school_id')
+            campus_id = request.GET.get('campus_id')
+            campus_profile = TeacherCampusProfile(user=request.user,campus=campus_id,school=-school_id,is_deleted = False)
+            serialized_campus_profile = TeacherCampusProfileSerializer(campus_profile).data
+            return Response({'status': 'success', 'profile':serialized_campus_profile}, status=status.HTTP_200_OK)
+        except ObjectDoesNotExist:
+            return Response({'status': 'error', 'error': 'Class not found', 'profile': False}, status=status.HTTP_404_NOT_FOUND)
+
+
 # ---------------------------------------------------------
 # Admin campuses endpoints (same as earlier)
 # ---------------------------------------------------------
@@ -960,7 +1044,7 @@ class CampusesView(APIView):
         serializer = CampusSerializer(data=request.data)
         if serializer.is_valid():
             campus = serializer.save()
-            TeacherCampusProfile.objects.create(campus=campus, school=campus.school, user=request.user, is_admin=True)
+            # TeacherCampusProfile.objects.create(campus=campus, school=campus.school, user=request.user, is_admin=True)
             return Response({'status': 'success', 'campus': CampusSerializer(campus).data, 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
         return Response({'status': 'error', 'error': serializer.errors}, status=status.HTTP_400_BAD_REQUEST)
 

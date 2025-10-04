@@ -44,9 +44,9 @@ class SchoolClass(models.Model):
 
 class Subject(models.Model):
     id = models.CharField(primary_key=True, max_length=50, default=generate_custom_id, editable=False)
-    name = models.CharField(default='', max_length=200, blank=True)
-    code = models.CharField(max_length=20, default='')
-
+    name = models.CharField(default='', max_length=200, blank=True, unique=True)
+    code = models.CharField(max_length=20, default='', blank=True)
+    created_by = models.ForeignKey(User,on_delete=models.SET_NULL,null=True, default=None)
 
     def __str__(self):
         return f"{self.name}"
