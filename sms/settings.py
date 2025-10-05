@@ -32,13 +32,23 @@ DEBUG = bool(config('DEBUG'))
 ENV = config('ENV')
 
 
-ALLOWED_HOSTS = [config('ALLOWED_HOST'), '127.0.0.1',]
+ALLOWED_HOSTS = ['*',config('ALLOWED_HOST'), '127.0.0.1',,'ln7c3tgm-8000.uks1.devtunnels.ms',config('ALLOWED_HOST')]
 CSRF_TRUSTED_ORIGINS = [
-   f'https://{config('ALLOWED_HOST')}', f'https://{config('ALLOWED_FRONTEND')}','https://127.0.0.1:5173','https://localhost:5173'
+   f'https://{config('ALLOWED_HOST')}',
+     f'https://{config('ALLOWED_FRONTEND')}',
+     f'wss://{config('ALLOWED_FRONTEND')}',
+   f'wss://{config('ALLOWED_HOST')}'
+     'https://127.0.0.1:5173','https://localhost:5173',
+   'wss://ln7c3tgm-8000.uks1.devtunnels.ms','ws://127.0.0.1:8000'
 ]
+
 CORS_ALLOWED_ORIGINS = [
     "https://localhost:5173",
 'https://127.0.0.1:5173',
+   f'wss://{config('ALLOWED_FRONTEND')}',
+   f'wss://{config('ALLOWED_HOST')}',
+    'wss://ln7c3tgm-8000.uks1.devtunnels.ms',
+    'ws://127.0.0.1:8000',
     f'https://{config('ALLOWED_FRONTEND')}'
 ]
 
@@ -70,6 +80,7 @@ CORS_ALLOW_CREDENTIALS = True
 # Application definition
 
 INSTALLED_APPS = [
+    "daphne",
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -103,6 +114,14 @@ INSTALLED_APPS = [
     'rest_framework.authtoken',
     'rest_framework_simplejwt',
     'django_extensions',
+
+
+    'channels',
+
+    'oauth2_provider',
+    'social_django',
+    'drf_social_oauth2',
+
 ]
 
 MIDDLEWARE = [
@@ -124,8 +143,45 @@ REST_FRAMEWORK = {
            'rest_framework_simplejwt.authentication.JWTAuthentication',
             'rest_framework.authentication.TokenAuthentication',
         # 'apps.authentication.cookie_auth.CookiesJWTAuthentication',
+
+        'oauth2_provider.contrib.rest_framework.OAuth2Authentication',  # django-oauth-toolkit >= 1.0.0
+        'drf_social_oauth2.authentication.SocialAuthentication',
     )
 }
+
+
+AUTHENTICATION_BACKENDS = (
+    # Google  OAuth2
+    'social_core.backends.google.GoogleOAuth2',
+    # drf-social-oauth2
+    'userauth.custom_auth.EmailUsernameAuthBackend',
+   'drf_social_oauth2.backends.DjangoOAuth2',
+   'django.contrib.auth.backends.ModelBackend',
+)
+
+
+SOCIAL_AUTH_PIPELINE = (
+    'social_core.pipeline.social_auth.social_details',
+    'social_core.pipeline.social_auth.social_uid',
+    'social_core.pipeline.social_auth.auth_allowed',
+    'social_core.pipeline.social_auth.social_user',
+    'social_core.pipeline.user.get_username',
+    'social_core.pipeline.social_auth.associate_by_email',  # <- this line not included by default
+    'social_core.pipeline.user.create_user',
+    'social_core.pipeline.social_auth.associate_user',
+    'social_core.pipeline.social_auth.load_extra_data',
+    'social_core.pipeline.user.user_details',
+)
+
+SOCIAL_AUTH_GOOGLE_OAUTH2_KEY = config("SOCIAL_AUTH_GOOGLE_OAUTH2_KEY")
+SOCIAL_AUTH_GOOGLE_OAUTH2_SECRET =  config("SOCIAL_AUTH_GOOGLE_OAUTH2_SECRET")
+
+
+# Define SOCIAL_AUTH_GOOGLE_OAUTH2_SCOPE to get extra permissions from Google.
+SOCIAL_AUTH_GOOGLE_OAUTH2_SCOPE = [
+    'https://www.googleapis.com/auth/userinfo.email',
+    'https://www.googleapis.com/auth/userinfo.profile',
+]
 
 ROOT_URLCONF = 'sms.urls'
 AUTH_USER_MODEL = "authentication.User"
@@ -158,12 +214,28 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+
+
+                'social_django.context_processors.backends',
+                'social_django.context_processors.login_redirect',
             ],
         },
     },
 ]
 
 WSGI_APPLICATION = 'sms.wsgi.application'
+
+ASGI_APPLICATION = "sms.asgi.application"
+REDIS_URL = os.environ.get("REDIS_URL", "redis://127.0.0.1:6379")
+CHANNEL_LAYERS = {
+    "default": {
+        "BACKEND": "channels_redis.core.RedisChannelLayer",
+        "CONFIG": {
+            "hosts": [REDIS_URL],
+        },
+    },
+}
+
 
 
 # Database
