@@ -32,7 +32,7 @@ DEBUG = bool(config('DEBUG'))
 ENV = config('ENV')
 
 
-ALLOWED_HOSTS = ['*', config('ALLOWED_HOST'), '127.0.0.1', 'ln7c3tgm-8000.uks1.devtunnels.ms']
+ALLOWED_HOSTS = [
     config('ALLOWED_HOST'),
     '127.0.0.1',
     'ln7c3tgm-8000.uks1.devtunnels.ms'
