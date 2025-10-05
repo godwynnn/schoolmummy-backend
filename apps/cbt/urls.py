@@ -12,5 +12,6 @@ from .views import *
 urlpatterns=[
     path("test", TestData.as_view(), name="test_data"),
     path("question/ai/<str:id>", CreateQuestionsByAiView.as_view(), name="create_questions_ai"),
+    path("question/<str:id>", CreateQuestionView.as_view(), name="create_questions"),
     path("topics", GetTopicsView.as_view(), name="cbt_topics"),
 ]

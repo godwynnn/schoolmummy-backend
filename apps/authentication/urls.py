@@ -1,4 +1,4 @@
-from django.urls import path
+from django.urls import path,re_path
 from . import views as authviews
 from rest_framework_simplejwt.views import (
     TokenObtainPairView,
@@ -37,5 +37,7 @@ urlpatterns = [
     path('api/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
     path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
     path('set-csrf', authviews.SetCSRFCookie.as_view(), name='set-csrf'),
+    re_path('verify/'+ r'social/(?P<backend>[^/]+)/$',authviews.VerifySocialLogin,name='verify_social'),
+
 ]
 

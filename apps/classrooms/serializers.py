@@ -1,6 +1,4 @@
 from rest_framework import serializers
-from django.contrib.auth.models import AnonymousUser, User
-from rest_framework.authtoken.models import Token
 from apps.academy.models import Section
 from apps.academy.serializers import SubjectSerializer
 from apps.authentication.models import Profile
@@ -38,10 +36,10 @@ class ClassSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-        try:
-            representation['section'] = SectionSerializer(Section.objects.get(id= instance.section.id),many=False).data
-        except Exception:
-            return representation
+        # try:
+        #     representation['section'] = SectionSerializer(Section.objects.get(id= instance.section.id),many=False).data
+        # except Exception:
+        #     return representation
         return representation
     
 
