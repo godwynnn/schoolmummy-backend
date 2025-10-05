@@ -230,7 +230,7 @@ class CreateQuestionView(APIView):
             if serializer.is_valid():
                 
                 serializer.save()
-                test.questions.add(serializer)
+                test.questions.add(serializer.instance)
                 test.save()
                 return Response({
                     'data':serializer.data

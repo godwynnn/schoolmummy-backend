@@ -23,7 +23,6 @@ from apps.academy.serializers import (
 from apps.administrator.serializers import (
     ReportPinSerializer, ReportSerializer as AdminReportSerializer, ScoreSerializer as AdminScoreSerializer,
     TeacherCampusProfileSerializer
-    TeacherCampusProfileSerializer
 )
 from apps.authentication.serializers import UserSerializer
 from apps.instructor.serializer import JoinRequestSerializer
@@ -144,10 +143,9 @@ class SubjectsView(APIView):
 # ---------------------------------------------------------
 # Scores CRUD (your original "Scores" class merged & cleaned)
 # ---------------------------------------------------------
+
 class ScoresView(APIView):
     permission_classes = ([IsAuthenticated])
-    permission_classes = ([IsAuthenticated])
-
     def get(self, request):
         term_id = request.GET.get('term_id')
         class_id = request.GET.get('class_id')
