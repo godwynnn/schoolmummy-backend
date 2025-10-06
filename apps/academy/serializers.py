@@ -9,7 +9,7 @@ from apps.authentication.serializers import UserSerializer
 from apps.instructor.models import Teacher, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
 from apps.pay.models import MonthlySubscription
 from apps.student.models import PromotionHistory, Score, Student, StudentSchoolProfile
-from  .models import TeacherInvite, Topics
+from  .models import Semester, TeacherInvite, Topics
 
 
 
@@ -96,6 +96,11 @@ class SectionSerializer(serializers.ModelSerializer):
 class TermSerializer(serializers.ModelSerializer):
     class Meta:
         model = Term
+        fields = '__all__'
+
+class SemesterSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Semester
         fields = '__all__'
 
 
@@ -234,7 +239,8 @@ class SchoolSerializer(serializers.ModelSerializer):
         representation['teachers'] = teacher_users
         representation['classes'] = ClassSerializer(instance.classes,many=True).data
         representation['subjects'] = SubjectSerializer(instance.subjects,many=True).data
-        representation['sections'] = SectionSerializer(instance.sections,many=True).data
+        representation['sessions'] = SessionSerializer(instance.sessions,many=True).data
+        representation['terms'] = TermSerializer(instance.terms,many=True).data
         representation['students'] = StudentSchoolProfileSerializer(StudentSchoolProfile.objects.filter(school=instance.id, is_deleted = False),many=True).data
         representation['user'] = (UserSerializer(instance.user,many=False).data)
         plans = Plan.objects.filter(user=instance.user).order_by('date_time_added')

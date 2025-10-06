@@ -15,7 +15,7 @@ from rest_framework import status
 # serializers & models used across your 3 parts
 from apps.academy.serializers import (
     CampusSerializer, ClassSerializer, FeedbackSerializer, SchoolClassSerializer, SchoolSerializer,
-    SectionSerializer, StudentSchoolProfileSerializer, SubjectSerializer,
+    SectionSerializer, SemesterSerializer, SessionSerializer, StudentSchoolProfileSerializer, SubjectSerializer,
     TeacherClassProfileSerializer, TeacherInviteSerializer, TeacherSchoolProfileSerializer, TermSerializer,
     TeacherClassProfileSerializer, TeacherInviteSerializer, TeacherSchoolProfileSerializer, TermSerializer,
     StudentSerializer
@@ -131,6 +131,13 @@ class SectionsView(APIView):
         sections = SectionSerializer(Section.objects.all(), many=True).data
         return Response({'status': 'success', 'sections': sections}, status=status.HTTP_200_OK)
 
+
+class SemestersView(APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        subjects = SubjectSerializer(Subject.objects.all(), many=True).data
+        return Response({'status': 'success', 'subjects': subjects}, status=status.HTTP_200_OK)
 
 class SubjectsView(APIView):
     permission_classes = [AllowAny]
@@ -885,6 +892,44 @@ class CreateSubjectView(APIView):
             return Response({'status': 'success', 'subject': SubjectSerializer(subject).data, 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
         return Response({'status': 'error', 'error': str(serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
     
+class CreateSessionView(APIView):
+    permission_classes = ([IsAuthenticated])
+
+    def post(self, request):
+        serializer = SessionSerializer(data=request.data, partial = True)
+        if serializer.is_valid():
+            session = serializer.save(created_by=request.user)
+            school = School.objects.get(id=request.data['school_id'])
+            school.sessions.add(session)
+            return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
+        return Response({'status': 'error', 'error': str(serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
+    
+
+
+class CreateTermView(APIView):
+    permission_classes = ([IsAuthenticated])
+
+    def post(self, request):
+        serializer = TermSerializer(data=request.data, partial = True)
+        if serializer.is_valid():
+            term = serializer.save(created_by=request.user)
+            school = School.objects.get(id=request.data['school_id'])
+            school.terms.add(term)
+            return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
+        return Response({'status': 'error', 'error': str(serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
+    
+class CreateSemesterView(APIView):
+    permission_classes = ([IsAuthenticated])
+
+    def post(self, request):
+        serializer = SemesterSerializer(data=request.data, partial = True)
+        if serializer.is_valid():
+            semester = serializer.save(created_by=request.user)
+            school = School.objects.get(id=request.data['school_id'])
+            school.semesters.add(semester)
+            return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
+        return Response({'status': 'error', 'error': str(serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
+    
 
 class SchoolsView(APIView):
     permission_classes = ([IsAuthenticated])
@@ -943,6 +988,38 @@ class RemoveSubjectFromSchoolView(APIView):
         except ObjectDoesNotExist:
             return Response({'status': 'error', 'error':'Subject not found'}, status=status.HTTP_400_BAD_REQUEST)
 
+class RemoveSessionFromSchoolView(APIView):
+    permission_classes = ([IsAuthenticated])
+
+
+    def put(self, request):
+        try:
+            school = School.objects.get(id=request.data['school_id'])
+        except ObjectDoesNotExist:
+            return Response({'status': 'error', 'error':'School not found'}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            school.sessions.remove(Session.objects.get(id=request.data['session_id']))
+            return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
+        except ObjectDoesNotExist:
+            return Response({'status': 'error', 'error':'Session not found'}, status=status.HTTP_400_BAD_REQUEST)
+
+
+
+class RemoveTermFromSchoolView(APIView):
+    permission_classes = ([IsAuthenticated])
+
+
+    def put(self, request):
+        try:
+            school = School.objects.get(id=request.data['school_id'])
+        except ObjectDoesNotExist:
+            return Response({'status': 'error', 'error':'School not found'}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            school.terms.remove(Term.objects.get(id=request.data['subject_id']))
+            return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
+        except ObjectDoesNotExist:
+            return Response({'status': 'error', 'error':'Term not found'}, status=status.HTTP_400_BAD_REQUEST)
+
 
 # ---------------------------------------------------------
 # Terms / Session endpoints
@@ -951,38 +1028,34 @@ class TermsView(APIView):
     permission_classes = [AllowAny]
 
     def get(self, request):
-        terms = TermSerializer(Term.objects.all(), many=True).data
-        return Response({'status': 'success', 'terms': terms}, status=status.HTTP_200_OK)
-
-
-class SessionsView(APIView):
-    permission_classes = ([IsAuthenticated])
-    permission_classes = ([IsAuthenticated])
-
-    def get(self, request):
-        school_id = request.GET.get('school_id')
-        if school_id:
-            session = Session.objects.filter(school__id=school_id).order_by('-start_date')
-        else:
-            session = Session.objects.filter(school__user=request.user).order_by('-start_date')
-        from apps.academy.serializers import SessionsSerializer
-        serialized = SessionsSerializer(session, many=True).data
-        return Response({'status': 'success', 'session': serialized}, status=status.HTTP_200_OK)
+        terms = Term.objects.all().order_by('-start_date')
+        serialized = TermSerializer(terms, many=True).data
+        return Response({'status': 'success', 'terms': serialized}, status=status.HTTP_200_OK)
+    
 
     def post(self, request):
         # only school owner should create
-        school_id = request.data.get('school')
+        school_id = request.data.get('school_id')
         try:
-            School.objects.get(id=school_id, user=request.user)
+            school = School.objects.get(id=school_id)
         except ObjectDoesNotExist:
-            return Response({'status': 'error', 'error': 'You are not authorized to create session for this school'}, status=status.HTTP_403_FORBIDDEN)
+            return Response({'status': 'error', 'error': 'You are not authorized to create term for this school'}, status=status.HTTP_403_FORBIDDEN)
 
-        from apps.academy.serializers import SessionsSerializer
-        serializer = SessionsSerializer(data=request.data)
+        serializer = TermSerializer(data=request.data)
         if serializer.is_valid():
-            session = serializer.save()
-            return Response({'status': 'success', 'session': SessionsSerializer(session).data}, status=status.HTTP_200_OK)
+            term = serializer.save()
+            school.terms.add(term)
+            return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
         return Response({'status': 'error', 'error': str(serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class SessionsView(APIView):
+    permission_classes = ([AllowAny])
+
+    def get(self, request):
+        sessions = Session.objects.all().order_by('-start_date')
+        serialized = SessionSerializer(sessions, many=True).data
+        return Response({'status': 'success', 'sessions': serialized}, status=status.HTTP_200_OK)
 
     @campus_admin_teacher_or_school_owner_check_decorator
     def put(self, request):
