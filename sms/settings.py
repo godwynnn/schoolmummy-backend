@@ -154,7 +154,7 @@ AUTHENTICATION_BACKENDS = (
     # Google  OAuth2
     'social_core.backends.google.GoogleOAuth2',
     # drf-social-oauth2
-    'userauth.custom_auth.EmailUsernameAuthBackend',
+
    'drf_social_oauth2.backends.DjangoOAuth2',
    'django.contrib.auth.backends.ModelBackend',
 )
