@@ -2,7 +2,7 @@ from django.db import models
 # from django.contrib.postgres.fields import ArrayField
 # Create your models here.
 # models.py
-
+from apps.authentication.models import User
 
 from apps.academy.models import (Topics,School,Campus,SchoolClass,Subject,
                                  Organization)
@@ -15,6 +15,10 @@ class Question(models.Model):
     answer=models.CharField(max_length=1000,null=True,blank=True)
     raw_response=models.JSONField(null=True,blank=True,max_length=999999)
     generated_by_ai=models.BooleanField(default=False)
+
+
+    def __str__(self):
+        return self.title
 
 
 
@@ -32,7 +36,7 @@ class Test(models.Model): #Please note that this models references both Test and
         ("mid_term", "Mid Term"),
         ("final_exam", "Final Exam"),
     ]
-
+    user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True)
     subject = models.ForeignKey(Subject,on_delete=models.CASCADE, null=True,blank=True)
     school=models.ForeignKey(School,null=True,blank=True,on_delete=models.CASCADE)
     campus=models.ForeignKey(Campus,null=True,blank=True,on_delete=models.CASCADE)

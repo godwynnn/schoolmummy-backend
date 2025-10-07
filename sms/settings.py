@@ -150,14 +150,14 @@ REST_FRAMEWORK = {
 }
 
 
-AUTHENTICATION_BACKENDS = (
+AUTHENTICATION_BACKENDS = [
     # Google  OAuth2
     'social_core.backends.google.GoogleOAuth2',
     # drf-social-oauth2
 
    'drf_social_oauth2.backends.DjangoOAuth2',
-   'django.contrib.auth.backends.ModelBackend',
-)
+   'django.contrib.auth.backends.ModelBackend'
+]
 
 
 SOCIAL_AUTH_PIPELINE = (

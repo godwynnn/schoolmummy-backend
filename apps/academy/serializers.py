@@ -8,7 +8,7 @@ from apps.authentication.serializers import UserSerializer
 from apps.instructor.models import Teacher, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
 from apps.student.models import PromotionHistory, Score, Student, StudentSchoolProfile
 from apps.student.serializers import StudentSerializer
-from  .models import TeacherInvite, Topics
+from  .models import TeacherInvite, Topics,Organization
 
 
 class TeacherInviteSerializer(serializers.ModelSerializer):
@@ -259,3 +259,10 @@ class TopicSerializer(serializers.ModelSerializer):
     class Meta:
         model=Topics
         fields="__all__"
+
+
+class OrganizationSerializer(serializers.ModelSerializer):
+    class Meta:
+        model=Organization
+        fields="__all__"
+        extra_kwargs={'id':{'write_only':False}}
