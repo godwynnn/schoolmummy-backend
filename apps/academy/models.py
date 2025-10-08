@@ -1,7 +1,6 @@
 # academic/models.py
-from datetime import datetime
+from datetime import datetime, timezone
 from django.db import models
-from django.utils import timezone
 from apps.authentication.models import User
 
 # keep your helper imports (adjust paths if needed)
@@ -77,9 +76,72 @@ class Topics(models.Model):
         # return f"{self.subject.name} {self.title}"
 
 
+
+
+class School(models.Model):
+
+    id = models.CharField(primary_key=True, max_length=50, default=generate_custom_id, editable=False)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True)
+    curriculum = models.CharField(max_length=200, default='', blank=True)
+    category = models.CharField(max_length=200, default='', blank=True)
+    subjects = models.ManyToManyField(Subject, default=None, blank=True)
+    classes = models.ManyToManyField(SchoolClass, default=None, blank=True)
+    topics = models.ManyToManyField(Topics, default=None, blank=True)
+    name = models.CharField(default='', max_length=200, blank=True)
+    location = models.CharField(default='', max_length=500, blank=True)
+    motto = models.CharField(default='', max_length=500, blank=True)
+    school_id = models.CharField(default='', max_length=200, blank=True)
+    logo = models.ImageField(upload_to=upload_school_file, blank=True, null=True)
+    signature = models.ImageField(upload_to=upload_school_file, blank=True, null=True)
+    mode = models.CharField(default='', max_length=200, blank=True)
+    gender = models.CharField(default='', max_length=200, blank=True)
+    require_report_pin = models.BooleanField(default=False)
+    is_deleted = models.BooleanField(default=False)
+    session_span =models.CharField(max_length=10, default='cross')
+    country = models.CharField(default='', max_length=200, blank=True)
+    academic_cycle = models.CharField(max_length=10, default='term')
+    # Promotion settings
+    auto_promote_all = models.BooleanField(default=True)
+    promotion_pass_mark = models.PositiveIntegerField(default=40)  # used if auto_promote_all=False
+    delivery_mode = models.CharField(
+        max_length=10, default='',)
+    # class Meta:
+    #     db_table = 'schools'
+
+    def __str__(self):
+        return self.name
+
+
+# ---------- Campus / Class / Subject ----------
+class Campus(models.Model):
+    id = models.CharField(primary_key=True, max_length=50, default=generate_custom_id, editable=False)
+    school = models.ForeignKey(School, on_delete=models.CASCADE, null=True)
+    name = models.CharField(default='', max_length=200, blank=True)
+    address = models.CharField(default='', max_length=500, blank=True)
+    longitude = models.CharField(default='', max_length=20, blank=True)
+    latitude = models.CharField(default='', max_length=20, blank=True)
+    campus_id = models.CharField(default='', max_length=200, blank=True)
+    photo = models.ImageField(upload_to=upload_school_file, blank=True, null=True)
+    sections = models.ManyToManyField(Section, blank=True)
+    mode = models.CharField(default='', max_length=200, blank=True)
+    country = models.CharField(default='', max_length=200, blank=True)
+    gender = models.CharField(default='', max_length=200, blank=True)
+    admins = models.ManyToManyField(User, blank=True)
+    attendace_mode = models.CharField(max_length=20, blank=True, default='', choices=(('qr_code', 'qr_code'), ('location', 'location')))
+    is_deleted = models.BooleanField(default=False)
+    school_country = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = 'campuses'
+
+    def __str__(self):
+        return self.name
+
+
 # ---------- Session / Terms ----------
 class Session(models.Model):
     id = models.CharField(primary_key=True, max_length=50, default=generate_custom_id, editable=False)
+    school = models.ForeignKey(School, on_delete=models.CASCADE, null=True)
     month = models.CharField(default='', blank=True, max_length=20)
     start_date = models.DateField(default=datetime.now, blank=True)
     end_date = models.DateField(default=datetime.now, blank=True)
@@ -97,6 +159,8 @@ class Session(models.Model):
 
     class Meta:
         db_table = 'session'
+        unique_together= ('school','start_year','end_year')
+
 
     def __str__(self):
         return f'{self.name or self.year}'
@@ -183,68 +247,7 @@ class Semester(models.Model):
         super(Semester, self).save(*args, **kwargs)
 
     
-
-class School(models.Model):
-
-    id = models.CharField(primary_key=True, max_length=50, default=generate_custom_id, editable=False)
-    user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True)
-    curriculum = models.CharField(max_length=200, default='', blank=True)
-    category = models.CharField(max_length=200, default='', blank=True)
-    subjects = models.ManyToManyField(Subject, default=None, blank=True)
-    classes = models.ManyToManyField(SchoolClass, default=None, blank=True)
-    topics = models.ManyToManyField(Topics, default=None, blank=True)
-    name = models.CharField(default='', max_length=200, blank=True)
-    location = models.CharField(default='', max_length=500, blank=True)
-    motto = models.CharField(default='', max_length=500, blank=True)
-    school_id = models.CharField(default='', max_length=200, blank=True)
-    logo = models.ImageField(upload_to=upload_school_file, blank=True, null=True)
-    signature = models.ImageField(upload_to=upload_school_file, blank=True, null=True)
-    sessions = models.ManyToManyField(Session, blank=True)
-    terms = models.ManyToManyField(Term, blank=True)
-    semesters = models.ManyToManyField(Semester, blank=True)
-    mode = models.CharField(default='', max_length=200, blank=True)
-    gender = models.CharField(default='', max_length=200, blank=True)
-    require_report_pin = models.BooleanField(default=False)
-    is_deleted = models.BooleanField(default=False)
-    country = models.CharField(default='', max_length=200, blank=True)
-    calendar_type = models.CharField(max_length=10, default='term')
-    # Promotion settings
-    auto_promote_all = models.BooleanField(default=True)
-    promotion_pass_mark = models.PositiveIntegerField(default=40)  # used if auto_promote_all=False
-    delivery_mode = models.CharField(
-        max_length=10, default='',)
-    # class Meta:
-    #     db_table = 'schools'
-
-    def __str__(self):
-        return self.name
-
-
-# ---------- Campus / Class / Subject ----------
-class Campus(models.Model):
-    id = models.CharField(primary_key=True, max_length=50, default=generate_custom_id, editable=False)
-    school = models.ForeignKey(School, on_delete=models.CASCADE, null=True)
-    name = models.CharField(default='', max_length=200, blank=True)
-    address = models.CharField(default='', max_length=500, blank=True)
-    longitude = models.CharField(default='', max_length=20, blank=True)
-    latitude = models.CharField(default='', max_length=20, blank=True)
-    campus_id = models.CharField(default='', max_length=200, blank=True)
-    photo = models.ImageField(upload_to=upload_school_file, blank=True, null=True)
-    sections = models.ManyToManyField(Section, blank=True)
-    mode = models.CharField(default='', max_length=200, blank=True)
-    country = models.CharField(default='', max_length=200, blank=True)
-    gender = models.CharField(default='', max_length=200, blank=True)
-    admins = models.ManyToManyField(User, blank=True)
-    attendace_mode = models.CharField(max_length=20, blank=True, default='', choices=(('qr_code', 'qr_code'), ('location', 'location')))
-    is_deleted = models.BooleanField(default=False)
-    school_country = models.BooleanField(default=True)
-
-    class Meta:
-        db_table = 'campuses'
-
-    def __str__(self):
-        return self.name
-
+    
 # ---------- Promotion ----------
 class PromotionRule(models.Model):
     AUTO = "auto"

@@ -322,7 +322,7 @@ class StudentView(APIView):
         # create user + student, similar to your code
         # build unique sidn and email
         try:
-            campus = Campus.objects.get(id=request.data['campus_id'])
+            campus = Campus.objects.get(id=request.data['campus'])
             current_class = SchoolClass.objects.get(id=request.data['current_class'])
         except Exception as e:
             return Response({'status': 'error', 'error': 'Campus or SchoolClass not found'}, status=status.HTTP_400_BAD_REQUEST)
@@ -348,7 +348,7 @@ class StudentView(APIView):
         student_serializer = StudentSerializer(data=request.data)
         if student_serializer.is_valid():
             try:
-                student = student_serializer.save()
+                student = student_serializer.save(campus=campus)
             except Exception as e:
                 user.delete()
                 return Response({'status': 'error', 'error': "An error occurred. Try again later."}, status=status.HTTP_400_BAD_REQUEST)
@@ -898,11 +898,14 @@ class CreateSessionView(APIView):
     def post(self, request):
         serializer = SessionSerializer(data=request.data, partial = True)
         if serializer.is_valid():
-            session = serializer.save(created_by=request.user)
-            school = School.objects.get(id=request.data['school_id'])
-            school.sessions.add(session)
+            # school = School.objects.get(id=request.data['school_id'])
+            serializer.save(created_by=request.user)
             return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
-        return Response({'status': 'error', 'error': str(serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
+        for field, errors in serializer.errors.items():
+            for error in errors:
+                if error.code == 'unique':
+                    msg = "Session already exist"
+        return Response({'status': 'error', 'error':msg}, status=status.HTTP_400_BAD_REQUEST)
     
 
 
@@ -912,9 +915,7 @@ class CreateTermView(APIView):
     def post(self, request):
         serializer = TermSerializer(data=request.data, partial = True)
         if serializer.is_valid():
-            term = serializer.save(created_by=request.user)
-            school = School.objects.get(id=request.data['school_id'])
-            school.terms.add(term)
+            serializer.save(created_by=request.user)
             return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
         return Response({'status': 'error', 'error': str(serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
     
@@ -924,9 +925,7 @@ class CreateSemesterView(APIView):
     def post(self, request):
         serializer = SemesterSerializer(data=request.data, partial = True)
         if serializer.is_valid():
-            semester = serializer.save(created_by=request.user)
-            school = School.objects.get(id=request.data['school_id'])
-            school.semesters.add(semester)
+            serializer.save(created_by=request.user)
             return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
         return Response({'status': 'error', 'error': str(serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
     
@@ -998,7 +997,7 @@ class RemoveSessionFromSchoolView(APIView):
         except ObjectDoesNotExist:
             return Response({'status': 'error', 'error':'School not found'}, status=status.HTTP_400_BAD_REQUEST)
         try:
-            school.sessions.remove(Session.objects.get(id=request.data['session_id']))
+            Session.objects.get(id=request.data['session_id']).delete()
             return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
         except ObjectDoesNotExist:
             return Response({'status': 'error', 'error':'Session not found'}, status=status.HTTP_400_BAD_REQUEST)
@@ -1015,7 +1014,7 @@ class RemoveTermFromSchoolView(APIView):
         except ObjectDoesNotExist:
             return Response({'status': 'error', 'error':'School not found'}, status=status.HTTP_400_BAD_REQUEST)
         try:
-            school.terms.remove(Term.objects.get(id=request.data['subject_id']))
+            Term.objects.get(id=request.data['subject_id']).delete()
             return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
         except ObjectDoesNotExist:
             return Response({'status': 'error', 'error':'Term not found'}, status=status.HTTP_400_BAD_REQUEST)
@@ -1199,7 +1198,7 @@ class TeacherCampusProfileView(APIView):
         try:
             school_id = request.GET.get('school_id')
             campus_id = request.GET.get('campus_id')
-            campus_profile = TeacherCampusProfile(user=request.user,campus=campus_id,school=-school_id,is_deleted = False)
+            campus_profile = TeacherCampusProfile(user=request.user,campus=campus_id,school=school_id,is_deleted = False)
             serialized_campus_profile = TeacherCampusProfileSerializer(campus_profile).data
             return Response({'status': 'success', 'profile':serialized_campus_profile}, status=status.HTTP_200_OK)
         except ObjectDoesNotExist:

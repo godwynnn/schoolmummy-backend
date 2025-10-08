@@ -239,8 +239,9 @@ class SchoolSerializer(serializers.ModelSerializer):
         representation['teachers'] = teacher_users
         representation['classes'] = ClassSerializer(instance.classes,many=True).data
         representation['subjects'] = SubjectSerializer(instance.subjects,many=True).data
-        representation['sessions'] = SessionSerializer(instance.sessions,many=True).data
-        representation['terms'] = TermSerializer(instance.terms,many=True).data
+        representation['sessions'] = SessionSerializer(Session.objects.filter(school=instance.id),many=True).data
+        representation['terms'] = TermSerializer(Term.objects.filter(session__school = instance.id),many=True).data
+        representation['semester'] = SemesterSerializer(Semester.objects.filter(session__school = instance.id),many=True).data
         representation['students'] = StudentSchoolProfileSerializer(StudentSchoolProfile.objects.filter(school=instance.id, is_deleted = False),many=True).data
         representation['user'] = (UserSerializer(instance.user,many=False).data)
         plans = Plan.objects.filter(user=instance.user).order_by('date_time_added')

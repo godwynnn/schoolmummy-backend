@@ -1,12 +1,7 @@
-import os
 from django.db import models
 from django.db import models
-from django.utils import timezone
-from django.core.exceptions import ObjectDoesNotExist
 from apps.academy.models import Subject
-from apps.account.managers import CustomUserManager
 from apps.authentication.models import User
-from apps.utils.files import upload_user_avatar
 from apps.utils.uuid_generator import generate_custom_id
 
 
@@ -37,9 +32,9 @@ class Plan(models.Model):
 
     def save(self,*args,**kwargs):
         if self.name.lower() == 'basic':
-            self.price=4000
+            self.price=6000
         elif self.name.lower() == 'premium':
-            self.price=7000
+            self.price=11000
         super(Plan,self).save()
 
 
