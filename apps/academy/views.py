@@ -1,7 +1,6 @@
 # academy/views.py
 import threading
 import random
-from collections import defaultdict
 from django.core.exceptions import ObjectDoesNotExist, PermissionDenied
 from django.template.loader import render_to_string
 from django.contrib import messages
@@ -14,15 +13,14 @@ from rest_framework import status
 
 # serializers & models used across your 3 parts
 from apps.academy.serializers import (
-    CampusSerializer, ClassSerializer, FeedbackSerializer, SchoolClassSerializer, SchoolSerializer,
+    CampusSerializer, ClassSerializer, SchoolSerializer,
     SectionSerializer, SemesterSerializer, SessionSerializer, StudentSchoolProfileSerializer, SubjectSerializer,
-    TeacherClassProfileSerializer, TeacherInviteSerializer, TeacherSchoolProfileSerializer, TermSerializer,
-    TeacherClassProfileSerializer, TeacherInviteSerializer, TeacherSchoolProfileSerializer, TermSerializer,
+    TeacherInviteSerializer, TeacherSchoolProfileSerializer, TermSerializer,
+    TeacherInviteSerializer, TeacherSchoolProfileSerializer, TermSerializer,
     StudentSerializer
 )
 from apps.administrator.serializers import (
-    ReportPinSerializer, ReportSerializer as AdminReportSerializer, ScoreSerializer as AdminScoreSerializer,
-    TeacherCampusProfileSerializer
+    ReportPinSerializer, ReportSerializer as AdminReportSerializer, ScoreSerializer as AdminScoreSerializer
 )
 from apps.authentication.serializers import UserSerializer
 from apps.instructor.serializer import JoinRequestSerializer
@@ -31,7 +29,7 @@ from apps.administrator.models import Administrator
 from apps.administrator.models import Administrator
 from apps.authentication.models import Profile, User
 from apps.instructor.models import JoinRequest, Teacher, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
-from apps.student.models import Report, ReportPin, Score, Student, StudentSchoolProfile, PromotionHistory as StudentPromotionHistory
+from apps.student.models import Report, ReportPin, Score, Student, StudentSchoolProfile
 from apps.utils.email_sender import resend_sendmail
 
 from .models import *    # your academy models (School, Campus, SchoolClass, Session, Term, Section, Feedback, PromotionRule, etc)
@@ -892,14 +890,15 @@ class CreateSubjectView(APIView):
             return Response({'status': 'success', 'subject': SubjectSerializer(subject).data, 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
         return Response({'status': 'error', 'error': str(serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
     
-class CreateSessionView(APIView):
+
+
+class SessionView(APIView):
     permission_classes = ([IsAuthenticated])
 
     def post(self, request):
         serializer = SessionSerializer(data=request.data, partial = True)
         if serializer.is_valid():
-            # school = School.objects.get(id=request.data['school_id'])
-            serializer.save(created_by=request.user)
+            session = serializer.save(created_by=request.user)
             return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
         for field, errors in serializer.errors.items():
             for error in errors:
@@ -907,6 +906,28 @@ class CreateSessionView(APIView):
                     msg = "Session already exist"
         return Response({'status': 'error', 'error':msg}, status=status.HTTP_400_BAD_REQUEST)
     
+
+    # @campus_admin_teacher_or_school_owner_check_decorator
+    def put(self, request):
+        session = Session.objects.get(id=request.data['session_id'])
+        serializer = SessionSerializer(instance=session, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save()
+            return Response({'status': 'success'}, status=status.HTTP_200_OK)
+        return Response({'status': 'error', 'error': str(serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
+
+
+    def delete(self, request):
+        try:
+            school = School.objects.get(id=request.data['school_id'])
+        except ObjectDoesNotExist:
+            return Response({'status': 'error', 'error':'School not found'}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            Session.objects.get(id=request.data['session_id']).delete()
+            return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
+        except ObjectDoesNotExist:
+            return Response({'status': 'error', 'error':'Session not found'}, status=status.HTTP_400_BAD_REQUEST)
+
 
 
 class CreateTermView(APIView):
@@ -1048,7 +1069,7 @@ class TermsView(APIView):
         return Response({'status': 'error', 'error': str(serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
 
 
-class SessionsView(APIView):
+class AllSessionsView(APIView):
     permission_classes = ([AllowAny])
 
     def get(self, request):
@@ -1056,17 +1077,7 @@ class SessionsView(APIView):
         serialized = SessionSerializer(sessions, many=True).data
         return Response({'status': 'success', 'sessions': serialized}, status=status.HTTP_200_OK)
 
-    @campus_admin_teacher_or_school_owner_check_decorator
-    def put(self, request):
-        session = get_object_or_404(Session, id=request.data['session_id'])
-        from apps.academy.serializers import SessionsSerializer
-        serializer = SessionsSerializer(instance=session, data=request.data, partial=True)
-        if serializer.is_valid():
-            serializer.save()
-            return Response({'status': 'success'}, status=status.HTTP_200_OK)
-        return Response({'status': 'error', 'error': str(serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
-
-
+   
 # ---------------------------------------------------------
 # StudentProfile & other helpers
 # ---------------------------------------------------------

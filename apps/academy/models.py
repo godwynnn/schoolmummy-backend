@@ -177,7 +177,7 @@ class Session(models.Model):
 
         # mark current session logic (example: if current month >= 9 and start_year == this year)
         try:
-            if datetime.now().month >= 9 and self.start_year == datetime.now().year:
+            if self.start_year == datetime.now().year:
                 Session.objects.filter(is_current=True, school=self.school).update(is_current=False)
                 self.is_current = True
         except Exception:

@@ -2,14 +2,15 @@
 from django.urls import path
 
 from .views import (
-    CampusesView, ClassProfileView, ClassesView, CreateSemesterView, CreateSessionView, CreateSubjectView, CreateTermView, RemoveClassFromSchoolView, RemoveSessionFromSchoolView, RemoveSubjectFromSchoolView, SectionsView, SemestersView, SubjectsView, ScoresView, JoinRequestView, StudentView, RemoveTeacherFromSchool,
+    AllSessionsView, CampusesView, ClassProfileView, ClassesView, CreateSemesterView, CreateSubjectView, CreateTermView, RemoveClassFromSchoolView, RemoveSubjectFromSchoolView, SectionsView, SemestersView, 
+    SessionView, SubjectsView, ScoresView, JoinRequestView, StudentView, RemoveTeacherFromSchool,
     AssignTeacherToSchool, AssignTeacherToCampus, MakeAdminCampus, AssignTeacherToClass,
     AssignSubjectToTeacher, TeacherCampusProfileView, TeacherInviteView, TeacherProfessional, StudentReportsView, SchoolCampusTeachersView,
     TeacherSchoolCampusProfileView, TeacherClassProfileView, ReportPinView,
     DashboardView, InviteTeacherView, SchoolCampusProfileView, AllSchoolsView, SchoolsView, TeacherSchoolProfilesView,
     TermsView, StudentProfileView, SchoolProfilesView, FeedbackView,
     StudentReportsView, StudentReportEditView,
-    SessionsView, RolloverView,
+    RolloverView,
     ManualPromotionView, PromotionHistoryView,
     GenerateReportView, GenerateReportsForTermView, RankingsView
 )
@@ -27,9 +28,9 @@ urlpatterns = [
     path('sections',SectionsView.as_view(), name="sections"),
     path('subjects',SubjectsView.as_view(), name="subjects"),
     path('semesters',SemestersView.as_view(), name="subjects"),
-    path('sessions',SessionsView.as_view(), name="subjects"),
+    path('all-sessions',AllSessionsView.as_view(), name="subjects"),
     path('create-subject',CreateSubjectView.as_view()),
-    path('create-session',CreateSessionView.as_view()),
+    path('session',SessionView.as_view()),
     path('create-term',CreateTermView.as_view()),
     path('create-semester',CreateSemesterView.as_view()),
     path('scores',ScoresView.as_view(), name="scores"),
@@ -39,7 +40,7 @@ urlpatterns = [
     path('remove-teacher',RemoveTeacherFromSchool.as_view(), name="remove-teacher"),
     path('remove-school-class',RemoveClassFromSchoolView.as_view()),
     path('remove-school-subject',RemoveSubjectFromSchoolView.as_view()),
-    path('remove-school-session',RemoveSessionFromSchoolView.as_view()),
+    # path('remove-school-session',RemoveSessionFromSchoolView.as_view()),
     path('assign-school',AssignTeacherToSchool.as_view(), name="assign-teacher-school"),
     path('assign-subject',AssignSubjectToTeacher.as_view()),
     path('assign-campus',AssignTeacherToCampus.as_view(), name="assign-teacher-campus"),
