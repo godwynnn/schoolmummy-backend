@@ -48,7 +48,8 @@ class TestData(APIView):
             school_id=request.data.get('school',None)
             term=request.data.get('term',None)
             test_type=request.data.get('test_type',None)
-            duration=request.data.get('duration',None)
+            minute=request.data.get('duration',0)
+            hour=request.data.get('duration',0)
             creator=request.data.get('creator',None)
             topics=request.data.get('topics',None)
             generate_by_ai=request.data.get('generate_by_ai',False)
@@ -64,9 +65,9 @@ class TestData(APIView):
 
 
             data=[]
-            if None in [subject_id,class_id,term,test_type,duration]:
+            if None in [subject_id,class_id,term,test_type]:
                 return Response({
-                    'message':'subject,class,term,test,duration fields can\'t be empty'
+                    'message':'subject,class,term,test fields can\'t be empty'
                 },status=status.HTTP_406_NOT_ACCEPTABLE)
             else:
                 subject=Subject.objects.get(id=subject_id)
@@ -87,7 +88,7 @@ class TestData(APIView):
                 test=Test.objects.create(
                     user=request.user,
                     subject=subject,school_class=class_name,
-                                            term=term,test_type=test_type,duration=duration,
+                                            term=term,test_type=test_type,minute=minute,hour=hour,
                                             description=description, organization=organization,
                                             school=school,max_age=max_age,min_age=min_age
                                              )
@@ -263,4 +264,84 @@ class CreateQuestionView(APIView):
 
 
 
+
+class TakeTestView(APIView):
+    permission_classes = [IsAuthenticated]
+    authentication_classes=[JWTAuthentication]
+    def get(self,request,id):
+        try:
+            test=Test.objects.get(id=id)
+            submit,_=Submission.objects.get_or_create(test=test,user=request.user)
+            serializer=TestSerializer(test,many=False).data
+            questions=[]
+            for item in serializer['questions']:
+                questions.append(QuestionSerializer(Question.objects.get(id=item),many=False).data)
+            serializer['questions']=questions
+            return Response({
+                'data':serializer,
+                'submit_data':SubmissionSerializer(submit).data
+            },status=status.HTTP_200_OK)
+        
+        except Test.DoesNotExist:
+            return Response({
+                'message':'test not found',
+                'data':[]
+            },status=status.HTTP_404_NOT_FOUND)
+        
+
+
+    def post(self,request,id):
+        try:
+            data=request.data
+            auto_saved=data.get('auto_save',False),
+            response=data.get('response',None)
+
+            try:
+                submit=Submission.objects.get(id=id,user=request.user)
+
+                data=[]
+                message=''
+                # auto_saved=True
+                if auto_saved in ['true', True] :
+                    if timezone.now() < (datetime.timedelta(minutes=self.test.minute,
+                                                        hours=self.test.hour)+self.date_time_started):
+                        submit.response=response
+                        submit.save()
+                        data=SubmissionSerializer(submit).data
+                        message='auto saved'
+                        
+
+                    else:
+                        submit.response=response
+                        submit.mark_submitted()
+                        data=SubmissionSerializer(submit).data
+                        message='saved'
+                        auto_saved=False
+                    return Response({
+                        'data':data,
+                        'message':message,
+                        'auto_saved':auto_saved
+                    },status=status.HTTP_200_OK)
+                
+                else:
+                    submit.response=response
+                    submit.mark_submitted()
+                    data=SubmissionSerializer(submit).data
+                    message='saved'
+                    auto_saved=False
+                    return Response({ 'data':data, 'message':message,'auto_saved':auto_saved},status=status.HTTP_200_OK)
+
+            except Submission.DoesNotExist:
+                return Response({
+                    'data':[],
+                    'message':'not found'
+                },status=status.HTTP_404_NOT_FOUND)
+
+        except Exception as e:
+            return Response({
+                'message':f'error occured at {e}'
+            },status=status.HTTP_400_BAD_REQUEST)
+
+        
+        
 

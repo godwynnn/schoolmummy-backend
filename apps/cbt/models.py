@@ -3,9 +3,10 @@ from django.db import models
 # Create your models here.
 # models.py
 from apps.authentication.models import User
-
+from django.utils import timezone
 from apps.academy.models import (Topics,School,Campus,SchoolClass,Subject,
                                  Organization)
+import datetime
 
 
 class Question(models.Model):
@@ -43,7 +44,8 @@ class Test(models.Model): #Please note that this models references both Test and
     school_class = models.ForeignKey(SchoolClass,on_delete=models.CASCADE,null=True,blank=True)  # "Class" is reserved word in Python
     term = models.CharField(max_length=20, choices=TERM_CHOICES)
     test_type = models.CharField(max_length=20, choices=TEST_TYPE_CHOICES)
-    duration=models.IntegerField(null=True,blank=True)
+    minute=models.IntegerField(null=True,blank=True)
+    hour=models.IntegerField(null=True,blank=True)
     questions = models.ManyToManyField(Question,blank=True)
     topics=models.ManyToManyField(Topics,blank=True)
     description = models.TextField(blank=True, null=True)
@@ -60,3 +62,40 @@ class Test(models.Model): #Please note that this models references both Test and
 
     def __str__(self):
         return f"{self.subject} - {self.test_type} ({self.term})"
+
+
+class Submission(models.Model):
+    """Stores each user's response to a test."""
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='submissions')
+    test = models.ForeignKey(Test, on_delete=models.CASCADE, related_name='submissions')
+
+    # Store answers as JSON (e.g., {"Q1": "A", "Q2": "C"})
+    response = models.JSONField(default=dict, blank=True)
+
+    date_time_started = models.DateTimeField(auto_now_add=True)
+    date_time_submitted = models.DateTimeField(null=True, blank=True)
+
+    is_auto_submitted = models.BooleanField(default=False)
+    is_user_submitted = models.BooleanField(default=False)
+
+    # Time used in seconds
+    time_used = models.PositiveIntegerField(default=0)
+
+    # Track user's last interaction
+    last_activity_time = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ['-date_time_started']
+
+    def __str__(self):
+        return f"{self.user.username} - {self.test.title}"
+
+    def mark_submitted(self, auto=False):
+        """Mark submission as completed."""
+        
+            
+        
+        self.date_time_submitted = timezone.now()
+        self.is_auto_submitted = auto
+        self.is_user_submitted = not auto
+        self.save(update_fields=['date_time_submitted', 'is_auto_submitted', 'is_user_submitted'])
