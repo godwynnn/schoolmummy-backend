@@ -1303,9 +1303,22 @@ class RankingsView(APIView):
         return Response({'status': 'success', 'rankings': serialized}, status=status.HTTP_200_OK)
 
 
-class CreateOrganizationView(APIView):
+class OrganizationView(APIView):
     permission_classes=[IsAuthenticated]
     authentication_classes=[JWTAuthentication]
+
+    def get(self,request):
+        try:
+            organization=Organization.objects.filter(user=request.user)
+            return Response({
+                'data':OrganizationSerializer(organization, many=True).data
+            },status=status.HTTP_200_OK)
+
+        except ObjectDoesNotExist:
+            return Response({
+                'data':[],
+                'messsage':'no data'
+            },status=status.HTTP_204_NO_CONTENT)
 
     def post(self,request):
         try:
@@ -1331,3 +1344,5 @@ class CreateOrganizationView(APIView):
                 'message':f'error occured at {e}'
 
             },status=status.HTTP_400_BAD_REQUEST)
+        
+
