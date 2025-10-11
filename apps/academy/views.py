@@ -17,7 +17,7 @@ from apps.academy.serializers import (
     SectionSerializer, SemesterSerializer, SessionSerializer, StudentSchoolProfileSerializer, SubjectSerializer,
     TeacherInviteSerializer, TeacherSchoolProfileSerializer, TermSerializer,
     TeacherInviteSerializer, TeacherSchoolProfileSerializer, TermSerializer,
-    StudentSerializer
+    StudentSerializer,OrganizationSerializer
 )
 from apps.administrator.serializers import (
     ReportPinSerializer, ReportSerializer as AdminReportSerializer, ScoreSerializer as AdminScoreSerializer
@@ -34,6 +34,8 @@ from apps.utils.email_sender import resend_sendmail
 
 from .models import *    # your academy models (School, Campus, SchoolClass, Session, Term, Section, Feedback, PromotionRule, etc)
 from sms import settings
+from rest_framework import status
+from rest_framework_simplejwt.authentication import JWTAuthentication
 
 # ---------------------------------------------------------
 # Helper utilities (kept from your original file)
@@ -1573,3 +1575,48 @@ class RankingsView(APIView):
         reports = Report.objects.filter(term_id=term_id, student_school_profile__current_class__id=class_id).order_by('-average')
         serialized = AdminReportSerializer(reports, many=True).data
         return Response({'status': 'success', 'rankings': serialized}, status=status.HTTP_200_OK)
+
+
+class OrganizationView(APIView):
+    permission_classes=[IsAuthenticated]
+    authentication_classes=[JWTAuthentication]
+
+    def get(self,request):
+        try:
+            organization=Organization.objects.filter(user=request.user)
+            return Response({
+                'data':OrganizationSerializer(organization, many=True).data
+            },status=status.HTTP_200_OK)
+
+        except ObjectDoesNotExist:
+            return Response({
+                'data':[],
+                'messsage':'no data'
+            },status=status.HTTP_204_NO_CONTENT)
+
+    def post(self,request):
+        try:
+            serializer=OrganizationSerializer(data=request.data)
+            if serializer.is_valid():
+                
+                serialized_data=serializer.save(user=request.user)
+                
+                return Response({
+                'message':f'organization created',
+                'data':OrganizationSerializer(serialized_data).data
+
+                },status=status.HTTP_201_CREATED)  
+            else:
+              return Response({
+                'message':f'invalid data'
+
+            },status=status.HTTP_406_NOT_ACCEPTABLE)  
+            
+        
+        except Exception as e:
+            return Response({
+                'message':f'error occured at {e}'
+
+            },status=status.HTTP_400_BAD_REQUEST)
+        
+
