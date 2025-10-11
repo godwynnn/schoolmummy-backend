@@ -13,6 +13,10 @@ from rest_framework import status
 
 # serializers & models used across your 3 parts
 from apps.academy.serializers import (
+    AcademicCyleSerializer, CampusSerializer, ClassSerializer, SchoolSerializer,
+    SectionSerializer, SessionSerializer, StudentSchoolProfileSerializer, SubjectSerializer,
+    TeacherInviteSerializer, TeacherSchoolProfileSerializer,
+    TeacherInviteSerializer, TeacherSchoolProfileSerializer,
     CampusSerializer, ClassSerializer, SchoolSerializer,
     SectionSerializer, SessionSerializer, StudentSchoolProfileSerializer, SubjectSerializer,
     TeacherInviteSerializer, TeacherSchoolProfileSerializer,
@@ -942,6 +946,39 @@ class SessionView(APIView):
 #             return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
 #         return Response({'status': 'error', 'error': str(serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
     
+class AcademicCycleView(APIView):
+    permission_classes = ([IsAuthenticated])
+
+    def post(self, request):
+        serializer = AcademicCyleSerializer(data=request.data, partial = True)
+        if serializer.is_valid():
+            serializer.save(created_by=request.user)
+            return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
+        return Response({'status': 'error', 'error': str(serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
+    
+    def put(self, request):
+        session = Session.objects.get(id=request.data['session_id'])
+        serializer = SessionSerializer(instance=session, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save()
+            return Response({'status': 'success'}, status=status.HTTP_200_OK)
+        return Response({'status': 'error', 'error': str(serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
+
+
+    def delete(self, request):
+        try:
+            school = School.objects.get(id=request.data['school_id'])
+        except ObjectDoesNotExist:
+            return Response({'status': 'error', 'error':'School not found'}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            AcademicCycle.objects.get(id=request.data['cycle_id']).delete()
+            return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
+        except ObjectDoesNotExist:
+            return Response({'status': 'error', 'error':'Ccademic cycle not found'}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class CreateSemesterView(APIView):
+    permission_classes = ([IsAuthenticated])
 # class CreateSemesterView(APIView):
 #     permission_classes = ([IsAuthenticated])
 
