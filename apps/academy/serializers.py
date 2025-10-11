@@ -1,7 +1,7 @@
 from datetime import datetime
 from rest_framework import serializers
 
-from apps.academy.models import Attendance, Campus, Feedback, PromotionRule, School, SchoolClass, Section, Session, Subject, Term
+from apps.academy.models import Attendance, Campus, Feedback, PromotionRule, School, SchoolClass, Section, Session, Subject
 from apps.account.models import Plan
 from apps.administrator.serializers import PlanSerializer
 from apps.authentication.models import User
@@ -75,17 +75,6 @@ class SubjectSerializer(serializers.ModelSerializer):
 class SectionSerializer(serializers.ModelSerializer):
     class Meta:
         model = Section
-        fields = '__all__'
-
-
-class TermSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Term
-        fields = '__all__'
-
-class SemesterSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Semester
         fields = '__all__'
 
 
@@ -225,8 +214,6 @@ class SchoolSerializer(serializers.ModelSerializer):
         representation['classes'] = ClassSerializer(instance.classes,many=True).data
         representation['subjects'] = SubjectSerializer(instance.subjects,many=True).data
         representation['sessions'] = SessionSerializer(Session.objects.filter(school=instance).order_by('-start_year'),many=True).data
-        representation['terms'] = TermSerializer(Term.objects.filter(session__school = instance),many=True).data
-        representation['semester'] = SemesterSerializer(Semester.objects.filter(session__school = instance),many=True).data
         representation['students'] = StudentSchoolProfileSerializer(StudentSchoolProfile.objects.filter(school=instance, is_deleted = False),many=True).data
         representation['user'] = (UserSerializer(instance.user,many=False).data)
         plans = Plan.objects.filter(user=instance.user).order_by('date_time_added')

@@ -2,7 +2,7 @@
 from django.urls import path
 
 from .views import (
-    AllSessionsView, CampusesView, ClassProfileView, ClassesView, CreateSemesterView, CreateSubjectView, CreateTermView, RemoveClassFromSchoolView, RemoveSubjectFromSchoolView, SectionsView, SemestersView, 
+    AllSessionsView, CampusesView, ClassProfileView, ClassesView, CreateSubjectView, RemoveClassFromSchoolView, RemoveSubjectFromSchoolView, SectionsView, 
     SessionView, SubjectsView, ScoresView, JoinRequestView, StudentView, RemoveTeacherFromSchool,
     AssignTeacherToSchool, AssignTeacherToCampus, MakeAdminCampus, AssignTeacherToClass,
     AssignSubjectToTeacher, TeacherCampusProfileView, TeacherInviteView, TeacherProfessional, StudentReportsView, SchoolCampusTeachersView,
@@ -27,12 +27,9 @@ urlpatterns = [
     path('classes',ClassesView.as_view(), name="classes"),
     path('sections',SectionsView.as_view(), name="sections"),
     path('subjects',SubjectsView.as_view(), name="subjects"),
-    path('semesters',SemestersView.as_view(), name="subjects"),
     path('all-sessions',AllSessionsView.as_view(), name="subjects"),
     path('create-subject',CreateSubjectView.as_view()),
     path('session',SessionView.as_view()),
-    path('create-term',CreateTermView.as_view()),
-    path('create-semester',CreateSemesterView.as_view()),
     path('scores',ScoresView.as_view(), name="scores"),
     path('join-request',JoinRequestView.as_view(), name="join-request"),
     # path('teacher-profiles',TeacherProfilesView.as_view(), name="teacher-profiles"),

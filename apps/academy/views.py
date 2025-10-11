@@ -14,9 +14,9 @@ from rest_framework import status
 # serializers & models used across your 3 parts
 from apps.academy.serializers import (
     CampusSerializer, ClassSerializer, SchoolSerializer,
-    SectionSerializer, SemesterSerializer, SessionSerializer, StudentSchoolProfileSerializer, SubjectSerializer,
-    TeacherInviteSerializer, TeacherSchoolProfileSerializer, TermSerializer,
-    TeacherInviteSerializer, TeacherSchoolProfileSerializer, TermSerializer,
+    SectionSerializer, SessionSerializer, StudentSchoolProfileSerializer, SubjectSerializer,
+    TeacherInviteSerializer, TeacherSchoolProfileSerializer,
+    TeacherInviteSerializer, TeacherSchoolProfileSerializer,
     StudentSerializer,OrganizationSerializer
 )
 from apps.administrator.serializers import (
@@ -932,25 +932,25 @@ class SessionView(APIView):
 
 
 
-class CreateTermView(APIView):
-    permission_classes = ([IsAuthenticated])
+# class CreateTermView(APIView):
+#     permission_classes = ([IsAuthenticated])
 
-    def post(self, request):
-        serializer = TermSerializer(data=request.data, partial = True)
-        if serializer.is_valid():
-            serializer.save(created_by=request.user)
-            return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
-        return Response({'status': 'error', 'error': str(serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
+#     def post(self, request):
+#         serializer = TermSerializer(data=request.data, partial = True)
+#         if serializer.is_valid():
+#             serializer.save(created_by=request.user)
+#             return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
+#         return Response({'status': 'error', 'error': str(serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
     
-class CreateSemesterView(APIView):
-    permission_classes = ([IsAuthenticated])
+# class CreateSemesterView(APIView):
+#     permission_classes = ([IsAuthenticated])
 
-    def post(self, request):
-        serializer = SemesterSerializer(data=request.data, partial = True)
-        if serializer.is_valid():
-            serializer.save(created_by=request.user)
-            return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
-        return Response({'status': 'error', 'error': str(serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
+#     def post(self, request):
+#         serializer = SemesterSerializer(data=request.data, partial = True)
+#         if serializer.is_valid():
+#             serializer.save(created_by=request.user)
+#             return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
+#         return Response({'status': 'error', 'error': str(serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
     
 
 class SchoolsView(APIView):
