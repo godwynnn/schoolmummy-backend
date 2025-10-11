@@ -2,7 +2,8 @@
 from django.urls import path
 
 from .views import (
-    AllSessionsView, CampusesView, ClassProfileView, ClassesView, CreateSemesterView, CreateSubjectView, CreateTermView, RemoveClassFromSchoolView, RemoveSubjectFromSchoolView, SectionsView, SemestersView, 
+    AcademicCycleView, AllSessionsView, CampusesView, ClassProfileView, ClassesView, CreateSemesterView, CreateSubjectView, CreateTermView, RemoveClassFromSchoolView, 
+    RemoveSubjectFromSchoolView, SectionsView, SemestersView, 
     SessionView, SubjectsView, ScoresView, JoinRequestView, StudentView, RemoveTeacherFromSchool,
     AssignTeacherToSchool, AssignTeacherToCampus, MakeAdminCampus, AssignTeacherToClass,
     AssignSubjectToTeacher, TeacherCampusProfileView, TeacherInviteView, TeacherProfessional, StudentReportsView, SchoolCampusTeachersView,
@@ -32,6 +33,7 @@ urlpatterns = [
     path('create-subject',CreateSubjectView.as_view()),
     path('session',SessionView.as_view()),
     path('create-term',CreateTermView.as_view()),
+    path('cycle',AcademicCycleView.as_view()),
     path('create-semester',CreateSemesterView.as_view()),
     path('scores',ScoresView.as_view(), name="scores"),
     path('join-request',JoinRequestView.as_view(), name="join-request"),

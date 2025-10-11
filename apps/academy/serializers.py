@@ -9,7 +9,7 @@ from apps.authentication.serializers import UserSerializer
 from apps.instructor.models import Teacher, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
 from apps.pay.models import MonthlySubscription
 from apps.student.models import PromotionHistory, Score, Student, StudentSchoolProfile
-from  .models import Semester, TeacherInvite, Topics
+from  .models import AcademicCycle, Semester, TeacherInvite, Topics
 
 
 
@@ -96,6 +96,12 @@ class SectionSerializer(serializers.ModelSerializer):
 class TermSerializer(serializers.ModelSerializer):
     class Meta:
         model = Term
+        fields = '__all__'
+
+
+class AcademicCyleSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = AcademicCycle
         fields = '__all__'
 
 class SemesterSerializer(serializers.ModelSerializer):
@@ -241,6 +247,7 @@ class SchoolSerializer(serializers.ModelSerializer):
         representation['subjects'] = SubjectSerializer(instance.subjects,many=True).data
         representation['sessions'] = SessionSerializer(Session.objects.filter(school=instance).order_by('-start_year'),many=True).data
         representation['terms'] = TermSerializer(Term.objects.filter(session__school = instance),many=True).data
+        representation['academic_cycles'] = AcademicCyleSerializer(AcademicCycle.objects.filter(session__school = instance),many=True).data
         representation['semester'] = SemesterSerializer(Semester.objects.filter(session__school = instance),many=True).data
         representation['students'] = StudentSchoolProfileSerializer(StudentSchoolProfile.objects.filter(school=instance, is_deleted = False),many=True).data
         representation['user'] = (UserSerializer(instance.user,many=False).data)
