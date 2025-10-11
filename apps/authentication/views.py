@@ -10,7 +10,7 @@ from apps.student.models import Student
 from apps.utils.email_sender import resend_sendmail
 from .serializers import *
 from rest_framework import status
-from django.contrib.auth import login, logout, authenticate
+from django.contrib.auth import login, logout
 from rest_framework.permissions import IsAuthenticated,AllowAny
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.core.exceptions import ObjectDoesNotExist
@@ -20,6 +20,7 @@ import secrets
 import string
 from django.utils.decorators import method_decorator
 from social_django.utils import psa
+from django.conf import settings
 
 
 def getUserData(request):
@@ -47,11 +48,10 @@ class CustomTokenObtainPairView(TokenObtainPairView, APIView):
             # request_data = 
             if not user.is_active: 
                 return Response({'status':'error','in_active':True,'user':UserSerializer(user,many=False).data},status=status.HTTP_200_OK)
-            request.data['email'] = user.email
+            # request.data['email'] = user.email
             if check_password(password,user.password):
                 response = super().post(request, *args, **kwargs)
-                user = authenticate(request, email=email, password=password)
-                login(request, user)
+                login(request, user,backend=settings.AUTHENTICATION_BACKENDS[-1])
                 tokens = response.data
                 access_token = tokens['access']
                 refresh_token = tokens['refresh']
@@ -59,6 +59,8 @@ class CustomTokenObtainPairView(TokenObtainPairView, APIView):
                 res.data = {}
                 res.data['status'] = 'success'
                 res.data['user'] = UserSerializer(user,many=False).data
+                res.data['access_token']=access_token
+                res.data['refresh_token']=refresh_token
                 res.set_cookie(
                     key='access_token',
                     value=str(access_token),
@@ -83,7 +85,7 @@ class CustomTokenObtainPairView(TokenObtainPairView, APIView):
 
         except Exception as e:
 
-            return Response({'status':'error','error':str(e)})
+            return Response({'status':'error','error':str(e)},status=status.HTTP_409_CONFLICT)
         
 class CustomTokenRefreshView(TokenRefreshView, APIView):
     def post(self, request, *args, **kwargs):

@@ -13,7 +13,7 @@ from .views import (
     StudentReportsView, StudentReportEditView,
     RolloverView,
     ManualPromotionView, PromotionHistoryView,
-    GenerateReportView, GenerateReportsForTermView, RankingsView
+    GenerateReportView, GenerateReportsForTermView, RankingsView,OrganizationView
 )
 from django.urls import path
 from django.conf import settings
@@ -79,6 +79,7 @@ urlpatterns = [
         TeacherInviteView.as_view(),
         name="",
     ),
+    path('organization',OrganizationView.as_view(), name="create_organization"),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
  
 urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)

@@ -9,25 +9,10 @@ from apps.authentication.serializers import UserSerializer
 from apps.instructor.models import Teacher, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
 from apps.pay.models import MonthlySubscription
 from apps.student.models import PromotionHistory, Score, Student, StudentSchoolProfile
-from  .models import AcademicCycle, Semester, TeacherInvite, Topics
+from apps.student.serializers import StudentSerializer
+from  .models import TeacherInvite, Topics,Organization
 
 
-
-class StudentSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Student
-        fields = '__all__'
-
-    def to_representation(self, instance):
-        representation = super().to_representation(instance)
-        representation = representation
-        try:
-            representation['user']  = UserSerializer(instance.user,many=False).data
-        except Exception:
-            pass
-        return representation
-    
-    
 class TeacherInviteSerializer(serializers.ModelSerializer):
     class Meta:
         model = TeacherInvite
@@ -302,3 +287,10 @@ class TopicSerializer(serializers.ModelSerializer):
     class Meta:
         model=Topics
         fields="__all__"
+
+
+class OrganizationSerializer(serializers.ModelSerializer):
+    class Meta:
+        model=Organization
+        fields="__all__"
+        extra_kwargs={'id':{'write_only':False}}
