@@ -1,8 +1,8 @@
 # academy/urls.py
-from django.urls import path
 
 from .views import (
-    AllSessionsView, CampusesView, ClassProfileView, ClassesView, CreateSubjectView, RemoveClassFromSchoolView, RemoveSubjectFromSchoolView, SectionsView, 
+    AcademicCycleView, AllSessionsView, CampusesView, ClassProfileView, ClassesView, CreateSemesterView, CreateSubjectView, CreateTermView, RemoveClassFromSchoolView, 
+    RemoveSubjectFromSchoolView, SectionsView, AllSessionsView, CampusesView, ClassProfileView, ClassesView, CreateSubjectView, RemoveClassFromSchoolView, RemoveSubjectFromSchoolView, SectionsView, 
     SessionView, SubjectsView, ScoresView, JoinRequestView, StudentView, RemoveTeacherFromSchool,
     AssignTeacherToSchool, AssignTeacherToCampus, MakeAdminCampus, AssignTeacherToClass,
     AssignSubjectToTeacher, TeacherCampusProfileView, TeacherInviteView, TeacherProfessional, StudentReportsView, SchoolCampusTeachersView,
@@ -14,11 +14,10 @@ from .views import (
     ManualPromotionView, PromotionHistoryView,
     GenerateReportView, GenerateReportsForTermView, RankingsView,OrganizationView
 )
-from django.urls import path
 from django.conf import settings
 from django.conf.urls.static import static
-
 from django.urls import path
+
 from django.conf import settings
 from django.conf.urls.static import static
 
@@ -30,6 +29,9 @@ urlpatterns = [
     path('all-sessions',AllSessionsView.as_view(), name="subjects"),
     path('create-subject',CreateSubjectView.as_view()),
     path('session',SessionView.as_view()),
+    path('create-term',CreateTermView.as_view()),
+    path('cycle',AcademicCycleView.as_view()),
+    path('create-semester',CreateSemesterView.as_view()),
     path('scores',ScoresView.as_view(), name="scores"),
     path('join-request',JoinRequestView.as_view(), name="join-request"),
     # path('teacher-profiles',TeacherProfilesView.as_view(), name="teacher-profiles"),

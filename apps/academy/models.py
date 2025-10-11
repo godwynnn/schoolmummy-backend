@@ -200,7 +200,7 @@ class Term(models.Model):
     created_by = models.ForeignKey(User,on_delete=models.SET_NULL,null=True, default=None)
 
     class Meta:
-        db_table = 'terms'
+        db_table = 'term'
         ordering = ['session', 'index']
 
     def __str__(self):
@@ -215,6 +215,43 @@ class Term(models.Model):
         except Exception:
             pass
         super(Term, self).save(*args, **kwargs)
+
+    
+
+class AcademicCycle(models.Model):
+    id = models.CharField(primary_key=True, max_length=50, default=generate_custom_id, editable=False)
+    name = models.CharField(default='', max_length=200, blank=True)
+    session = models.ForeignKey(Session, on_delete=models.CASCADE, blank=True, default=None,)
+    index = models.IntegerField(default=0)
+    start_date = models.DateField(default=datetime.now, blank=True)
+    end_date = models.DateField(default=datetime.now, blank=True)
+    is_current = models.BooleanField(default=False)
+    is_past = models.BooleanField(default=False)
+    created_by = models.ForeignKey(User,on_delete=models.SET_NULL,null=True, default=None)
+
+    class Meta:
+        db_table = 'academic_cycles'
+        ordering = ['session', 'index']
+
+    def __str__(self):
+        return f"{self.session.name} - {self.name or f'{self.session.school.academic_cycle} {self.index}'}"
+
+    def save(self, *args, **kwargs):
+        # set human readable name based on index for default 3-term system
+        terms = ['First', 'Second', 'Third','Fourth','Fifth','Sixth','Seventh', 'Eight', 'Ninth','Tenth','Eleventh', 'Twelveth']
+        try:
+            if self.index and 1 <= self.index <= len(terms):
+                self.name = f"{terms[self.index - 1]} {self.session.school.academic_cycle}"
+        except Exception:
+            pass
+        try:
+            if self.is_current:
+                AcademicCycle.objects.filter(is_current=True, session=self.session).update(is_current=False, is_past=True)
+                self.is_current = True
+                self.is_past = False
+        except Exception:
+            pass
+        super(AcademicCycle, self).save(*args, **kwargs)
 
     
 
