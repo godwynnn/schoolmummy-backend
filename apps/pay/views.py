@@ -43,6 +43,8 @@ from django.core import serializers
 from paystackease import PayStackWebhook, PayStackSignatureVerifyError
 from django.views.decorators.csrf import csrf_exempt
 from dateutil.relativedelta import relativedelta
+from .stripe import StripeMakePayment
+from rest_framework_simplejwt.authentication import JWTAuthentication
 
 env = config("ENV")
 
@@ -469,7 +471,7 @@ class ConfirmPayment(APIView):
                     payment.is_paid = True
                     payment.date_time_paid = datetime.datetime.now(utc)
                     payment.date_time_approved = datetime.datetime.now(utc)
-                    payment.save()
+                    payment.save()  
                     payment_serializer_class = PaymentSerializer(payment,many=False)
                     Thread(target=activate_subscription,args=(payment,)).start()
                     return Response({'payment':payment_serializer_class.data,'status':'success'},status=status.HTTP_200_OK)
@@ -533,3 +535,35 @@ class Webhook(View):
                     ),
                 ).start()
         return HttpResponse(status=200)
+
+
+class MakePaymentView(APIView):
+    permission_classes=[IsAuthenticated]
+    authentication_classes=[JWTAuthentication]
+    def post(self,request):
+        try:
+            if request.data.get('name') not in ['basic','premium','free']:
+                return Response({
+                    'message':'invalid package selected'
+                },status=status.HTTP_406_NOT_ACCEPTABLE)
+            else:
+                serializer=PaymentSerializer(data=request.data)
+                if serializer.is_valid():
+                    serialized_data=serializer.save(
+                        user=request.user
+                    )
+                    subscription=MonthlySubscription.objects.create(
+                        payment=serialized_data
+                    )
+
+                    subscription_serializer=MonthlySubscriptionSerializer(subscription).data
+                    subscription_serializer['payment']=serialized_data
+                    return Response({
+                        'data':subscription_serializer
+                    },status=status.HTTP_201_CREATED)
+
+        
+        except Exception as e:
+            return Response({
+                'message':'error occured at {e}'
+            },status=status.HTTP_400_BAD_REQUEST)

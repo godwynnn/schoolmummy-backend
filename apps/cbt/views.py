@@ -39,7 +39,20 @@ class GetTopicsView(APIView):
 
 class TestData(APIView):
     permission_classes=[IsAuthenticated]
-    authentication_classes=[JWTAuthentication]
+
+    def get(self,request):
+        try:
+            tests=Test.objects.filter(user=request.user)
+            return Response({
+                'data':TestSerializer(tests,many=True).data,
+                
+            },status=status.HTTP_200_OK)
+        except Test.DoesNotExist:
+            return Response({
+                'message':f"no data"
+            }, status=status.HTTP_404_NOT_FOUND)
+
+    
     def post(self,request):
      
         try:
@@ -155,8 +168,7 @@ class TestData(APIView):
 
 
 class CreateQuestionsByAiView(APIView):
-    permission_classes = [AllowAny]
-
+    permission_classes=[IsAuthenticated]
     def post(self, request,id):
         try:
             
@@ -267,19 +279,21 @@ class CreateQuestionView(APIView):
 
 class TakeTestView(APIView):
     permission_classes = [IsAuthenticated]
-    authentication_classes=[JWTAuthentication]
     def get(self,request,id):
         try:
             test=Test.objects.get(id=id)
             submit,_=Submission.objects.get_or_create(test=test,user=request.user)
-            serializer=TestSerializer(test,many=False).data
-            questions=[]
-            for item in serializer['questions']:
-                questions.append(QuestionSerializer(Question.objects.get(id=item),many=False).data)
-            serializer['questions']=questions
+
+            if not submit.is_user_submitted:
+                serializer=TestSerializer(test,many=False).data
+                questions=[]
+                for item in serializer['questions']:
+                    questions.append(QuestionSerializer(Question.objects.get(id=item),many=False).data)
+                serializer['questions']=questions
             return Response({
                 'data':serializer,
-                'submit_data':SubmissionSerializer(submit).data
+                'submit_data':SubmissionSerializer(submit).data,
+                'submitted':submit.is_user_submitted
             },status=status.HTTP_200_OK)
         
         except Test.DoesNotExist:
