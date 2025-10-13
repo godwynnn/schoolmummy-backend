@@ -284,16 +284,15 @@ class TakeTestView(APIView):
             test=Test.objects.get(id=id)
             submit,_=Submission.objects.get_or_create(test=test,user=request.user)
 
-            if not submit.is_user_submitted:
-                serializer=TestSerializer(test,many=False).data
-                questions=[]
-                for item in serializer['questions']:
-                    questions.append(QuestionSerializer(Question.objects.get(id=item),many=False).data)
-                serializer['questions']=questions
+            serializer=TestSerializer(test,many=False).data
+            questions=[]
+            for item in serializer['questions']:
+                questions.append(QuestionSerializer(Question.objects.get(id=item),many=False).data)
+            serializer['questions']=questions
             return Response({
                 'data':serializer,
                 'submit_data':SubmissionSerializer(submit).data,
-                'submitted':submit.is_user_submitted
+                'completed':submit.is_user_submitted
             },status=status.HTTP_200_OK)
         
         except Test.DoesNotExist:
