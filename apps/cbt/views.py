@@ -302,7 +302,7 @@ class TakeTestView(APIView):
         
 
 
-    def post(self,request,id):
+    def put(self,request,id):
         test=Test.objects.get(id=id)
         try:
             data=request.data
@@ -310,7 +310,7 @@ class TakeTestView(APIView):
             response=data.get('response',None)
 
             try:
-                submit=Submission.objects.get(id=id,user=request.user)
+                submit,_=Submission.objects.get_or_create(id=id,user=request.user)
 
                 data=[]
                 message=''
