@@ -94,6 +94,7 @@ class Payments(models.Model):
     )
     user=models.ForeignKey(User,on_delete=models.SET_NULL,null=True,blank=True)
     amount = models.IntegerField(default=0,blank=True)
+    name=models.CharField(max_length=100,null=True,blank=True)
     screenshot = models.ImageField(blank=True,default='')
     reference = models.CharField(max_length=100,default='', blank=True,)
     date_time_added = models.DateTimeField(auto_now=True)
@@ -119,9 +120,15 @@ class Payments(models.Model):
 
     def __str__(self):
         return self.reference + ' '+ str(self.amount)
+    
+    
 
     def save(self,*args, **kwargs):
-        self.formatted_amount = '{:,.2f}'.format(self.amount)
+        # self.formatted_amount = '{:,.2f}'.format(self.amount)
+        if self.name.lower() == 'basic':
+            self.amount=4000
+        elif self.name.lower() == 'premium':
+            self.amount=7000
         if not self.reference:
             exist = True
             while exist:
@@ -133,6 +140,7 @@ class Payments(models.Model):
                     self.reference=reference
                     exist = False
                     break
+        
         super(Payments,self).save()
 
     def delete(self):
