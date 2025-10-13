@@ -173,9 +173,8 @@ class CreateQuestionsByAiView(APIView):
         try:
             
             test=Test.objects.get(id=id)
-            
             data=[]
-
+            
             if len(test.topics.all())>0:
                 ques_per_each=math.ceil(test.no_of_questions/len(test.topics.all()))
 
@@ -304,6 +303,7 @@ class TakeTestView(APIView):
 
 
     def post(self,request,id):
+        test=Test.objects.get(id=id)
         try:
             data=request.data
             auto_saved=data.get('auto_save',False),
@@ -316,8 +316,8 @@ class TakeTestView(APIView):
                 message=''
                 # auto_saved=True
                 if auto_saved in ['true', True] :
-                    if timezone.now() < (datetime.timedelta(minutes=self.test.minute,
-                                                        hours=self.test.hour)+self.date_time_started):
+                    if timezone.now() < (datetime.timedelta(minutes=test.minute,
+                                                        hours=test.hour)+submit.date_time_started):
                         submit.response=response
                         submit.save()
                         data=SubmissionSerializer(submit).data
@@ -351,8 +351,7 @@ class TakeTestView(APIView):
                 },status=status.HTTP_404_NOT_FOUND)
 
         except Exception as e:
-            return Response({
-                'message':f'error occured at {e}'
+            return Response({'message':f'error occured at {e}'
             },status=status.HTTP_400_BAD_REQUEST)
 
         
