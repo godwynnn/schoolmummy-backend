@@ -13,7 +13,7 @@ from rest_framework import status
 
 # serializers & models used across your 3 parts
 from apps.academy.serializers import (
-    AcademicCyleSerializer, CampusSerializer, ClassSerializer, SchoolSerializer,
+    AcademicCyleSerializer, CampusSerializer, ClassSerializer, SchoolClassSerializer, SchoolSerializer,
     SectionSerializer, SessionSerializer, StudentSchoolProfileSerializer, SubjectSerializer,
     TeacherInviteSerializer, TeacherSchoolProfileSerializer,
     TeacherInviteSerializer, TeacherSchoolProfileSerializer,
@@ -74,7 +74,7 @@ def campus_admin_teacher_or_school_owner_check_decorator(func):
             try:
                 TeacherCampusProfile.objects.get(campus__school=school_id, campus=campus_id, user=request.user, is_admin=True, is_deleted=False)
             except Exception:
-                return Response({'status': 'error', 'error': 'Unauthorized'}, status=status.HTTP_403_FORBIDDEN)
+                return Response({'status': 'error', 'error': 'Unauthorized'}, status=status.HTTP_404_NOT_FOUND)
         return func(self, request, *args, **kwargs)
     return wrapper
 
@@ -319,8 +319,7 @@ class StudentView(APIView):
 
     def get(self, request):
         # list students (filter by campus or school)
-        students = get_all_students(request)
-        return Response({'status': 'success', 'students': students}, status=status.HTTP_200_OK)
+        return Response({'status': 'success', 'students': get_all_students(request)}, status=status.HTTP_200_OK)
 
     def post(self, request):
         # create user + student, similar to your code
@@ -629,14 +628,12 @@ class TeacherProfessional(APIView):
 # ---------------------------------------------------------
 class StudentReportsView(APIView):
     permission_classes = ([IsAuthenticated])
-    permission_classes = ([IsAuthenticated])
+
+
+    @campus_admin_teacher_or_school_owner_check_decorator
 
     def get(self, request):
         # teacher view of student's reports
-        try:
-            TeacherSchoolProfile.objects.get(user=request.user, school=request.GET.get('school_id'), is_deleted=False)
-        except ObjectDoesNotExist:
-            return Response({'status': 'error', 'error': 'You are not authorized to perform this action'}, status=status.HTTP_403_FORBIDDEN)
 
         try:
             ssp = StudentSchoolProfile.objects.get(id=request.GET.get('student_id'), is_deleted=False)

@@ -54,7 +54,7 @@ class Migration(migrations.Migration):
             ],
             options={
                 'db_table': 'job_applications',
-                'gether': {('job', 'teacher')},
+                'unique_together': {('job', 'teacher')},
             },
         ),
     ]
