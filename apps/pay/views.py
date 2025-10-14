@@ -1,30 +1,21 @@
 import sys
 from threading import Thread
 from time import sleep
-from django.contrib.auth import login, authenticate, logout
-from django.db.models import query
-from django.shortcuts import render, redirect
+from django.shortcuts import render
 from django.core.exceptions import ObjectDoesNotExist
-from django.views.generic.edit import FormView
 from django.contrib import messages
-from django.http import HttpResponse, request
+from django.http import HttpResponse
 from django.views import View
-from django.views.generic.base import TemplateView
-from django.http import HttpResponseRedirect
-from django.conf import settings
-from django import forms
-from django.utils.decorators import method_decorator
 from django.utils import timezone
 import datetime
 from pytz import utc
-from rest_framework.permissions import IsAuthenticated,AllowAny
+from rest_framework.permissions import IsAuthenticated
 from apps.account.models import Plan
-from apps.administrator.models import AdminPlan, Administrator
+from apps.administrator.models import Administrator
 from apps.authentication.models import Profile
 from apps.pay.models import Wallets
-import requests
-from apps.student.models import Applications, StudentCourses
-from .models import Payments, Transfers, Banks, Currency
+from apps.student.models import Applications
+from .models import Payments, Transfers, Banks
 from rest_framework.views import APIView, status
 from .serializers import *
 from rest_framework.response import Response
@@ -35,15 +26,10 @@ from paystackapi.transaction import Transaction
 from paystackapi.verification import Verification
 from paystackapi.transfer import Transfer
 from paystackapi.trecipient import TransferRecipient
-from paystackapi.tcontrol import TransferControl
 from django.contrib.auth.hashers import check_password
 from .threads import TransferThread
 import importlib
-from django.core import serializers
 from paystackease import PayStackWebhook, PayStackSignatureVerifyError
-from django.views.decorators.csrf import csrf_exempt
-from dateutil.relativedelta import relativedelta
-from .stripe import StripeMakePayment
 from rest_framework_simplejwt.authentication import JWTAuthentication
 
 env = config("ENV")
@@ -447,46 +433,47 @@ class MyTransactions( APIView):
 
 
 
+
+
 class ConfirmPayment(APIView):
     permission_classes = ()
     serializer_class = PaymentSerializer
 
-    def post(self, request):
-        reference = request.data['reference']
-        payment_status = request.data['status']
-        payment = Payments.objects.get(reference=reference,is_deleted=False)
-        notconnected = True
-        connection_counter = 0
-        while notconnected:
-            if connection_counter > 10:
-                break
-            try:
+    def check_payment(request, payment:Payments):
+            reference = request.data['reference']
+            processor = request.data['processor']
+            payment_status = ''
+            if processor == 'paystack':
                 verification_response = Transaction.verify(
                     reference=payment.reference)
-                notconnected = False
                 if verification_response['data']['status'] == 'success':
-                    payment.approved = True
-                    payment.status = 'success'
-                    payment.reference = reference
-                    payment.is_paid = True
-                    payment.date_time_paid = datetime.datetime.now(utc)
-                    payment.date_time_approved = datetime.datetime.now(utc)
-                    payment.save()  
-                    payment_serializer_class = PaymentSerializer(payment,many=False)
-                    Thread(target=activate_subscription,args=(payment,)).start()
-                    return Response({'payment':payment_serializer_class.data,'status':'success'},status=status.HTTP_200_OK)
+                    payment_status = 'success'
                 else:
-                    payment.status = verification_response['data']['status']
-                    payment.save()
-                return Response({'status':'error',
-                                'error':f"Your payment of + {payment.currency} {payment.amount} was not successful. Error: {payment.status}"}, 
-                                status=status.HTTP_400_BAD_REQUEST)
-            except Exception as e:
-                return Response({'status':'error',
-                                'error':f'Error occured {e}'})
+                    payment_status =  verification_response['data']['status']
+            #Write other verification code for other processors
+            if payment_status == 'success':
+                payment.approved = True
+                payment.status = 'success'
+                payment.reference = reference
+                payment.is_paid = True
+                payment.date_time_paid = datetime.datetime.now(utc)
+                payment.date_time_approved = datetime.datetime.now(utc)
+                payment.save()  
+                Thread(target=activate_subscription,args=(payment,)).start()
+            else:
+                payment.status = payment_status
+                payment.save()
 
+    def post(self, request):
+        reference = request.data['reference']
+        try:
+            payment = Payments.objects.get(reference=reference,is_deleted=False)
+        except ObjectDoesNotExist:
+            return Response({'status':'error','error':'Payment not found'}, status=status.HTTP_404_NOT_FOUND)
+        Thread(target=self.check_payment,args=(request, payment)).start()
+        return Response({'status':'success'})
 
-class Webhook(View):
+class PaystackWebhookView(View):
     def post(self, request, *args, **kwargs):
         paystack_secret = PAYSTACK_SECRET_KEY
         payload = request.body
@@ -505,35 +492,29 @@ class Webhook(View):
                 payment.approved = True
                 payment.status = 'success'
                 payment.is_paid=True
-                payment.payment_ref = payment.payment_id
                 payment.date_time_paid = datetime.datetime.now(utc)
                 payment.date_time_approved = datetime.datetime.now(utc)
                 payment.save()
                 user= payment.user
-                profile = Profile.objects.get(user=user)
-                if profile.paid_initial == False:
-                    profile.paid_initial = True
-                    profile.save()
-                    
                 email_context = {}
                 email_context["user"] = user
                 email_context['amount'] = '{:20,.2f}'.format(payment.amount)
-                message = render_to_string(
-                    "dashboard/payment_received.html", email_context
-                )
-                email_context["sender"] = user.first_name
-                subject = f"Payment receipt - {BLUEMAX_ACADEMY_TEXT}"
-                # sendmail([user.email], message, message, subject,
-                #             )
-                threading.Thread(
-                    target=sendmail,
-                    args=(
-                        [user.email],
-                        message,
-                        message,
-                        subject,
-                    ),
-                ).start()
+                # message = render_to_string(
+                #     "dashboard/payment_received.html", email_context
+                # )
+                # email_context["sender"] = user.first_name
+                # subject = f"Payment receipt - {BLUEMAX_ACADEMY_TEXT}"
+                # # sendmail([user.email], message, message, subject,
+                # #             )
+                # threading.Thread(
+                #     target=sendmail,
+                #     args=(
+                #         [user.email],
+                #         message,
+                #         message,
+                #         subject,
+                #     ),
+                # ).start()
         return HttpResponse(status=200)
 
 
@@ -567,3 +548,6 @@ class MakePaymentView(APIView):
             return Response({
                 'message':'error occured at {e}'
             },status=status.HTTP_400_BAD_REQUEST)
+
+
+

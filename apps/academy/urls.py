@@ -1,18 +1,23 @@
 # academy/urls.py
-from django.urls import path
+
 from .views import (
-    CampusesView, ClassesView, SectionsView, SubjectsView, ScoresView, JoinRequestView, StudentView, RemoveStudentFromSchool, RemoveTeacherFromSchool,
+    AcademicCycleView, AllSessionsView, CampusesView, ClassProfileView, ClassesView, CreateSubjectView, RemoveClassFromSchoolView, 
+    RemoveSubjectFromSchoolView, SchoolTestTypeView, SectionsView, AllSessionsView, CampusesView, ClassProfileView, ClassesView, CreateSubjectView, RemoveClassFromSchoolView, RemoveSubjectFromSchoolView, SectionsView, 
+    SessionView, SubjectsView, ScoresView, JoinRequestView, StudentView, RemoveTeacherFromSchool,
     AssignTeacherToSchool, AssignTeacherToCampus, MakeAdminCampus, AssignTeacherToClass,
-    AssignSubjectToTeacher, TeacherInviteView, TeacherProfessional, StudentReportsView, SchoolCampusTeachersView,
+    AssignSubjectToTeacher, TeacherCampusProfileView, TeacherInviteView, TeacherProfessional, StudentReportsView, SchoolCampusTeachersView,
     TeacherSchoolCampusProfileView, TeacherClassProfileView, ReportPinView,
     DashboardView, InviteTeacherView, SchoolCampusProfileView, AllSchoolsView, SchoolsView, TeacherSchoolProfilesView,
-    TermsView, SessionsView, StudentProfileView, SchoolProfilesView, FeedbackView,
+    TermsView, StudentProfileView, SchoolProfilesView, FeedbackView,
     StudentReportsView, StudentReportEditView,
-    SessionsView, RolloverView,
+    RolloverView,
     ManualPromotionView, PromotionHistoryView,
-    GenerateReportView, GenerateReportsForTermView, RankingsView,OrganizationView
+    GenerateReportView, GenerateReportsForTermView, RankingsView,OrganizationView, TestTypesView
 )
+from django.conf import settings
+from django.conf.urls.static import static
 from django.urls import path
+
 from django.conf import settings
 from django.conf.urls.static import static
 
@@ -20,21 +25,29 @@ from django.conf.urls.static import static
 urlpatterns = [
     path('classes',ClassesView.as_view(), name="classes"),
     path('sections',SectionsView.as_view(), name="sections"),
-    path('subjects',SubjectsView.as_view(), name="subjects"),
+    path('subjects',SubjectsView.as_view()),
+    path('test-types',TestTypesView.as_view()),
+    path('all-sessions',AllSessionsView.as_view()),
+    path('create-subject',CreateSubjectView.as_view()),
+    path('school-test-types',SchoolTestTypeView.as_view()),
+    path('session',SessionView.as_view()),
+    path('cycle',AcademicCycleView.as_view()),
     path('scores',ScoresView.as_view(), name="scores"),
     path('join-request',JoinRequestView.as_view(), name="join-request"),
     # path('teacher-profiles',TeacherProfilesView.as_view(), name="teacher-profiles"),
     path('students',StudentView.as_view(), name="students"),
-    path('remove-student',RemoveStudentFromSchool.as_view(), name="remove-student"),
     path('remove-teacher',RemoveTeacherFromSchool.as_view(), name="remove-teacher"),
-    path('assign-teacher-school',AssignTeacherToSchool.as_view(), name="assign-teacher-school"),
-    path('assign-teacher-campus',AssignTeacherToCampus.as_view(), name="assign-teacher-campus"),
-    path('make-admin-campus',MakeAdminCampus.as_view(), name="make-admin-campus"),
-    path('assign-teacher-class',AssignTeacherToClass.as_view(), name="assign-teacher-class"),
-    path('assign-subject-teacher',AssignSubjectToTeacher.as_view(), name="assign-subject-teacher"),
+    path('remove-school-class',RemoveClassFromSchoolView.as_view()),
+    path('remove-school-subject',RemoveSubjectFromSchoolView.as_view()),
+    # path('remove-school-session',RemoveSessionFromSchoolView.as_view()),
+    path('assign-school',AssignTeacherToSchool.as_view(), name="assign-teacher-school"),
+    path('assign-subject',AssignSubjectToTeacher.as_view()),
+    path('assign-campus',AssignTeacherToCampus.as_view(), name="assign-teacher-campus"),
+    path('make-campus-admin',MakeAdminCampus.as_view(), name="make-admin-campus"),
+    path('assign-class',AssignTeacherToClass.as_view(), name="assign-teacher-class"),
     path('teacher-professional',TeacherProfessional.as_view(), name="teacher-professional"),
-    path('student-reports',StudentReportsView.as_view(), name="student-reports"),
-    path('student-report-edit',StudentReportEditView.as_view(), name="student-report-edit"),
+    path('student/reports',StudentReportsView.as_view(), name="student-reports"),
+    path('student/report/edit',StudentReportEditView.as_view(), name="student-report-edit"),
     path('school-campus-teachers',SchoolCampusTeachersView.as_view(), name="school-campus-teachers"),
     path('teacher-school-campus-profile',TeacherSchoolCampusProfileView.as_view(), name="teacher-school-campus-profile"),
     path('teacher-class-profile',TeacherClassProfileView.as_view(), name="teacher-class-profile"),
@@ -46,8 +59,9 @@ urlpatterns = [
     path('all-schools',AllSchoolsView.as_view(), name="all-schools"),
     path('schools',SchoolsView.as_view(), name="schools"),
     path('terms',TermsView.as_view(), name="terms"),
-    path('session',SessionsView.as_view(), name="session"),
     path('student-profile',StudentProfileView.as_view(), name="student-profile"),
+    path('class-profile',ClassProfileView.as_view(),),
+    path('campus-profile',TeacherCampusProfileView.as_view(),),
     path('feedback',FeedbackView.as_view(), name="feedback"),
     path('school-profiles',SchoolProfilesView.as_view(), name="school-profiles"),
     path('teacher-school-profile',TeacherSchoolProfilesView.as_view(), name="teacher-school-profiles"),

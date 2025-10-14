@@ -1,6 +1,4 @@
 from rest_framework import serializers
-from django.contrib.auth.models import AnonymousUser, User
-from rest_framework.authtoken.models import Token
 
 from apps.academy.models import School, Section
 from apps.authentication.serializers import UserSerializer
@@ -34,9 +32,9 @@ class SessionSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
-class TermSerializer(serializers.ModelSerializer):
+class AcademicCycleSerializer(serializers.ModelSerializer):
     class Meta:
-        model = Term
+        model = AcademicCycle
         fields = '__all__'
 
 
@@ -73,8 +71,8 @@ class ReportSerializer(serializers.ModelSerializer):
         representation['campus'] = CampusSerializer(instance.student_school_profile.campus,many=False).data
         representation['school'] = SchoolSerializer(instance.student_school_profile.campus.school,many=False).data
         representation['student'] = StudentSerializer(instance.student_school_profile.student,many=False).data
-        representation['term'] = TermSerializer(instance.term,many=False).data
-        representation['str'] = f'{instance.student_class.section.name} {instance.student_class.index}  {instance.term.name}'
+        representation['academic_cycle'] = AcademicCycleSerializer(instance.academic_cycle,many=False).data
+        representation['str'] = f'{instance.student_class.section.name} {instance.student_class.index}  {instance.academic_cycle.name}'
         return representation
     
 
@@ -114,10 +112,10 @@ class ClassSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-        try:
-            representation['section'] = SectionSerializer(Section.objects.get(id= instance.section.id),many=False).data
-        except Exception:
-            return representation
+        # try:
+        #     representation['section'] = SectionSerializer(Section.objects.get(id= instance.section.id),many=False).data
+        # except Exception:
+        #     return representation
         return representation
     
 class StudentSerializer(serializers.ModelSerializer):

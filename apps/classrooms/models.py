@@ -1,20 +1,7 @@
-from datetime import datetime
-import math
 import os
-import string
-from django.core.exceptions import ObjectDoesNotExist
-from pyexpat import model
-from random import random
-from statistics import mode
 from django.db import models
-from tinymce.models import HTMLField
-from PIL import Image
-from io import BytesIO
-from django.core.files import File
-from django.contrib.auth.hashers import make_password
-from apps.academy.models import  Campus, SchoolClass, School, Session, Subject, Term
+from apps.academy.models import  AcademicCycle, Campus, SchoolClass, School, Session, Subject
 from apps.authentication.models import User
-from django.utils.crypto import get_random_string
 
 from apps.instructor.models import Teacher
 from apps.student.models import Student
@@ -44,7 +31,7 @@ class Classroom(models.Model):
     campus = models.ForeignKey(Campus, models.DO_NOTHING, default=None, blank=True, null=True)
     classroom_class = models.ForeignKey(SchoolClass, models.DO_NOTHING, default=None, blank=True, null=True,related_name='classroom_class')
     session = models.ForeignKey(Session, models.DO_NOTHING, default=None, blank=True, null=True)
-    term = models.ForeignKey(Term, models.DO_NOTHING, default=None, blank=True, null=True)
+    academic_cycle = models.ForeignKey(AcademicCycle, models.DO_NOTHING, default=None, blank=True, null=True)
     user = models.ForeignKey(User, models.SET_NULL, default=None,null=True)
     participants = models.ManyToManyField(User, default=None, blank=True,related_name='participants')
     date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
@@ -89,7 +76,7 @@ class Messages(models.Model):
     classroom_class = models.ForeignKey(SchoolClass, models.DO_NOTHING, default=None, blank=True, null=True)
     campus = models.ForeignKey(Campus, models.DO_NOTHING, default=None, blank=True, null=True)
     sender = models.ForeignKey(User, models.CASCADE, default=None, blank=True, null=True)
-    term = models.ForeignKey(Term, models.CASCADE, default=None, blank=True, null=True)
+    academic_cycle = models.ForeignKey(AcademicCycle, models.DO_NOTHING, default=None, blank=True, null=True)
     classroom = models.ForeignKey(Classroom, models.DO_NOTHING, default=None, blank=True, null=True)
     text = models.TextField(max_length=2000, default=None,blank=False,)
     file = models.FileField(default=None,upload_to=upload_class_message_files,blank=True,null=True)
@@ -136,7 +123,7 @@ class Assignment(models.Model):
     school = models.ForeignKey(School,models.SET_NULL,null=True, default=None, blank=True,)
     campus = models.ForeignKey(Campus,models.SET_NULL,null=True, blank=True, default=None)
     subject = models.ForeignKey(Subject,models.SET_NULL,null=True, blank=True, default=None)
-    term = models.ForeignKey(Term,models.SET_NULL,null=True, blank=True, default=None)
+    academic_cycle = models.ForeignKey(AcademicCycle, models.DO_NOTHING, default=None, blank=True, null=True)
     attachment = models.FileField(default=None,upload_to=upload_class_message_files,blank=True,null=True)
     
     def __str__(self):
