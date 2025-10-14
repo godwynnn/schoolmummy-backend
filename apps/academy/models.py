@@ -44,7 +44,17 @@ class SchoolClass(models.Model):
 class Subject(models.Model):
     id = models.CharField(primary_key=True, max_length=50, default=generate_custom_id, editable=False)
     name = models.CharField(default='', max_length=200, blank=True, unique=True)
-    code = models.CharField(max_length=20, default='', blank=True)
+    code = models.CharField(max_length=20, default='', blank=True, unique = True)
+    created_by = models.ForeignKey(User,on_delete=models.SET_NULL,null=True, default=None)
+
+    def __str__(self):
+        return f"{self.name}"
+
+
+class TestType(models.Model):
+    id = models.CharField(primary_key=True, max_length=50, default=generate_custom_id, editable=False)
+    name = models.CharField(default='', max_length=200, blank=True, unique=True)
+    code = models.CharField(max_length=20, default='', blank=True, unique=True)
     created_by = models.ForeignKey(User,on_delete=models.SET_NULL,null=True, default=None)
 
     def __str__(self):
@@ -85,6 +95,7 @@ class School(models.Model):
     curriculum = models.CharField(max_length=200, default='', blank=True)
     category = models.CharField(max_length=200, default='', blank=True)
     subjects = models.ManyToManyField(Subject, default=None, blank=True)
+    test_types = models.ManyToManyField(TestType, default=None, blank=True)
     classes = models.ManyToManyField(SchoolClass, default=None, blank=True)
     topics = models.ManyToManyField(Topics, default=None, blank=True)
     name = models.CharField(default='', max_length=200, blank=True)

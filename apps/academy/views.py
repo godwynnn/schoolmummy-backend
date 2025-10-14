@@ -21,7 +21,7 @@ from apps.academy.serializers import (
     SectionSerializer, SessionSerializer, StudentSchoolProfileSerializer, SubjectSerializer,
     TeacherInviteSerializer, TeacherSchoolProfileSerializer,
     TeacherInviteSerializer, TeacherSchoolProfileSerializer,
-    StudentSerializer,OrganizationSerializer
+    StudentSerializer,OrganizationSerializer, TestTypeSerializer
 )
 from apps.administrator.serializers import (
     ReportPinSerializer, ReportSerializer as AdminReportSerializer, ScoreSerializer as AdminScoreSerializer
@@ -149,6 +149,13 @@ class SubjectsView(APIView):
     def get(self, request):
         subjects = SubjectSerializer(Subject.objects.all(), many=True).data
         return Response({'status': 'success', 'subjects': subjects}, status=status.HTTP_200_OK)
+
+class TestTypesView(APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        test_types = TestTypeSerializer(TestType.objects.all(), many=True).data
+        return Response({'status': 'success', 'test_types': test_types}, status=status.HTTP_200_OK)
 
 
 # ---------------------------------------------------------
@@ -893,6 +900,29 @@ class CreateSubjectView(APIView):
             return Response({'status': 'success', 'subject': SubjectSerializer(subject).data, 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
         return Response({'status': 'error', 'error': str(serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
     
+class SchoolTestTypeView(APIView):
+    permission_classes = ([IsAuthenticated])
+
+    def post(self, request):
+        serializer = TestTypeSerializer(data=request.data, partial = True)
+        if serializer.is_valid():
+            test_type = serializer.save(created_by=request.user)
+            school = School.objects.get(id=request.data['school_id'])
+            school.test_types.add(test_type)
+            return Response({'status': 'success', 'test_type': TestTypeSerializer(test_type).data, 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
+        return Response({'status': 'error', 'error': str(serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
+    
+    def put(self, request):
+        try:
+            school = School.objects.get(id=request.data['school_id'])
+        except ObjectDoesNotExist:
+            return Response({'status': 'error', 'error':'School not found'}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            school.test_types.remove(TestType.objects.get(id=request.data['test_type_id']))
+            return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
+        except ObjectDoesNotExist:
+            return Response({'status': 'error', 'error':'Test Type not found'}, status=status.HTTP_400_BAD_REQUEST)
+
 
 
 class SessionView(APIView):
@@ -989,7 +1019,6 @@ class CreateSemesterView(APIView):
 
 class SchoolsView(APIView):
     permission_classes = ([IsAuthenticated])
-    permission_classes = ([IsAuthenticated])
 
     def get(self, request):
         schools = SchoolSerializer(School.objects.all(), many=True).data
@@ -1012,6 +1041,16 @@ class SchoolsView(APIView):
             serializer.save()
             return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
         return Response({'status': 'error', 'error': str(serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
+
+
+    def delete(self, request):
+        try:
+            school = School.objects.get(id=request.data['school_id'], user=request.user)
+            school.delete()
+        except ObjectDoesNotExist:
+            return Response({'status': 'error', 'error': 'School not found'}, status=status.HTTP_404_NOT_FOUND)
+
+        return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
 
 
 class RemoveClassFromSchoolView(APIView):

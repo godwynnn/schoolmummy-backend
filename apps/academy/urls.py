@@ -2,7 +2,7 @@
 
 from .views import (
     AcademicCycleView, AllSessionsView, CampusesView, ClassProfileView, ClassesView, CreateSubjectView, RemoveClassFromSchoolView, 
-    RemoveSubjectFromSchoolView, SectionsView, AllSessionsView, CampusesView, ClassProfileView, ClassesView, CreateSubjectView, RemoveClassFromSchoolView, RemoveSubjectFromSchoolView, SectionsView, 
+    RemoveSubjectFromSchoolView, SchoolTestTypeView, SectionsView, AllSessionsView, CampusesView, ClassProfileView, ClassesView, CreateSubjectView, RemoveClassFromSchoolView, RemoveSubjectFromSchoolView, SectionsView, 
     SessionView, SubjectsView, ScoresView, JoinRequestView, StudentView, RemoveTeacherFromSchool,
     AssignTeacherToSchool, AssignTeacherToCampus, MakeAdminCampus, AssignTeacherToClass,
     AssignSubjectToTeacher, TeacherCampusProfileView, TeacherInviteView, TeacherProfessional, StudentReportsView, SchoolCampusTeachersView,
@@ -12,7 +12,7 @@ from .views import (
     StudentReportsView, StudentReportEditView,
     RolloverView,
     ManualPromotionView, PromotionHistoryView,
-    GenerateReportView, GenerateReportsForTermView, RankingsView,OrganizationView
+    GenerateReportView, GenerateReportsForTermView, RankingsView,OrganizationView, TestTypesView
 )
 from django.conf import settings
 from django.conf.urls.static import static
@@ -25,9 +25,11 @@ from django.conf.urls.static import static
 urlpatterns = [
     path('classes',ClassesView.as_view(), name="classes"),
     path('sections',SectionsView.as_view(), name="sections"),
-    path('subjects',SubjectsView.as_view(), name="subjects"),
-    path('all-sessions',AllSessionsView.as_view(), name="subjects"),
+    path('subjects',SubjectsView.as_view()),
+    path('test-types',TestTypesView.as_view()),
+    path('all-sessions',AllSessionsView.as_view()),
     path('create-subject',CreateSubjectView.as_view()),
+    path('school-test-types',SchoolTestTypeView.as_view()),
     path('session',SessionView.as_view()),
     path('cycle',AcademicCycleView.as_view()),
     path('scores',ScoresView.as_view(), name="scores"),
