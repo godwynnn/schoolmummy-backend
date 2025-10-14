@@ -43,7 +43,7 @@ class Test(models.Model): #Please note that this models references both Test and
     campus=models.ForeignKey(Campus,null=True,blank=True,on_delete=models.CASCADE)
     school_class = models.ForeignKey(SchoolClass,on_delete=models.CASCADE,null=True,blank=True)  # "Class" is reserved word in Python
     term = models.CharField(max_length=20, choices=TERM_CHOICES)
-    test_type = models.CharField(max_length=20, choices=TEST_TYPE_CHOICES)
+    # test_type = models.ForeignKey(max_length=20, choices=TEST_TYPE_CHOICES)
     minute=models.IntegerField(null=True,blank=True)
     hour=models.IntegerField(null=True,blank=True)
     questions = models.ManyToManyField(Question,blank=True)
