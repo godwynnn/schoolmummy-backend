@@ -26,12 +26,12 @@ class GetTopicsView(APIView):
             else:
                 return Response({
                     'data':[],
-                    'message':'no data'
+                    'error':'no data'
                 },status=status.HTTP_404_NOT_FOUND) 
             
         except Exception as e:
             return Response({
-                'message':f'error occured at {e}'
+                'error':f'error occured at {e}'
             },status=status.HTTP_400_BAD_REQUEST)
 
 
@@ -49,7 +49,7 @@ class TestData(APIView):
             },status=status.HTTP_200_OK)
         except Test.DoesNotExist:
             return Response({
-                'message':f"no data"
+                'error':f"no data"
             }, status=status.HTTP_404_NOT_FOUND)
 
     
@@ -161,7 +161,7 @@ class TestData(APIView):
             
         except Exception as e:
             return Response({
-                'message':f"error occured at {e}"
+                'error':f"error occured at {e}"
             }, status=status.HTTP_400_BAD_REQUEST)
 
 
@@ -240,7 +240,7 @@ class CreateQuestionsByAiView(APIView):
             
         except Exception as e:
             return Response({
-                'message':f"error occured at {e}"
+                'error':f"error occured at {e}"
             }, status=status.HTTP_400_BAD_REQUEST)
 
 
@@ -264,12 +264,12 @@ class CreateQuestionView(APIView):
                 }, status=status.HTTP_200_OK)
         except Test.DoesNotExist:
             return Response({
-                'message':'test not found',
+                'error':'test not found',
                 'data':[]
             },status=status.HTTP_404_NOT_FOUND)
-        except Exception as e:
+        except Exception as e:  
             return Response({
-                'message':f'error occured at {e}',
+                'error':f'error occured at {e}',
                 'data':[]
             },status=status.HTTP_400_BAD_REQUEST)
 
@@ -296,7 +296,7 @@ class TakeTestView(APIView):
         
         except Test.DoesNotExist:
             return Response({
-                'message':'test not found',
+                'error':'test not found',
                 'data':[]
             },status=status.HTTP_404_NOT_FOUND)
         
@@ -342,18 +342,44 @@ class TakeTestView(APIView):
                     data=SubmissionSerializer(submit).data
                     message='saved'
                     auto_saved=False
-                    return Response({ 'data':data, 'message':message,'auto_saved':auto_saved},status=status.HTTP_200_OK)
+                    return Response({ 'data':data, 'saved':True,'auto_saved':auto_saved},status=status.HTTP_200_OK)
 
             except Submission.DoesNotExist:
                 return Response({
                     'data':[],
-                    'message':'not found'
+                    'error':'not found'
                 },status=status.HTTP_404_NOT_FOUND)
 
         except Exception as e:
-            return Response({'message':f'error occured at {e}'
+            return Response({'error':f'error occured at {e}'
             },status=status.HTTP_400_BAD_REQUEST)
 
         
         
 
+class ApplyForTestView(APIView):
+    permission_classes=[IsAuthenticated]
+    def put(self,request,id):
+        try:
+            test=Test.objects.get(id=id)
+            if test.organization not in [None, ' ']:
+                if timezone.now<test.application_deadline:
+                    test.applicants.add(request.user)
+                    test.save()
+
+                    return Response({
+                        'data':TestSerializer(test).data,'status':'success'},status=status.HTTP_201_CREATED)
+                else:
+
+                    return Response({
+                    'error':'application closed','status':'failed'},status=status.HTTP_403_FORBIDDEN)
+            else:
+                return Response({
+                    'error':'no organization found','status':'failed'},status=status.HTTP_403_FORBIDDEN)
+
+
+        except Test.DoesNotExist:
+            return Response({
+                'error':'not found',
+                'status':'failed'
+            },status=status.HTTP_404_NOT_FOUND)

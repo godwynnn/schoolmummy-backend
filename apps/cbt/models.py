@@ -54,6 +54,7 @@ class Test(models.Model): #Please note that this models references both Test and
     no_of_questions=models.IntegerField(null=True,blank=True)
 
     organization=models.ForeignKey(Organization,blank=True,null=True,on_delete=models.CASCADE)
+    applicants=models.ManyToManyField(User,related_name='applicants')
     max_age=models.IntegerField(null=True,blank=True)
     min_age=models.IntegerField(null=True,blank=True)
     competition_date=models.DateTimeField(null=True,blank=True)
