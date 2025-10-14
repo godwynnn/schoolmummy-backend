@@ -2,8 +2,7 @@ from datetime import datetime
 import random
 from django.core.exceptions import ObjectDoesNotExist
 from django.db import models
-from tinymce.models import HTMLField
-from apps.academy.models import School, Session, SchoolClass, Subject,Term,Campus
+from apps.academy.models import AcademicCycle, School, Session, SchoolClass, Subject,Campus
 from apps.authentication.models import Profile, User
 from apps.pay.models import Payments
 from apps.utils.files import upload_student_files
@@ -234,20 +233,20 @@ class Score(models.Model):
     total = models.IntegerField(default=0)
     grade = models.CharField(default='',blank=True,max_length=10)
     comment= models.CharField(default='',max_length=200,blank=True)
-    term = models.ForeignKey(Term,on_delete=models.CASCADE, default=None)
+    academic_cycle = models.ForeignKey(AcademicCycle, models.CASCADE, default=None, blank=True, null=True)
     student_class = models.ForeignKey(SchoolClass,on_delete=models.SET_NULL,null=True,default=None)
 
 
-    @property
-    def total(self):
-        return float(self.test) + float(self.final_exam)
+    # @property
+    # def total(self):
+    #     return float(self.test) + float(self.final_exam)
 
     def __str__(self):
-        return f"{self.student_school_profile.student.user.get_full_name()} | {self.subject} | {self.term} => {self.total}"
+        return f"{self.student_school_profile.student.user.get_full_name()} | {self.subject} | {self.academic_cycle.name} => {self.total}"
     
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=['student_school_profile','subject','term'],name='unique_score')
+            models.UniqueConstraint(fields=['student_school_profile','subject','academic_cycle'],name='unique_score')
         ]
 
 
@@ -336,13 +335,13 @@ class Report(models.Model):
     )
     student_school_profile = models.ForeignKey(StudentSchoolProfile,on_delete=models.SET_NULL,null=True,default=None)
     scores = models.ManyToManyField(Score,default='')
-    term = models.ForeignKey(Term,on_delete=models.DO_NOTHING,default = None)
+    academic_cycle = models.ForeignKey(AcademicCycle, models.CASCADE, default=None, blank=True, null=True)
     student_class = models.ForeignKey(SchoolClass,on_delete=models.SET_NULL,null=True,blank=True,default=None)
     comment= models.CharField(default='',max_length=200,blank=True)
     pin = models.ForeignKey(ReportPin,on_delete=models.SET_NULL,null=True,blank=True,default=None)
     days_present = models.IntegerField(default=0)
     days_absent = models.IntegerField(default=0)
-    term_days = models.IntegerField(default=60)
+    academic_cycle_cycle_days = models.IntegerField(default=60)
     average = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
     position = models.PositiveIntegerField(null=True, blank=True)  # class rank
     grade = models.CharField(max_length=5, blank=True, null=True)
@@ -363,7 +362,7 @@ class Report(models.Model):
     class Meta:
         ordering = ["-generated_at"]
         constraints = [
-            models.UniqueConstraint(fields=['student_school_profile','term'],name='unique_report')
+            models.UniqueConstraint(fields=['student_school_profile','academic_cycle'],name='unique_report')
         ]
 
         db_table = 'report'

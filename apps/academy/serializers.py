@@ -90,6 +90,10 @@ class AcademicCyleSerializer(serializers.ModelSerializer):
         model = AcademicCycle
         fields = '__all__'
 
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        representation['session'] = SessionSerializer(instance.session,many=False).data
+        return representation
 class TeacherCampusSerializer(serializers.ModelSerializer):
     class Meta:
         model = TeacherCampusProfile
@@ -224,7 +228,7 @@ class SchoolSerializer(serializers.ModelSerializer):
         representation['teachers'] = teacher_users
         representation['classes'] = ClassSerializer(instance.classes,many=True).data
         representation['subjects'] = SubjectSerializer(instance.subjects,many=True).data
-        representation['test_types'] = TestTypeSerializer(instance.test_types,many=True).data
+        representation['test_types'] = TestTypeSerializer(TestType.objects.filter(school = instance),many=True).data
         representation['sessions'] = SessionSerializer(Session.objects.filter(school=instance).order_by('-start_year'),many=True).data
         representation['academic_cycles'] = AcademicCyleSerializer(AcademicCycle.objects.filter(session__school = instance),many=True).data
         representation['students'] = StudentSchoolProfileSerializer(StudentSchoolProfile.objects.filter(school=instance, is_deleted = False),many=True).data

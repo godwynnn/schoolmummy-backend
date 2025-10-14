@@ -32,9 +32,9 @@ class SessionSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
-class TermSerializer(serializers.ModelSerializer):
+class AcademicCycleSerializer(serializers.ModelSerializer):
     class Meta:
-        model = Term
+        model = AcademicCycle
         fields = '__all__'
 
 
@@ -71,8 +71,8 @@ class ReportSerializer(serializers.ModelSerializer):
         representation['campus'] = CampusSerializer(instance.student_school_profile.campus,many=False).data
         representation['school'] = SchoolSerializer(instance.student_school_profile.campus.school,many=False).data
         representation['student'] = StudentSerializer(instance.student_school_profile.student,many=False).data
-        representation['term'] = TermSerializer(instance.term,many=False).data
-        representation['str'] = f'{instance.student_class.section.name} {instance.student_class.index}  {instance.term.name}'
+        representation['academic_cycle'] = AcademicCycleSerializer(instance.academic_cycle,many=False).data
+        representation['str'] = f'{instance.student_class.section.name} {instance.student_class.index}  {instance.academic_cycle.name}'
         return representation
     
 

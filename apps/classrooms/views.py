@@ -1,22 +1,16 @@
 import threading
 from django.shortcuts import render
 from django.utils import timezone
-from django.core.paginator import Paginator, PageNotAnInteger, EmptyPage
-from django.shortcuts import render, redirect
+from django.shortcuts import render
 from django.core.exceptions import ObjectDoesNotExist
-from django.db import utils
-from django.contrib import auth
-from rest_framework.permissions import IsAuthenticated,AllowAny
+from rest_framework.permissions import IsAuthenticated
 from django.template.loader import render_to_string
 from django.shortcuts import get_object_or_404
-from django.views.generic.edit import FormView
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from apps.academy.models import Topics
 from apps.classrooms.serializers import AssignmentSerializer, AssignmentSubmissionSerializer, ClassroomSerializer, MessageSerializer
 from apps.instructor.models import Teacher
-from apps.pay.models import PartnerCommisions
 from apps.student.models import StudentCourses, StudentSchoolProfile
 from apps.utils.email_sender import resend_sendmail
 from .models import *
@@ -83,7 +77,6 @@ class ClassMessgages(APIView):
 
     def get(self,request):
 
-        term = Term.objects.get(is_current = True)
         classroom_id = request.GET.get('classroom_id')
         messages  = Messages.objects.filter(classroom=classroom_id,)
         messages = MessageSerializer(messages,many=True).data
@@ -91,7 +84,6 @@ class ClassMessgages(APIView):
     
 
     def post(self,request):
-        term = Term.objects.get(is_current = True)
         message  = MessageSerializer(data=request.data)
         if message.is_valid():
             message = message.save(sender=request.user)
@@ -197,7 +189,6 @@ class AssignmentListCreateAPIView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        term = Term.objects.get(is_current = True)
         classroom_id = request.GET.get('classroom_id')
         assignments = Assignment.objects.filter(classroom = classroom_id).order_by('due_date')
         serializer = AssignmentSerializer(assignments, many=True).data
@@ -209,7 +200,6 @@ class AssignmentListCreateAPIView(APIView):
         serializer = AssignmentSerializer(data=request.data)
 
         if serializer.is_valid():
-            # term = Term.objects.get(is_current = True)
             serializer.save()   
             return Response(
                 {"status": "success", "assignment": serializer.data},
@@ -429,7 +419,6 @@ class ClassroomsView(APIView):
 
 
     def get(self,request):
-        term = Term.objects.get(is_current = True)
         user_classrooms = list(Classroom.objects.filter(user=request.user,is_deleted= False))
         other_classrooms =Classroom.objects.filter(participants=request.user,is_deleted= False)
         for classroom in other_classrooms.all():
@@ -439,10 +428,9 @@ class ClassroomsView(APIView):
     
 
     def post(self,request):
-        term = Term.objects.get(is_current = True)
         classroom  = ClassroomSerializer(data=request.data)
         if classroom.is_valid():
-            classroom = classroom.save(term=term,user=request.user)
+            classroom = classroom.save(user=request.user)
             classroom  = ClassroomSerializer(classroom).data
             return Response({'status':'success','classroom':classroom}, status=status.HTTP_200_OK)
         else:
@@ -512,7 +500,6 @@ class ClassroomView(APIView):
 
 
     def get(self,request):
-        term = Term.objects.get(is_current = True)
         classroom_id = request.GET.get('classroom_id')
         try:
             classroom  = ClassroomSerializer(Classroom.objects.get(id=classroom_id, is_deleted= False)).data
