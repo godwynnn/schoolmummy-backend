@@ -35,6 +35,7 @@ ENV = config('ENV')
 ALLOWED_HOSTS = [
     config('ALLOWED_HOST'),
     '127.0.0.1',
+    'localhost',
     'ln7c3tgm-8000.uks1.devtunnels.ms'
 ]
 CSRF_TRUSTED_ORIGINS = [
