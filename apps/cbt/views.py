@@ -118,7 +118,7 @@ class TestData(APIView):
                     school=School.objects.get(id=school_id)
                     if None in [academic_cycle,test_type]:
                         return Response({
-                            'message':'As a school students  Term, Test Type  fields can\'t be empty'
+                            'message':'As a school students  Academic cycle, Test Type  fields can\'t be empty'
                         },status=status.HTTP_406_NOT_ACCEPTABLE)
                     else:
                         students=list(map(lambda x: x.user,Student.objects.filter(current_class=class_name)))
