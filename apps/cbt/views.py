@@ -96,98 +96,98 @@ class TestData(APIView):
 
 
             data=[]
-            if None in [subject_id]:
-                return Response({
-                    'message':'subject fields can\'t be empty'
-                },status=status.HTTP_406_NOT_ACCEPTABLE)
-            else:
-                subject=Subject.objects.get(id=subject_id)
-                
-                
-                organization=None
-                if organization_id not in [' ',None]:
-                    organization=Organization.objects.get(id=organization_id)
+            # if None in [subject_id]:
+            #     return Response({
+            #         'message':'subject fields can\'t be empty'
+            #     },status=status.HTTP_406_NOT_ACCEPTABLE)
+            # else:
+            
+            organization=None
+            if organization_id not in [' ',None]:
+                organization=Organization.objects.get(id=organization_id)
 
-                school = None
-                students=None
-                term=None
-                type_of_test=None
-                class_name=None
-                if school_id not in [' ',None]:
-                    school=School.objects.get(id=school_id)
-                    if None in [academic_cycle,test_type,class_id]:
-                        return Response({
-                            'message':'As a school, students  Academic cycle, Test Type and Class  fields can\'t be empty'
-                        },status=status.HTTP_406_NOT_ACCEPTABLE)
-                    else:
-                        class_name=SchoolClass.objects.get(id=class_id)
-                        students=list(map(lambda x: x.user,Student.objects.filter(current_class=class_name)))
-                        term=AcademicCycle.objects.get(id=academic_cycle)
-                        type_of_test=TestType.objects.get(id=test_type)
-                    
-                test=Test.objects.create(
-                    user=request.user,
-                    subject=subject,school_class=class_name,
-                    academic_cycle=term,test_type=type_of_test, 
-                    duration=int(duration),
-                    description=description, organization=organization,
-                    school=school,max_age=max_age,min_age=min_age,
-                    competition_date=competition_date,
-                    application_deadline=application_deadline
-                    )
-                self.handle_school_students(students=students,test=test)
-                self.handle_organization_students(emails=emails,test=test)
-                
-
-
-                if generate_by_ai in ['true',True]:
-                    test.no_of_questions=int(no_of_questions)
-                    test.save()
-                    if topics is not None:
-                        topics=str(topics).split(',')
-                        if len(topics)>0:
-                            
-                            i=0
-                            # for topic in topics:
-                            while i<len(topics):
-                                topic=topics[i]
-                                
-                                existing_topics=list(map(lambda x:x.title,
-                                                    list(filter(lambda x:  x.title == topic, Topics.objects.all()))))
-                                
-                                if topic not in existing_topics:
-                                    print('ok')
-                                    new_topic=Topics.objects.create(
-                                        title=topic
-                                    )
-
-                                    test.topics.add(new_topic)                                
-                                test.topics.add(Topics.objects.get(title=topic))
-                                i+=1
-                            test.save()
-                            
-                            return Response({
-                                'message':'Test created',
-                                'data':TestSerializer(test).data,
-                                'generate_by_ai':generate_by_ai,
-                            },status=status.HTTP_200_OK)
-                    else:
-                        print('ok yes')
-                        Topics.objects.create(title=f'{class_name.name} {subject.name} question')
-                        return Response({
-                            'message':'Test created',
-                            'data':TestSerializer(test).data,
-                            'generate_by_ai':generate_by_ai
-                        },status=status.HTTP_200_OK)
-
-                else:
-                    test.no_of_options_per_questions=int(no_of_options_per_questions)
-                    test.save()
+            school = None
+            students=None
+            term=None
+            type_of_test=None
+            class_name=None
+            subject=None
+            if school_id not in [' ',None]:
+                school=School.objects.get(id=school_id)
+                if None in [academic_cycle,test_type,class_id,subject_id]:
                     return Response({
+                        'message':'As a school, students  Subject, Academic cycle, Test Type and Class  fields can\'t be empty'
+                    },status=status.HTTP_406_NOT_ACCEPTABLE)
+                else:
+                    subject=Subject.objects.get(id=subject_id)
+                    class_name=SchoolClass.objects.get(id=class_id)
+                    students=list(map(lambda x: x.user,Student.objects.filter(current_class=class_name)))
+                    term=AcademicCycle.objects.get(id=academic_cycle)
+                    type_of_test=TestType.objects.get(id=test_type)
+                
+            test=Test.objects.create(
+                user=request.user,
+                subject=subject,school_class=class_name,
+                academic_cycle=term,test_type=type_of_test, 
+                duration=int(duration),
+                description=description, organization=organization,
+                school=school,max_age=max_age,min_age=min_age,
+                competition_date=competition_date,
+                application_deadline=application_deadline
+                )
+            self.handle_school_students(students=students,test=test)
+            self.handle_organization_students(emails=emails,test=test)
+            
+
+
+            if generate_by_ai in ['true',True]:
+                test.no_of_questions=int(no_of_questions)
+                test.save()
+                if topics is not None:
+                    topics=str(topics).split(',')
+                    if len(topics)>0:
+                        
+                        i=0
+                        # for topic in topics:
+                        while i<len(topics):
+                            topic=topics[i]
+                            
+                            existing_topics=list(map(lambda x:x.title,
+                                                list(filter(lambda x:  x.title == topic, Topics.objects.all()))))
+                            
+                            if topic not in existing_topics:
+                                print('ok')
+                                new_topic=Topics.objects.create(
+                                    title=topic
+                                )
+
+                                test.topics.add(new_topic)                                
+                            test.topics.add(Topics.objects.get(title=topic))
+                            i+=1
+                        test.save()
+                        
+                        return Response({
                             'message':'Test created',
                             'data':TestSerializer(test).data,
-                            'generate_by_ai':False
+                            'generate_by_ai':generate_by_ai,
                         },status=status.HTTP_200_OK)
+                else:
+                    print('ok yes')
+                    Topics.objects.create(title=f'{class_name.name} {subject.name} question')
+                    return Response({
+                        'message':'Test created',
+                        'data':TestSerializer(test).data,
+                        'generate_by_ai':generate_by_ai
+                    },status=status.HTTP_200_OK)
+
+            else:
+                test.no_of_options_per_questions=int(no_of_options_per_questions)
+                test.save()
+                return Response({
+                        'message':'Test created',
+                        'data':TestSerializer(test).data,
+                        'generate_by_ai':False
+                    },status=status.HTTP_200_OK)
                 
 
                 
