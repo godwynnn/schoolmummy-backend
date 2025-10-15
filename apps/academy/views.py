@@ -102,11 +102,16 @@ def get_all_students(request):
 
 
 def get_all_school_profiles(request):
-    schools = School.objects.filter(
-        Q(user=request.user) | Q(teacherschoolprofile__user=request.user, teacherschoolprofile__is_deleted=False),
-        is_deleted=False
-    ).distinct()
-    return SchoolSerializer(schools, many=True).data
+    try:
+        schools = School.objects.filter(
+            Q(user=request.user) | Q(teacherschoolprofile__user=request.user, teacherschoolprofile__is_deleted=False),
+            is_deleted=False
+        ).distinct()
+        schools = SchoolSerializer(schools, many=True).data
+        return schools
+    except Exception as e:
+        print('error is ',e)
+        return []
 
 
 class CustomLoginRequiredMixin:
@@ -303,15 +308,9 @@ class TeacherSchoolProfilesView(APIView):
 
     def get(self, request):
         try:
-            profile = TeacherSchoolProfile.objects.get(id=request.GET.get('teacher_id'))
+            profile = TeacherSchoolProfile.objects.get(id=request.GET.get('teacher_id'), school=request.GET.get('school_id'), is_deleted = False)
             profile = TeacherSchoolProfileSerializer(profile).data
-            return Response({'profile': profile, 'status': 'success'}, status=status.HTTP_202_ACCEPTED)
-        except ObjectDoesNotExist:
-            return Response({'status': 'error', 'error': 'Teacher profile not found for this school'}, status=status.HTTP_400_BAD_REQUEST)
-        try:
-            profile = TeacherSchoolProfile.objects.get(id=request.GET.get('teacher_id'))
-            profile = TeacherSchoolProfileSerializer(profile).data
-            return Response({'profile': profile, 'status': 'success'}, status=status.HTTP_202_ACCEPTED)
+            return Response({'profile': profile, 'status': 'success'}, status=status.HTTP_200_OK)
         except ObjectDoesNotExist:
             return Response({'status': 'error', 'error': 'Teacher profile not found for this school'}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -850,7 +849,6 @@ class InviteTeacherView(APIView):
             TeacherInvite.objects.get(school=school_id, email=email, is_accepted=False, is_rejected=False, is_deleted=False)
             return Response({'status': 'error', 'error': 'You sent an invite already'}, status=status.HTTP_400_BAD_REQUEST)
         except ObjectDoesNotExist:
-            teacher_invite = TeacherInvite.objects.get_or_create(email=email, school=school, invited_by=request.user,is_accepted=False, is_rejected=False, is_deleted=False)[0]
             teacher_invite = TeacherInvite.objects.get_or_create(email=email, school=school, invited_by=request.user,is_accepted=False, is_rejected=False, is_deleted=False)[0]
             invite_email_template = 'administrator/teacher_invite_email.html'
             context = {'school': school, 'url': f'{settings.HOST_URL}/schools/invite/{teacher_invite.id}'}
