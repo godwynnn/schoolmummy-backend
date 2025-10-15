@@ -40,7 +40,7 @@ class GetTopicsView(APIView):
 
 class TestData(APIView):
     permission_classes=[IsAuthenticated]
-    # authentication_classes=[JWTAuthentication]
+    authentication_classes=[JWTAuthentication]
     def handle_school_students(self,students,test):
         if students is not None:
             for student in students:
@@ -91,36 +91,36 @@ class TestData(APIView):
             min_age=request.data.get('min_age',None)
             competition_date=request.data.get('competition_date',None)
             application_deadline=request.data.get('application_deadline',None)
-            emails=request.data.get('emails',None)
+            emails=request.data.get('participant_emails',None)
 
 
 
             data=[]
-            if None in [subject_id,class_id]:
+            if None in [subject_id]:
                 return Response({
-                    'message':'subject,class fields can\'t be empty'
+                    'message':'subject fields can\'t be empty'
                 },status=status.HTTP_406_NOT_ACCEPTABLE)
             else:
                 subject=Subject.objects.get(id=subject_id)
-                class_name=SchoolClass.objects.get(id=class_id)
+                
                 
                 organization=None
                 if organization_id not in [' ',None]:
                     organization=Organization.objects.get(id=organization_id)
 
-
-
                 school = None
                 students=None
                 term=None
                 type_of_test=None
+                class_name=None
                 if school_id not in [' ',None]:
                     school=School.objects.get(id=school_id)
-                    if None in [academic_cycle,test_type]:
+                    if None in [academic_cycle,test_type,class_id]:
                         return Response({
-                            'message':'As a school students  Academic cycle, Test Type  fields can\'t be empty'
+                            'message':'As a school, students  Academic cycle, Test Type and Class  fields can\'t be empty'
                         },status=status.HTTP_406_NOT_ACCEPTABLE)
                     else:
+                        class_name=SchoolClass.objects.get(id=class_id)
                         students=list(map(lambda x: x.user,Student.objects.filter(current_class=class_name)))
                         term=AcademicCycle.objects.get(id=academic_cycle)
                         type_of_test=TestType.objects.get(id=test_type)
