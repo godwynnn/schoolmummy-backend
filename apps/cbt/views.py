@@ -40,7 +40,7 @@ class GetTopicsView(APIView):
 
 class TestData(APIView):
     permission_classes=[IsAuthenticated]
-    authentication_classes=[JWTAuthentication]
+    # authentication_classes=[JWTAuthentication]
     def handle_school_students(self,students,test):
         if students is not None:
             for student in students:
