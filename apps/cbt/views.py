@@ -40,7 +40,7 @@ class GetTopicsView(APIView):
 
 class TestData(APIView):
     permission_classes=[IsAuthenticated]
-    # authentication_classes=[JWTAuthentication]
+    authentication_classes=[JWTAuthentication]
     def handle_school_students(self,students,test):
         if students is not None:
             for student in students:
@@ -73,7 +73,7 @@ class TestData(APIView):
     
     def post(self,request):
      
-        # try:
+        try:
             subject_id=request.data.get('subject',None)
             class_id=request.data.get('class',None)
             school_id=request.data.get('school',None)
@@ -124,7 +124,6 @@ class TestData(APIView):
                         students=list(map(lambda x: x.user,Student.objects.filter(current_class=class_name)))
                         term=AcademicCycle.objects.get(id=academic_cycle)
                         type_of_test=TestType.objects.get(id=test_type)
-                print(organization)
                     
                 test=Test.objects.create(
                     user=request.user,
@@ -156,7 +155,6 @@ class TestData(APIView):
                                 existing_topics=list(map(lambda x:x.title,
                                                     list(filter(lambda x:  x.title == topic, Topics.objects.all()))))
                                 
-                                # print(existing_topics)
                                 if topic not in existing_topics:
                                     print('ok')
                                     new_topic=Topics.objects.create(
@@ -198,10 +196,10 @@ class TestData(APIView):
                     
             
             
-        # except :
-        #     return Response({
-        #         'error':f"error occured at"
-        #     }, status=status.HTTP_400_BAD_REQUEST)
+        except :
+            return Response({
+                'error':f"error occured at"
+            }, status=status.HTTP_400_BAD_REQUEST)
 
 
 
