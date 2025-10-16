@@ -106,7 +106,7 @@ class TeacherCampusProfileSerializer(serializers.ModelSerializer):
         representation['user'] = UserSerializer(instance.user).data
         try:
             # representation['campus'] = CampusSerializer(Campus.objects.get(id= instance.campus.id,is_deleted=False),many=False).data
-            representation['class_profiles'] = TeacherClassProfileSerializer(TeacherClassProfile.objects.filter(campus= instance.campus.id,
+            representation['teacher_class_profiles'] = TeacherClassProfileSerializer(TeacherClassProfile.objects.filter(campus= instance.campus.id,
                                                                                                            user=instance.user,is_deleted=False),many=True).data
         except Exception:
             pass
@@ -172,7 +172,7 @@ class TeacherSchoolProfileSerializer(serializers.ModelSerializer):
         # representation['school'] =SchoolSerializer(instance.school,many=False).data
         # representation['campuses'] =CampusSerializer(instance.campuses,many=True).data
         # representation['teacher'] =TeacherSerializer(instance.user,many=False).data
-        representation['class_profiles'] = TeacherClassProfileSerializer(TeacherClassProfile.objects.filter(school=instance.school.id,
+        representation['teacher_class_profiles'] = TeacherClassProfileSerializer(TeacherClassProfile.objects.filter(school=instance.school.id,
                                                                                                     user=instance.user,is_deleted=False),
                                                                 many=True).data
         try:
@@ -181,7 +181,7 @@ class TeacherSchoolProfileSerializer(serializers.ModelSerializer):
         except Exception as e:
             pass
         subjects = []
-        for teacher_class in representation['class_profiles']:
+        for teacher_class in representation['teacher_class_profiles']:
             for subject in teacher_class['subjects']:
                 if subject['name'] not in subjects:
                     subjects.append(subject['name'])

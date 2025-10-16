@@ -211,7 +211,7 @@ class ScoresView(APIView):
             if score not in report.scores.all():
                 report.scores.add(score)
 
-            scores = AdminScoreSerializer(Score.objects.filter(student_class=score.student_class, academic_cycle=score.academic_cycle, student_school_profile__is_deleted=False), many=True).data
+            scores = AdminScoreSerializer(Score.objects.filter(student_class=score.student_class, academic_cycle=score.academic_cycle,subject=score.subject, student_school_profile__is_deleted=False), many=True).data
             return Response({'status': 'success', 'scores': scores}, status=status.HTTP_200_OK)
 
         return Response({'status': 'error', 'error': str(serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
@@ -229,7 +229,7 @@ class ScoresView(APIView):
             except Exception as e:
                 err_text = "Student's Score already added!" if 'unique' in str(e).lower() else str(e)
                 return Response({'status': 'error', 'error': err_text})
-            scores = AdminScoreSerializer(Score.objects.filter(student_class=score.student_class, academic_cycle=score.academic_cycle, student_school_profile__is_deleted=False), many=True).data
+            scores = AdminScoreSerializer(Score.objects.filter(student_class=score.student_class, academic_cycle=score.academic_cycle, subject=score.subject, student_school_profile__is_deleted=False), many=True).data
             return Response({'status': 'success', 'scores': scores})
         return Response({'status': 'error', 'error': serializer.errors})
 
@@ -239,7 +239,7 @@ class ScoresView(APIView):
             student_class = score.student_class
             academic_cycle = score.academic_cycle
             score.delete()
-            scores = AdminScoreSerializer(Score.objects.filter(student_class=student_class, academic_cycle=academic_cycle, student_school_profile__is_deleted=False), many=True).data
+            scores = AdminScoreSerializer(Score.objects.filter(student_class=student_class, academic_cycle=academic_cycle, subject=score.subject, student_school_profile__is_deleted=False), many=True).data
             return Response({'status': 'success', 'scores': scores})
         except ObjectDoesNotExist:
             return Response({'status': 'error', 'error': 'Score does not exist'})

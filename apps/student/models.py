@@ -225,6 +225,7 @@ class Score(models.Model):
     )
     student_school_profile = models.ForeignKey(StudentSchoolProfile,on_delete=models.CASCADE,null=True)
     subject = models.ForeignKey(Subject,on_delete=models.SET_NULL,null=True, default=None)
+    scores = models.JSONField(default=dict)
     ca = models.IntegerField(default=0)
     test = models.IntegerField(default=0)
     mid_term_project = models.IntegerField(default=0)
@@ -276,7 +277,11 @@ class Score(models.Model):
             self.grade = 'F'
 
     def save(self,*args,**kwargs):
-        self.total = self.ca + self.test +self.mid_term_exam +self.mid_term_project +self.final_exam
+        if isinstance(self.scores, dict):
+            self.total = sum(self.scores.values())
+            self.scores.total = self.total
+        else:
+            self.total = 0
         self.set_grade()
         super(Score,self).save()
 
