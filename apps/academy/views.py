@@ -1026,7 +1026,7 @@ class SchoolsView(APIView):
         serializer = SchoolSerializer(data=request.data, partial = True)
         if serializer.is_valid():
             school = serializer.save(user=request.user)
-            # TeacherSchoolProfile.objects.create(school=school, user=request.user)
+            TeacherSchoolProfile.objects.create(school=school, user=request.user)
             return Response({'status': 'success', 'school': SchoolSerializer(school).data, 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
         return Response({'status': 'error', 'error': str(serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
 
