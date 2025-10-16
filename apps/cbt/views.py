@@ -6,6 +6,7 @@ from .serializers import *
 from apps.ai.utils import *
 from apps.academy.models import *
 from apps.academy.serializers import TopicSerializer
+from apps.student.models import *
 from .models import *
 import math
 from rest_framework_simplejwt.authentication import JWTAuthentication
@@ -26,12 +27,12 @@ class GetTopicsView(APIView):
             else:
                 return Response({
                     'data':[],
-                    'message':'no data'
+                    'error':'no data'
                 },status=status.HTTP_404_NOT_FOUND) 
             
         except Exception as e:
             return Response({
-                'message':f'error occured at {e}'
+                'error':f'error occured at {e}'
             },status=status.HTTP_400_BAD_REQUEST)
 
 
@@ -39,6 +40,23 @@ class GetTopicsView(APIView):
 
 class TestData(APIView):
     permission_classes=[IsAuthenticated]
+    # authentication_classes=[JWTAuthentication]
+    def handle_school_students(self,students,test):
+        if students is not None:
+            for student in students:
+                test.participants.add(student)
+                test.save()
+        else: pass
+
+    def handle_organization_students(self,emails,test):
+        if emails not in [' ',None]:
+
+            students_emails=str(emails).split(',')
+            test.email_address=students_emails
+            test.save()
+        else: pass
+
+            
 
     def get(self,request):
         try:
@@ -49,7 +67,7 @@ class TestData(APIView):
             },status=status.HTTP_200_OK)
         except Test.DoesNotExist:
             return Response({
-                'message':f"no data"
+                'error':f"no data"
             }, status=status.HTTP_404_NOT_FOUND)
 
     
@@ -59,109 +77,128 @@ class TestData(APIView):
             subject_id=request.data.get('subject',None)
             class_id=request.data.get('class',None)
             school_id=request.data.get('school',None)
-            term=request.data.get('term',None)
+            academic_cycle=request.data.get('academic_cycle',None)
             test_type=request.data.get('test_type',None)
-            minute=request.data.get('min_duration',0)
-            hour=request.data.get('hr_duration',0)
+            duration=request.data.get('duration',0)
             creator=request.data.get('creator',None)
             topics=request.data.get('topics',None)
             generate_by_ai=request.data.get('generate_by_ai',False)
             description=request.data.get('description',None)
             no_of_options_per_questions=request.data.get('no_of_options_per_questions',1)
             no_of_questions=request.data.get('no_of_questions',1)
-            organization_id=request.data.get('organization')
-            max_age=request.data.get('max_age')
-            min_age=request.data.get('min_age')
-            competition_date=request.data.get('competition_date')
-            application_deadline=request.data.get('application_deadline')
+            organization_id=request.data.get('organization',None)
+            max_age=request.data.get('max_age',None)
+            min_age=request.data.get('min_age',None)
+            competition_date=request.data.get('competition_date',None)
+            application_deadline=request.data.get('application_deadline',None)
+            emails=request.data.get('participant_emails',None)
 
 
 
             data=[]
-            if None in [subject_id,class_id,term,test_type]:
-                return Response({
-                    'message':'subject,class,term,test fields can\'t be empty'
-                },status=status.HTTP_406_NOT_ACCEPTABLE)
-            else:
-                subject=Subject.objects.get(id=subject_id)
-                class_name=SchoolClass.objects.get(id=class_id)
+            # if None in [subject_id]:
+            #     return Response({
+            #         'message':'subject fields can\'t be empty'
+            #     },status=status.HTTP_406_NOT_ACCEPTABLE)
+            # else:
+            
+            organization=None
+            if organization_id not in [' ',None]:
+                organization=Organization.objects.get(id=organization_id)
+
+            school = None
+            students=None
+            term=None
+            type_of_test=None
+            class_name=None
+            subject=None
+            if school_id not in [' ',None]:
+                school=School.objects.get(id=school_id)
+                if None in [academic_cycle,test_type,class_id,subject_id]:
+                    return Response({
+                        'message':'As a school, students  Subject, Academic cycle, Test Type and Class  fields can\'t be empty'
+                    },status=status.HTTP_406_NOT_ACCEPTABLE)
+                else:
+                    subject=Subject.objects.get(id=subject_id)
+                    class_name=SchoolClass.objects.get(id=class_id)
+                    students=list(map(lambda x: x.user,Student.objects.filter(current_class=class_name)))
+                    term=AcademicCycle.objects.get(id=academic_cycle)
+                    type_of_test=TestType.objects.get(id=test_type)
                 
-                # term=Term.objects.get(id=term_id)
+            test=Test.objects.create(
+                user=request.user,
+                subject=subject,school_class=class_name,
+                academic_cycle=term,test_type=type_of_test, 
+                duration=int(duration),
+                description=description, organization=organization,
+                school=school,max_age=max_age,min_age=min_age,
+                competition_date=competition_date,
+                application_deadline=application_deadline
+                )
+            self.handle_school_students(students=students,test=test)
+            self.handle_organization_students(emails=emails,test=test)
+            
 
-                organization=None
-                if organization_id not in [' ',None]:
-                    organization=Organization.objects.get(id=organization_id)
 
-                school = None
-                if school not in [' ',None]:
-                    school=School.objects.get(id=school_id)
-
-
-                
-                test=Test.objects.create(
-                    user=request.user,
-                    subject=subject,school_class=class_name,
-                                            term=term,test_type=test_type,minute=minute,hour=hour,
-                                            description=description, organization=organization,
-                                            school=school,max_age=max_age,min_age=min_age
-                                             )
-                if generate_by_ai in ['true',True]:
-                    test.no_of_questions=int(no_of_questions)
-                    test.save()
-                    if topics is not None:
-                        topics=str(topics).split(',')
-                        if len(topics)>0:
+            if generate_by_ai in ['true',True]:
+                test.no_of_questions=int(no_of_questions)
+                test.save()
+                if topics is not None:
+                    topics=str(topics).split(',')
+                    if len(topics)>0:
+                        
+                        i=0
+                        # for topic in topics:
+                        while i<len(topics):
+                            topic=topics[i]
                             
-                            i=0
-                            # for topic in topics:
-                            while i<len(topics):
-                                topic=topics[i]
-                                
-                                existing_topics=list(map(lambda x:x.title,
-                                                    list(filter(lambda x:  x.title == topic, Topics.objects.all()))))
-                                
-                                # print(existing_topics)
-                                if topic not in existing_topics:
-                                    print('ok')
-                                    new_topic=Topics.objects.create(
-                                        title=topic
-                                    )
-
-                                    test.topics.add(new_topic)                                
-                                test.topics.add(Topics.objects.get(title=topic))
-                                i+=1
-                            test.save()
+                            existing_topics=list(map(lambda x:x.title,
+                                                list(filter(lambda x:  x.title == topic, Topics.objects.all()))))
                             
-                            return Response({
-                                'message':'Test created',
-                                'data':TestSerializer(test).data,
-                                'generate_by_ai':generate_by_ai,
-                            },status=status.HTTP_200_OK)
-                    else:
-                        print('ok yes')
-                        Topics.objects.create(title=f'{class_name.name} {subject.name} question')
+                            if topic not in existing_topics:
+                                print('ok')
+                                new_topic=Topics.objects.create(
+                                    title=topic
+                                )
+
+                                test.topics.add(new_topic)                                
+                            test.topics.add(Topics.objects.get(title=topic))
+                            i+=1
+                        test.save()
+                        
                         return Response({
                             'message':'Test created',
                             'data':TestSerializer(test).data,
-                            'generate_by_ai':generate_by_ai
+                            'generate_by_ai':generate_by_ai,
                         },status=status.HTTP_200_OK)
-
                 else:
-                    test.no_of_options_per_questions=int(no_of_options_per_questions)
-                    test.save()
+                    print('ok yes')
+                    Topics.objects.create(title=f'{class_name.name} {subject.name} question')
                     return Response({
-                            'message':'Test created',
-                            'data':TestSerializer(test).data,
-                            'generate_by_ai':False
-                        },status=status.HTTP_200_OK)
+                        'message':'Test created',
+                        'data':TestSerializer(test).data,
+                        'generate_by_ai':generate_by_ai
+                    },status=status.HTTP_200_OK)
+
+            else:
+                test.no_of_options_per_questions=int(no_of_options_per_questions)
+                test.save()
+                return Response({
+                        'message':'Test created',
+                        'data':TestSerializer(test).data,
+                        'generate_by_ai':False
+                    },status=status.HTTP_200_OK)
+                
+
+                
 
 
                     
             
             
-        except Exception as e:
+        except :
             return Response({
-                'message':f"error occured at {e}"
+                'error':f"error occured at"
             }, status=status.HTTP_400_BAD_REQUEST)
 
 
@@ -173,9 +210,8 @@ class CreateQuestionsByAiView(APIView):
         try:
             
             test=Test.objects.get(id=id)
-            
             data=[]
-
+            
             if len(test.topics.all())>0:
                 ques_per_each=math.ceil(test.no_of_questions/len(test.topics.all()))
 
@@ -241,7 +277,7 @@ class CreateQuestionsByAiView(APIView):
             
         except Exception as e:
             return Response({
-                'message':f"error occured at {e}"
+                'error':f"error occured at {e}"
             }, status=status.HTTP_400_BAD_REQUEST)
 
 
@@ -265,16 +301,40 @@ class CreateQuestionView(APIView):
                 }, status=status.HTTP_200_OK)
         except Test.DoesNotExist:
             return Response({
-                'message':'test not found',
+                'error':'test not found',
                 'data':[]
             },status=status.HTTP_404_NOT_FOUND)
-        except Exception as e:
+        except Exception as e:  
             return Response({
-                'message':f'error occured at {e}',
+                'error':f'error occured at {e}',
                 'data':[]
             },status=status.HTTP_400_BAD_REQUEST)
 
 
+
+class CheckTestView(APIView):
+    permission_classes = [IsAuthenticated]
+    def  get(self,request,id):
+        try:
+            submit=Submission.objects.get(test__id=id,user=request.user)
+
+            if submit.countdown > 0:
+                return Response({
+                    'completed':True
+                },status=status.HTTP_200_OK)
+
+            else:
+                return Response({
+                    'completed':False
+                },status=status.HTTP_200_OK)
+            
+
+        except Test.DoesNotExist:
+            return Response({
+                'error':'test not found',
+                'data':[]
+            },status=status.HTTP_404_NOT_FOUND)
+    
 
 
 class TakeTestView(APIView):
@@ -282,8 +342,16 @@ class TakeTestView(APIView):
     def get(self,request,id):
         try:
             test=Test.objects.get(id=id)
-            submit,_=Submission.objects.get_or_create(test=test,user=request.user)
-
+            submit,_=Submission.objects.get_or_create(test=test,
+                                                      user=request.user,
+                                                      )
+            if submit.is_user_submitted and submit.countdown == 0:
+                pass
+            elif submit.is_user_submitted and submit.countdown > 0:
+                pass
+            else:
+                submit.countdown=test.duration
+                submit.save()
             serializer=TestSerializer(test,many=False).data
             questions=[]
             for item in serializer['questions']:
@@ -297,34 +365,38 @@ class TakeTestView(APIView):
         
         except Test.DoesNotExist:
             return Response({
-                'message':'test not found',
+                'error':'test not found',
                 'data':[]
             },status=status.HTTP_404_NOT_FOUND)
         
 
 
-    def post(self,request,id):
+    def put(self,request,id):
+        # test=Test.objects.get(id=id)
         try:
             data=request.data
             auto_saved=data.get('auto_save',False),
             response=data.get('response',None)
+            countdown=int(data.get('countdown'))
 
             try:
-                submit=Submission.objects.get(id=id,user=request.user)
+                submit,_=Submission.objects.get_or_create(test__id=id,user=request.user)
+                
 
                 data=[]
                 message=''
                 # auto_saved=True
                 if auto_saved in ['true', True] :
-                    if timezone.now() < (datetime.timedelta(minutes=self.test.minute,
-                                                        hours=self.test.hour)+self.date_time_started):
+                    if countdown>0:
+                        submit.countdown=countdown
                         submit.response=response
-                        submit.save()
-                        data=SubmissionSerializer(submit).data
+                        submitted=submit.save()
+                        data=SubmissionSerializer(submitted).data
                         message='auto saved'
                         
 
                     else:
+                        submit.countdown=countdown
                         submit.response=response
                         submit.mark_submitted()
                         data=SubmissionSerializer(submit).data
@@ -337,24 +409,50 @@ class TakeTestView(APIView):
                     },status=status.HTTP_200_OK)
                 
                 else:
+                    submit.countdown=0
                     submit.response=response
                     submit.mark_submitted()
                     data=SubmissionSerializer(submit).data
                     message='saved'
                     auto_saved=False
-                    return Response({ 'data':data, 'message':message,'auto_saved':auto_saved},status=status.HTTP_200_OK)
+                    return Response({ 'data':data, 'saved':True,'auto_saved':auto_saved},status=status.HTTP_200_OK)
 
             except Submission.DoesNotExist:
                 return Response({
                     'data':[],
-                    'message':'not found'
+                    'error':'not found'
                 },status=status.HTTP_404_NOT_FOUND)
 
         except Exception as e:
-            return Response({
-                'message':f'error occured at {e}'
+            return Response({'error':f'error occured at {e}'
             },status=status.HTTP_400_BAD_REQUEST)
 
         
         
 
+class ApplyForTestView(APIView):
+    permission_classes=[IsAuthenticated]
+    def put(self,request,id):
+        try:
+            test=Test.objects.get(id=id)
+            if test.organization not in [None, ' ']:
+                if timezone.now<test.application_deadline:
+                    test.applicants.add(request.user)
+                    test.save()
+
+                    return Response({
+                        'data':TestSerializer(test).data,'status':'success'},status=status.HTTP_201_CREATED)
+                else:
+
+                    return Response({
+                    'error':'application closed','status':'failed'},status=status.HTTP_403_FORBIDDEN)
+            else:
+                return Response({
+                    'error':'no organization found','status':'failed'},status=status.HTTP_403_FORBIDDEN)
+
+
+        except Test.DoesNotExist:
+            return Response({
+                'error':'not found',
+                'status':'failed'
+            },status=status.HTTP_404_NOT_FOUND)

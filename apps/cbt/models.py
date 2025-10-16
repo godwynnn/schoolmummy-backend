@@ -5,9 +5,9 @@ from django.db import models
 from apps.authentication.models import User
 from django.utils import timezone
 from apps.academy.models import (Topics,School,Campus,SchoolClass,Subject,
-                                 Organization)
+                                 Organization,TestType,AcademicCycle)
 import datetime
-
+from apps.utils.uuid_generator import generate_custom_id
 
 class Question(models.Model):
     title = models.CharField(max_length=100, null=True,blank=True)
@@ -38,14 +38,20 @@ class Test(models.Model): #Please note that this models references both Test and
         ("final_exam", "Final Exam"),
     ]
     user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True)
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
     subject = models.ForeignKey(Subject,on_delete=models.CASCADE, null=True,blank=True)
     school=models.ForeignKey(School,null=True,blank=True,on_delete=models.CASCADE)
     campus=models.ForeignKey(Campus,null=True,blank=True,on_delete=models.CASCADE)
     school_class = models.ForeignKey(SchoolClass,on_delete=models.CASCADE,null=True,blank=True)  # "Class" is reserved word in Python
-    term = models.CharField(max_length=20, choices=TERM_CHOICES)
-    test_type = models.CharField(max_length=20, choices=TEST_TYPE_CHOICES)
-    minute=models.IntegerField(null=True,blank=True)
-    hour=models.IntegerField(null=True,blank=True)
+    academic_cycle = models.ForeignKey(AcademicCycle, null=True,blank=True,on_delete=models.CASCADE)
+    test_type = models.ForeignKey(TestType, null=True,blank=True,on_delete=models.CASCADE)
+    duration=models.IntegerField(null=True,blank=True,default=0)
+    # hour=models.IntegerField(null=True,blank=True)
     questions = models.ManyToManyField(Question,blank=True)
     topics=models.ManyToManyField(Topics,blank=True)
     description = models.TextField(blank=True, null=True)
@@ -54,6 +60,8 @@ class Test(models.Model): #Please note that this models references both Test and
     no_of_questions=models.IntegerField(null=True,blank=True)
 
     organization=models.ForeignKey(Organization,blank=True,null=True,on_delete=models.CASCADE)
+    participants=models.ManyToManyField(User,related_name='applicants')
+    email_address=models.JSONField(blank=True,null=True)
     max_age=models.IntegerField(null=True,blank=True)
     min_age=models.IntegerField(null=True,blank=True)
     competition_date=models.DateTimeField(null=True,blank=True)
@@ -61,14 +69,14 @@ class Test(models.Model): #Please note that this models references both Test and
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
-        return f"{self.subject} - {self.test_type} ({self.term})"
+        return f"{self.subject} - {self.test_type} ({self.academic_cycle})"
 
 
 class Submission(models.Model):
     """Stores each user's response to a test."""
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='submissions')
     test = models.ForeignKey(Test, on_delete=models.CASCADE, related_name='submissions')
-
+    countdown=models.IntegerField(null=True,blank=True)
     # Store answers as JSON (e.g., {"Q1": "A", "Q2": "C"})
     response = models.JSONField(default=dict, blank=True)
 

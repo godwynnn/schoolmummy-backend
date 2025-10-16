@@ -37,7 +37,7 @@ class Student(models.Model):
     
     def __str__(self) -> str:
         try:
-            return self.user.get_full_name()
+            return f'Student|{self.user.email}'
         except Exception:
             return self.sidn
 

@@ -109,7 +109,7 @@ class Payments(models.Model):
     purpose = models.CharField(default='',max_length=500,blank=True)
     service = models.CharField(default='',max_length=500,blank=True)
     currency = models.CharField(default='',max_length=10,blank=True)
-    status = models.CharField(default='created',max_length=500,blank=True)
+    status = models.CharField(default='pending',choices=(('success','success'),('failed','failed'),('pending','pending')),max_length=500,blank=True)
     # service = models.ForeignKey(Services,on_delete=models.SET_NULL,null=True,blank=True)
     delete_reason = models.CharField(max_length=100,default='', blank=True,)
 

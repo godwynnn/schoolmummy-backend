@@ -13,6 +13,7 @@ urlpatterns=[
     path("tests", TestData.as_view(), name="test_data"),
     path("question/ai/<str:id>", CreateQuestionsByAiView.as_view(), name="create_questions_ai"),
     path("question/<str:id>", CreateQuestionView.as_view(), name="create_questions"),
+    path("test/<str:id>/check", CheckTestView.as_view(), name="check_test"),
     path("test/<str:id>", TakeTestView.as_view(), name="take_test"),
     path("topics", GetTopicsView.as_view(), name="cbt_topics"),
 ]
