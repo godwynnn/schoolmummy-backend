@@ -94,16 +94,19 @@ class AcademicCyleSerializer(serializers.ModelSerializer):
         representation = super().to_representation(instance)
         representation['session'] = SessionSerializer(instance.session,many=False).data
         return representation
-class TeacherCampusSerializer(serializers.ModelSerializer):
+
+
+class TeacherCampusProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = TeacherCampusProfile
         fields = '__all__'
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
+        representation['user'] = UserSerializer(instance.user).data
         try:
-            representation['campus'] = CampusSerializer(Campus.objects.get(id= instance.campus.id,is_deleted=False),many=False).data
-            representation['class_profiles'] = TeacherClassProfileSerializer(TeacherClassProfile.objects.filter(campus= instance.campus.id,
+            # representation['campus'] = CampusSerializer(Campus.objects.get(id= instance.campus.id,is_deleted=False),many=False).data
+            representation['teacher_class_profiles'] = TeacherClassProfileSerializer(TeacherClassProfile.objects.filter(campus= instance.campus.id,
                                                                                                            user=instance.user,is_deleted=False),many=True).data
         except Exception:
             pass
@@ -130,7 +133,7 @@ class CampusSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-        representation['teachers'] = TeacherSchoolProfileSerializer(TeacherSchoolProfile.objects.filter(campuses= instance,is_deleted= False),many=True).data
+        representation['teachers'] = TeacherSchoolProfileSerializer(TeacherSchoolProfile.objects.filter(school= instance.school,is_deleted= False),many=True).data
         representation['students'] = StudentSchoolProfileSerializer(StudentSchoolProfile.objects.filter(campus=instance,is_deleted=False),many=True).data
         return representation
     
@@ -145,7 +148,7 @@ class TeacherClassProfileSerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         representation = super().to_representation(instance)
         representation['class'] = ClassSerializer(instance.campus_class,many=False).data
-        representation['campus'] = CampusSerializer(instance.campus,many=False).data
+        # representation['campus'] = CampusSerializer(instance.campus,many=False).data
         # classes = []
         # for campus in campus_profile:
         #     for teacher_class in campus.classes.all():
@@ -166,19 +169,19 @@ class TeacherSchoolProfileSerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         representation = super().to_representation(instance)
         representation['user'] =UserSerializer(instance.user,many=False).data
-        representation['school'] =SchoolSerializer(instance.school,many=False).data
-        representation['campuses'] =CampusSerializer(instance.campuses,many=True).data
+        # representation['school'] =SchoolSerializer(instance.school,many=False).data
+        # representation['campuses'] =CampusSerializer(instance.campuses,many=True).data
         # representation['teacher'] =TeacherSerializer(instance.user,many=False).data
+        representation['teacher_class_profiles'] = TeacherClassProfileSerializer(TeacherClassProfile.objects.filter(school=instance.school.id,
+                                                                                                    user=instance.user,is_deleted=False),
+                                                                many=True).data
         try:
             campus_profiles = TeacherCampusProfile.objects.filter(user=instance.user,school=instance.school.id,is_deleted= False)
-            representation['campus_profiles'] = TeacherCampusSerializer(campus_profiles,many=True).data
-            representation['class_profiles'] = TeacherClassProfileSerializer(TeacherClassProfile.objects.filter(school=instance.school.id,
-                                                                                                        user=instance.user,is_deleted=False),
-                                                                    many=True).data
+            representation['campus_profiles'] = TeacherCampusProfileSerializer(campus_profiles,many=True).data
         except Exception as e:
             pass
         subjects = []
-        for teacher_class in representation['class_profiles']:
+        for teacher_class in representation['teacher_class_profiles']:
             for subject in teacher_class['subjects']:
                 if subject['name'] not in subjects:
                     subjects.append(subject['name'])
@@ -219,13 +222,14 @@ class SchoolSerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         representation = super().to_representation(instance)
         representation['campuses'] = CampusSerializer(Campus.objects.filter(school= instance),many=True).data
-        teacher_profiles = TeacherSchoolProfile.objects.filter(school= instance,is_deleted=False)
-        teacher_users = []
-        for profile in teacher_profiles:
-            user = UserSerializer(profile.user).data
-            user['id']=profile.id
-            teacher_users.append(user)
-        representation['teachers'] = teacher_users
+        teacher_profiles = TeacherSchoolProfileSerializer(TeacherSchoolProfile.objects.filter(school= instance,is_deleted=False),many=True).data
+        # teacher_users = []
+        # for profile in teacher_profiles:
+        #     user = UserSerializer(profile.user).data
+        #     user['id']=profile.id
+        #     teacher_users.append(user)
+        representation['teachers'] = teacher_profiles
+        representation['teacher_campus_profiles'] = TeacherCampusProfileSerializer(TeacherCampusProfile.objects.filter(school = instance,is_deleted = False), many=True).data
         representation['classes'] = ClassSerializer(instance.classes,many=True).data
         representation['subjects'] = SubjectSerializer(instance.subjects,many=True).data
         representation['test_types'] = TestTypeSerializer(TestType.objects.filter(school = instance),many=True).data

@@ -10,7 +10,7 @@ from apps.student.models import Student
 from apps.utils.email_sender import resend_sendmail
 from .serializers import *
 from rest_framework import status
-from django.contrib.auth import login, logout
+from django.contrib.auth import login, logout, authenticate
 from rest_framework.permissions import IsAuthenticated,AllowAny
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.core.exceptions import ObjectDoesNotExist
@@ -51,6 +51,8 @@ class CustomTokenObtainPairView(TokenObtainPairView, APIView):
             # request.data['email'] = user.email
             if check_password(password,user.password):
                 response = super().post(request, *args, **kwargs)
+                user = authenticate(request, email=email, password=password)
+                # login(request, user)
                 login(request, user,backend=settings.AUTHENTICATION_BACKENDS[-1])
                 tokens = response.data
                 access_token = tokens['access']
