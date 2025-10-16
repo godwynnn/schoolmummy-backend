@@ -222,8 +222,7 @@ class CreateQuestionsByAiView(APIView):
                 ques_per_each=math.ceil(test.no_of_questions/len(test.topics.all()))
 
                 while len(data) < test.no_of_questions:
-                    
-                    
+
                     for topic in test.topics.all():
                         question_exist=Question.objects.filter(topic=topic)
                         # if topic not in [x.topic for x in Question.objects.all()]:
