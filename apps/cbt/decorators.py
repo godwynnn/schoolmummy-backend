@@ -1,0 +1,33 @@
+from rest_framework.response import Response
+from rest_framework import status
+from functools import wraps
+from .models import *
+
+
+def IsParticipant(view_func):
+    def wrapper_func(self,request,*args,**kwargs):
+        try:
+            
+            test=Test.objects.get(id=kwargs['id'])
+
+            if test.invites_only:
+                if request.user in test.participants.all():
+                    print(kwargs)
+                    return view_func(self,request,*args,**kwargs)
+                    
+                else:
+                    return Response({
+                        'error':"you're not a participant of this test"
+                    },status=status.HTTP_200_OK)
+                
+            else:
+                return view_func(self,request,*args,**kwargs)
+
+
+        except Test.DoesNotExist:
+            return Response({
+                'error':'data not found',
+                'status':'failed'
+            },status=status.HTTP_404_NOT_FOUND)
+    
+    return wrapper_func

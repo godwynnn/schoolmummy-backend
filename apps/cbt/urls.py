@@ -15,5 +15,8 @@ urlpatterns=[
     path("question/<str:id>", CreateQuestionView.as_view(), name="create_questions"),
     path("test/<str:id>/check", CheckTestView.as_view(), name="check_test"),
     path("test/<str:id>", TakeTestView.as_view(), name="take_test"),
+    path("apply/<str:id>", ApplyForTestView.as_view(), name="apply_test"),
+    path("test/submission", GetSubmissionDataView.as_view(), name="test_submit"),
+    path("test/submission/<str:id>", GetSubmissionDataDetailView.as_view(), name="test_submit_detail"),
     path("topics", GetTopicsView.as_view(), name="cbt_topics"),
 ]

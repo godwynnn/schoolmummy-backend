@@ -10,6 +10,8 @@ from apps.student.models import *
 from .models import *
 import math
 from rest_framework_simplejwt.authentication import JWTAuthentication
+from .decorators import IsParticipant
+from django.utils.decorators import method_decorator
 # Create your views here.
 
 
@@ -40,15 +42,17 @@ class GetTopicsView(APIView):
 
 class TestData(APIView):
     permission_classes=[IsAuthenticated]
-    # authentication_classes=[JWTAuthentication]
+    authentication_classes=[JWTAuthentication]
     def handle_school_students(self,students,test):
+        test.invites_only=True
         if students is not None:
             for student in students:
                 test.participants.add(student)
-                test.save()
+            test.save()
         else: pass
 
-    def handle_organization_students(self,emails,test):
+    def handle_organization_students(self,emails,test,invites_only):
+        test.invites_only=invites_only
         if emails not in [' ',None]:
 
             students_emails=str(emails).split(',')
@@ -57,7 +61,7 @@ class TestData(APIView):
         else: pass
 
             
-
+    
     def get(self,request):
         try:
             tests=Test.objects.filter(user=request.user)
@@ -92,6 +96,7 @@ class TestData(APIView):
             competition_date=request.data.get('competition_date',None)
             application_deadline=request.data.get('application_deadline',None)
             emails=request.data.get('participant_emails',None)
+            invites_only=request.data.get('invites_only',False)
 
 
 
@@ -136,7 +141,7 @@ class TestData(APIView):
                 application_deadline=application_deadline
                 )
             self.handle_school_students(students=students,test=test)
-            self.handle_organization_students(emails=emails,test=test)
+            self.handle_organization_students(emails=emails,test=test,invites_only=invites_only)
             
 
 
@@ -206,6 +211,7 @@ class TestData(APIView):
 
 class CreateQuestionsByAiView(APIView):
     permission_classes=[IsAuthenticated]
+    authentication_classes=[JWTAuthentication]
     def post(self, request,id):
         try:
             
@@ -339,12 +345,18 @@ class CheckTestView(APIView):
 
 class TakeTestView(APIView):
     permission_classes = [IsAuthenticated]
+
+
+    @IsParticipant
     def get(self,request,id):
         try:
             test=Test.objects.get(id=id)
             submit,_=Submission.objects.get_or_create(test=test,
                                                       user=request.user,
                                                       )
+            
+
+
             if submit.is_user_submitted and submit.countdown == 0:
                 pass
             elif submit.is_user_submitted and submit.countdown > 0:
@@ -375,7 +387,7 @@ class TakeTestView(APIView):
         # test=Test.objects.get(id=id)
         try:
             data=request.data
-            auto_saved=data.get('auto_save',False),
+            auto_saved=data.get('auto_save',True),
             response=data.get('response',None)
             countdown=int(data.get('countdown'))
 
@@ -431,6 +443,7 @@ class TakeTestView(APIView):
         
 
 class ApplyForTestView(APIView):
+
     permission_classes=[IsAuthenticated]
     def put(self,request,id):
         try:
@@ -455,4 +468,60 @@ class ApplyForTestView(APIView):
             return Response({
                 'error':'not found',
                 'status':'failed'
+            },status=status.HTTP_404_NOT_FOUND)
+        
+
+
+class GetSubmissionDataView(APIView):
+    permission_classes=[IsAuthenticated]
+    def get(self,request):
+
+        try:
+            user_submitted=request.GET.get('user_submitted',None)
+
+            submitted_data=[]
+            if user_submitted not in [' ',None]:
+                submitted_data=Submission.objects.filter(user=request.user,is_user_submitted=user_submitted)
+            else:
+                submitted_data=Submission.objects.filter(user=request.user)
+
+            return Response({
+                'data':SubmissionSerializer(submitted_data,many=True).data
+            },status=status.HTTP_200_OK)
+
+        except Exception as e:
+            return Response({'error':f'error occured at {e}'
+            },status=status.HTTP_400_BAD_REQUEST)
+
+
+
+class GetSubmissionDataDetailView(APIView):
+    permission_classes=[IsAuthenticated]
+    def get(self,request,id):
+        try:
+            submit=Submission.objects.get(id=id,user=request.user)
+            test=submit.test
+            
+            serializer=TestSerializer(test,many=False).data
+            questions=[]
+            for item in serializer['questions']:
+                questions.append(QuestionSerializer(Question.objects.get(id=item),many=False).data)
+            serializer['questions']=questions
+            return Response({
+                'data':serializer,
+                'submit_data':SubmissionSerializer(submit).data,
+                'completed':submit.is_user_submitted
+            },status=status.HTTP_200_OK)
+        
+        
+        except Test.DoesNotExist:
+            return Response({
+                'error':'test not found',
+                'data':[]
+            },status=status.HTTP_404_NOT_FOUND)
+        
+        except Submission.DoesNotExist:
+            return Response({
+                'error':'Submission data not found',
+                'data':[]
             },status=status.HTTP_404_NOT_FOUND)

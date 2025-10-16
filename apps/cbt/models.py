@@ -61,6 +61,7 @@ class Test(models.Model): #Please note that this models references both Test and
 
     organization=models.ForeignKey(Organization,blank=True,null=True,on_delete=models.CASCADE)
     participants=models.ManyToManyField(User,related_name='applicants')
+    invites_only=models.BooleanField(default=False)
     email_address=models.JSONField(blank=True,null=True)
     max_age=models.IntegerField(null=True,blank=True)
     min_age=models.IntegerField(null=True,blank=True)
@@ -79,7 +80,7 @@ class Submission(models.Model):
     countdown=models.IntegerField(null=True,blank=True)
     # Store answers as JSON (e.g., {"Q1": "A", "Q2": "C"})
     response = models.JSONField(default=dict, blank=True)
-
+    
     date_time_started = models.DateTimeField(auto_now_add=True)
     date_time_submitted = models.DateTimeField(null=True, blank=True)
 
@@ -96,7 +97,7 @@ class Submission(models.Model):
         ordering = ['-date_time_started']
 
     def __str__(self):
-        return f"{self.user.username} - {self.test.title}"
+        return f"{self.user.username} - {self.test.subject}"
 
     def mark_submitted(self, auto=False):
         """Mark submission as completed."""
