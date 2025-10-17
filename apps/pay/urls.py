@@ -13,7 +13,8 @@ urlpatterns = [
     path("subscribe", payviews.Subscribe.as_view(),name='subscribe'),
     path('confirm-payment', payviews.ConfirmPayment.as_view(),name='confirm_payment'),
     path('cancel-payment/<str:pay_id>', payviews.CancelPayment.as_view(),name='cancel_payment'),
-    path('payment/initiate', payviews.InitiatePaymentView,name='initiate_payment'),
+    path('initiate', payviews.InitiatePaymentView.as_view(),name='initiate_payment'),
+    path('initiate/<str:id>', payviews.MakePaymentView.as_view(),name='proceed_payment'),
     path('webhook/stripe', payviews.StripeWebhook,name='stripe_webhook'),
 
 

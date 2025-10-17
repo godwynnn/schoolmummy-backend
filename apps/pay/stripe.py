@@ -1,15 +1,15 @@
 import stripe
-
-
+from django.conf import settings
+stripe.api_key = settings.STRIPE_SECRET_KEY 
 def StripeMakePayment(amount,currency,package):
     session = stripe.checkout.Session.create(
     line_items=[{
       'price_data': {
         'currency': 'usd',
         'product_data': {
-          'name': 'T-shirt',
+          'name': package,
         },
-        'unit_amount': 2000,
+        'unit_amount': amount*100,
       },
       'quantity': 1,
     }],

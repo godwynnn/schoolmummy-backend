@@ -528,7 +528,7 @@ class InitiatePaymentView(APIView):
     permission_classes=[IsAuthenticated]
     authentication_classes=[JWTAuthentication]
     def post(self,request):
-        try:
+        # try:
             if request.data.get('name') not in ['basic','premium','free']:
                 return Response({
                     'message':'invalid package selected'
@@ -540,24 +540,27 @@ class InitiatePaymentView(APIView):
                         user=request.user
                     )
                     subscription=MonthlySubscription.objects.create(
+                        user=request.user,
                         payment=serialized_data
                     )
 
                     subscription_serializer=MonthlySubscriptionSerializer(subscription).data
-                    subscription_serializer['payment']=serialized_data
+                    subscription_serializer['payment']=PaymentSerializer(serialized_data).data
                     return Response({
                         'data':subscription_serializer
                     },status=status.HTTP_201_CREATED)
 
         
-        except Exception as e:
-            return Response({
-                'message':'error occured at {e}',
-                'status':'failed'
-            },status=status.HTTP_400_BAD_REQUEST)
+        # except Exception as e:
+        #     return Response({
+        #         'message':f'error occured at {e}',
+        #         'status':'failed'
+        #     },status=status.HTTP_400_BAD_REQUEST)
 
 
 class MakePaymentView(APIView):
+    permission_classes=[IsAuthenticated]
+    authentication_classes=[JWTAuthentication]
     def post(self,request,id):
         try:
             gateway=str(request.data.get('gateway',None)).strip().lower()
@@ -598,7 +601,7 @@ class MakePaymentView(APIView):
         
         except Exception as e:
             return Response({
-                'error':'error occured at {e}'
+                'error':f'error occured at {e}'
             },status=status.HTTP_400_BAD_REQUEST)
         
 
@@ -612,16 +615,20 @@ endpoint_secret = settings.STRIPE_WEBHOOK_SECRET
 @csrf_exempt
 def StripeWebhook(request):
   payload = request.body
+  print('BODY', payload)
   event = None
 
   try:
     event = stripe.Event.construct_from(
       json.loads(payload), stripe.api_key
     )
+
+    
   except ValueError as e:
     # Invalid payload
     return HttpResponse(status=400)
 
+  print(event)
   if endpoint_secret:
         # Only verify the event if you've defined an endpoint secret
         # Otherwise, use the basic event deserialized with JSON
