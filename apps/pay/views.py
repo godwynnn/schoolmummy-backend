@@ -720,7 +720,6 @@ def StripeWebhook(request):
   elif event.type == 'checkout.session.async_payment_failed':
       pass
   
-
   elif event.type == 'checkout.session.async_payment_failed':
       pass
 
