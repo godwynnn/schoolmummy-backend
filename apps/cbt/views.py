@@ -449,7 +449,7 @@ class ApplyForTestView(APIView):
             test=Test.objects.get(id=id)
             if test.organization not in [None, ' ']:
                 if timezone.now<test.application_deadline:
-                    test.applicants.add(request.user)
+                    test.participants.add(request.user)
                     test.save()
 
                     return Response({

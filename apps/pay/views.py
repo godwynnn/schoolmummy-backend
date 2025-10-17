@@ -31,6 +31,10 @@ from .threads import TransferThread
 import importlib
 from paystackease import PayStackWebhook, PayStackSignatureVerifyError
 from rest_framework_simplejwt.authentication import JWTAuthentication
+from django.views.decorators.csrf import csrf_exempt
+import stripe
+import json
+from django.conf import settings
 
 env = config("ENV")
 
@@ -518,6 +522,7 @@ class PaystackWebhookView(View):
         return HttpResponse(status=200)
 
 
+
 class MakePaymentView(APIView):
     permission_classes=[IsAuthenticated]
     authentication_classes=[JWTAuthentication]
@@ -551,3 +556,50 @@ class MakePaymentView(APIView):
 
 
 
+# Using Django
+# Replace this endpoint secret with your unique endpoint secret key
+# If you're testing with the CLI, run 'stripe listen' to find the secret key
+# If you defined your endpoint using the API or the Dashboard, check your webhook settings for your endpoint secret: https://dashboard.stripe.com/webhooks
+endpoint_secret = settings.STRIPE_WEBHOOK_SECRET
+
+@csrf_exempt
+def StripeWebhook(request):
+  payload = request.body
+  event = None
+
+  try:
+    event = stripe.Event.construct_from(
+      json.loads(payload), stripe.api_key
+    )
+  except ValueError as e:
+    # Invalid payload
+    return HttpResponse(status=400)
+
+  if endpoint_secret:
+        # Only verify the event if you've defined an endpoint secret
+        # Otherwise, use the basic event deserialized with JSON
+        sig_header = request.headers.get('stripe-signature')
+        try:
+            event = stripe.Webhook.construct_event(
+                payload, sig_header, endpoint_secret
+            )
+        except stripe.error.SignatureVerificationError as e:
+            print('⚠️  Webhook signature verification failed.' + str(e))
+            return Response({
+                'success':True
+            })
+
+  # Handle the event
+  if event.type == 'payment_intent.succeeded':
+    payment_intent = event.data.object # contains a stripe.PaymentIntent
+    # Then define and call a method to handle the successful payment intent.
+    # handle_payment_intent_succeeded(payment_intent)
+  elif event.type == 'payment_method.attached':
+    payment_method = event.data.object # contains a stripe.PaymentMethod
+    # Then define and call a method to handle the successful attachment of a PaymentMethod.
+    # handle_payment_method_attached(payment_method)
+  # ... handle other event types
+  else:
+    print('Unhandled event type {}'.format(event.type))
+
+  return HttpResponse(status=200)
