@@ -1,5 +1,13 @@
-import sys
+import json
+import stripe
+import requests
+import datetime
+import hmac
+import hashlib
 from threading import Thread
+from django.http import JsonResponse, HttpResponse
+from django.views.decorators.csrf import csrf_exempt
+import sys
 from time import sleep
 from django.shortcuts import render
 from django.core.exceptions import ObjectDoesNotExist
@@ -21,8 +29,6 @@ from .serializers import *
 from rest_framework.response import Response
 from django.contrib import messages
 from decouple import config
-from paystackapi.paystack import Paystack
-from paystackapi.transaction import Transaction
 from paystackapi.verification import Verification
 from paystackapi.transfer import Transfer
 from paystackapi.trecipient import TransferRecipient
@@ -36,24 +42,15 @@ import stripe
 import json
 from django.conf import settings
 from .stripe import StripeMakePayment
+from .config import get_paystack_keys, get_paypal_keys, get_stripe_key
 
-env = config("ENV")
-
-if env == 'dev':
-    PAYSTACK_PUBLIC_KEY = config("PAYSTACK_TEST_PUBLIC_KEY")
-    PAYSTACK_SECRET_KEY = config("PAYSTACK_TEST_SECRET_KEY")
-
-elif env == 'prod':
-    PAYSTACK_PUBLIC_KEY = config("PAYSTACK_PUBLIC_KEY")
-    PAYSTACK_SECRET_KEY = config("PAYSTACK_SECRET_KEY")
-
-paystack = Paystack(secret_key=PAYSTACK_SECRET_KEY)
+ENV = config("ENV")
 
 
 def contextObj(request):
     data = {}
     
-    data['public_key'] = PAYSTACK_PUBLIC_KEY
+    data['public_key'] = 'PAYSTACK_PUBLIC_KEY'
 
     return data
 
@@ -438,49 +435,104 @@ class MyTransactions( APIView):
 
 
 
-
-
 class ConfirmPayment(APIView):
     permission_classes = ()
     serializer_class = PaymentSerializer
 
-    def check_payment(request, payment:Payments):
-            reference = request.data['reference']
-            processor = request.data['processor']
-            payment_status = ''
-            if processor == 'paystack':
-                verification_response = Transaction.verify(
-                    reference=payment.reference)
-                if verification_response['data']['status'] == 'success':
-                    payment_status = 'success'
-                else:
-                    payment_status =  verification_response['data']['status']
-            #Write other verification code for other processors
-            if payment_status == 'success':
-                payment.approved = True
-                payment.status = 'success'
-                payment.reference = reference
-                payment.is_paid = True
-                payment.date_time_paid = datetime.datetime.now(utc)
-                payment.date_time_approved = datetime.datetime.now(utc)
-                payment.save()  
-                Thread(target=activate_subscription,args=(payment,)).start()
-            else:
-                payment.status = payment_status
-                payment.save()
+    def verify_paystack(self, reference):
+        """Verify payment through Paystack"""
+        public_key, secret_key = get_paystack_keys()
+        headers = {
+            "Authorization": f"Bearer {secret_key}",
+            "Content-Type": "application/json",
+        }
+        url = f"https://api.paystack.co/transaction/verify/{reference}"
+        response = requests.get(url, headers=headers)
+        data = response.json()
+
+        if data.get("data") and data["data"].get("status") == "success":
+            return "success"
+        return data.get("data", {}).get("status", "failed")
+
+    def verify_stripe(self, reference):
+        """Verify payment through Stripe"""
+        stripe.api_key = get_stripe_key()
+        try:
+            session = stripe.checkout.Session.retrieve(reference)
+            if session.payment_status == "paid":
+                return "success"
+            return session.payment_status
+        except Exception as e:
+            return str(e)
+
+    def verify_paypal(self, reference):
+        """Verify payment through PayPal"""
+        paypal_conf = get_paypal_keys()
+        try:
+            # Get OAuth token
+            auth_response = requests.post(
+                f"{paypal_conf['base']}/v1/oauth2/token",
+                auth=(paypal_conf["client_id"], paypal_conf["secret"]),
+                data={"grant_type": "client_credentials"},
+            )
+            access_token = auth_response.json().get("access_token")
+
+            headers = {
+                "Authorization": f"Bearer {access_token}",
+                "Content-Type": "application/json",
+            }
+            order_url = f"{paypal_conf['base']}/v2/checkout/orders/{reference}"
+            order_response = requests.get(order_url, headers=headers)
+            order_data = order_response.json()
+
+            if order_data.get("status") == "COMPLETED":
+                return "success"
+            return order_data.get("status", "failed")
+        except Exception as e:
+            return str(e)
+
+    def check_payment(self, request, payment: Payments):
+        """Handles payment verification and updates record"""
+        processor = request.data.get("processor")
+        reference = request.data.get("reference")
+        payment_status = "failed"
+
+        if processor == "paystack":
+            payment_status = self.verify_paystack(reference)
+        elif processor == "stripe":
+            payment_status = self.verify_stripe(reference)
+        elif processor == "paypal":
+            payment_status = self.verify_paypal(reference)
+
+        if payment_status == "success":
+            payment.approved = True
+            payment.status = "success"
+            payment.reference = reference
+            payment.is_paid = True
+            payment.date_time_paid = datetime.datetime.now(utc)
+            payment.date_time_approved = datetime.datetime.now(utc)
+            payment.save()
+            Thread(target=activate_subscription, args=(payment,)).start()
+        else:
+            payment.status = payment_status
+            payment.save()
 
     def post(self, request):
-        reference = request.data['reference']
+        reference = request.data.get("reference")
         try:
-            payment = Payments.objects.get(reference=reference,is_deleted=False)
+            payment = Payments.objects.get(reference=reference, is_deleted=False)
         except ObjectDoesNotExist:
-            return Response({'status':'error','error':'Payment not found'}, status=status.HTTP_404_NOT_FOUND)
-        Thread(target=self.check_payment,args=(request, payment)).start()
-        return Response({'status':'success'})
+            return Response(
+                {"status": "error", "error": "Payment not found"},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        Thread(target=self.check_payment, args=(request, payment)).start()
+        return Response({"status": "success"})
 
 class PaystackWebhookView(View):
     def post(self, request, *args, **kwargs):
-        paystack_secret = PAYSTACK_SECRET_KEY
+        paystack_public, paystack_secret = get_paystack_keys
         payload = request.body
         signature_header = request.META["HTTP_X_PAYSTACK_SIGNATURE"]
 
@@ -606,54 +658,3 @@ class MakePaymentView(APIView):
         
 
 
-# Using Django
-# Replace this endpoint secret with your unique endpoint secret key
-# If you're testing with the CLI, run 'stripe listen' to find the secret key
-# If you defined your endpoint using the API or the Dashboard, check your webhook settings for your endpoint secret: https://dashboard.stripe.com/webhooks
-endpoint_secret = settings.STRIPE_WEBHOOK_SECRET
-
-@csrf_exempt
-def StripeWebhook(request):
-  payload = request.body
-  print('BODY', payload)
-  event = None
-
-  try:
-    event = stripe.Event.construct_from(
-      json.loads(payload), stripe.api_key
-    )
-
-    
-  except ValueError as e:
-    # Invalid payload
-    return HttpResponse(status=400)
-
-  print(event)
-  if endpoint_secret:
-        # Only verify the event if you've defined an endpoint secret
-        # Otherwise, use the basic event deserialized with JSON
-        sig_header = request.headers.get('stripe-signature')
-        try:
-            event = stripe.Webhook.construct_event(
-                payload, sig_header, endpoint_secret
-            )
-        except stripe.error.SignatureVerificationError as e:
-            print('⚠️  Webhook signature verification failed.' + str(e))
-            return Response({
-                'success':True
-            })
-
-  # Handle the event
-  if event.type == 'payment_intent.succeeded':
-    payment_intent = event.data.object # contains a stripe.PaymentIntent
-    # Then define and call a method to handle the successful payment intent.
-    # handle_payment_intent_succeeded(payment_intent)
-  elif event.type == 'payment_method.attached':
-    payment_method = event.data.object # contains a stripe.PaymentMethod
-    # Then define and call a method to handle the successful attachment of a PaymentMethod.
-    # handle_payment_method_attached(payment_method)
-  # ... handle other event types
-  else:
-    print('Unhandled event type {}'.format(event.type))
-
-  return HttpResponse(status=200)
