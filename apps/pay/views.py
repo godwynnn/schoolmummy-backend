@@ -35,6 +35,7 @@ from django.views.decorators.csrf import csrf_exempt
 import stripe
 import json
 from django.conf import settings
+from .stripe import StripeMakePayment
 
 env = config("ENV")
 
@@ -523,7 +524,7 @@ class PaystackWebhookView(View):
 
 
 
-class MakePaymentView(APIView):
+class InitiatePaymentView(APIView):
     permission_classes=[IsAuthenticated]
     authentication_classes=[JWTAuthentication]
     def post(self,request):
@@ -551,9 +552,55 @@ class MakePaymentView(APIView):
         
         except Exception as e:
             return Response({
-                'message':'error occured at {e}'
+                'message':'error occured at {e}',
+                'status':'failed'
             },status=status.HTTP_400_BAD_REQUEST)
 
+
+class MakePaymentView(APIView):
+    def post(self,request,id):
+        try:
+            gateway=str(request.data.get('gateway',None)).strip().lower()
+
+            if gateway is not None:
+                if gateway in ['paystack','stripe','paypal']:
+                    subscription=MonthlySubscription.objects.get(id=id)
+
+                    if gateway == 'stripe':
+                        response =StripeMakePayment(amount=subscription.payment.amount,
+                                          currency=subscription.payment.currency,
+                                          package=subscription.payment.name
+                                          )
+                        
+                        return Response({
+                            'data': response
+                        },status=status.HTTP_200_OK)
+            
+                        
+                    elif gateway == 'paystack':
+                        pass
+
+                    elif gateway == 'paypal':
+                        pass
+
+                else:
+
+                    return Response({
+                            'error':'Invalid Payment Gateway',
+                            'status':'failed'
+                        },status=status.HTTP_406_NOT_ACCEPTABLE)
+            else:
+
+                    return Response({
+                            'error':'Select a payment gateway'
+                        },status=status.HTTP_406_NOT_ACCEPTABLE)
+            
+        
+        except Exception as e:
+            return Response({
+                'error':'error occured at {e}'
+            },status=status.HTTP_400_BAD_REQUEST)
+        
 
 
 # Using Django
