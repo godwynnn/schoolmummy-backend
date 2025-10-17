@@ -132,7 +132,7 @@ class Payments(models.Model):
         if not self.reference:
             exist = True
             while exist:
-                reference = get_random_string(50)
+                reference = get_random_string(20)
                 try:                
                     Payments.objects.get(reference=reference)
 

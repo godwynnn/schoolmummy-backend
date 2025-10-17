@@ -10,8 +10,8 @@ urlpatterns = [
     path('check-account-number', payviews.CheckAccountNumber.as_view(),name='check_account_number'),
     path("payments", payviews.Payment.as_view(),name='make_payment'),
     path("webhook/paystack", payviews.PaystackWebhookView.as_view()),
-    path("webhook/stripe", payviews.stripe_webhook),
-    path("webhook/paypal", payviews.paypal_webhook),
+    # path("webhook/stripe", payviews.stripe_webhook),
+    # path("webhook/paypal", payviews.paypal_webhook),
     path("subscribe", payviews.Subscribe.as_view(),name='subscribe'),
     path('confirm', payviews.ConfirmPayment.as_view(),name='confirm_payment'),
     path('cancel-payment/<str:pay_id>', payviews.CancelPayment.as_view(),name='cancel_payment'),
@@ -19,8 +19,8 @@ urlpatterns = [
     path('initiate/<str:id>', payviews.MakePaymentView.as_view(),name='proceed_payment'),
     path('webhook/stripe', payviews.StripeWebhook,name='stripe_webhook'),
 
-  path("stripe-init/", payviews.initialize_stripe_payment, name="stripe-init"),
-    path("paypal-init/", payviews.initialize_paypal_payment, name="paypal-create"),
-    path("paystack-init/", payviews.initialize_paystack_payment),
+#   path("stripe-init/", payviews.initialize_stripe_payment, name="stripe-init"),
+    # path("paypal-init/", payviews.initialize_paypal_payment, name="paypal-create"),
+    # path("paystack-init/", payviews.initialize_paystack_payment),
     # path("capture-paypal-order/", payviews.CapturePayPalOrder.as_view(), name="paypal-capture"),
 ]

@@ -41,7 +41,7 @@ from django.views.decorators.csrf import csrf_exempt
 import stripe
 import json
 from django.conf import settings
-from .stripe import StripeMakePayment
+from .stripeUtils import StripeMakePayment
 from .config import get_paystack_keys, get_paypal_keys, get_stripe_key
 
 ENV = config("ENV")
@@ -624,7 +624,8 @@ class MakePaymentView(APIView):
                     if gateway == 'stripe':
                         response =StripeMakePayment(amount=subscription.payment.amount,
                                           currency=subscription.payment.currency,
-                                          package=subscription.payment.name
+                                          package=subscription.payment.name,
+                                          reference_id=subscription.payment.reference,
                                           )
                         
                         return Response({
@@ -658,3 +659,81 @@ class MakePaymentView(APIView):
         
 
 
+# Using Django
+# Replace this endpoint secret with your unique endpoint secret key
+# If you're testing with the CLI, run 'stripe listen' to find the secret key
+# If you defined your endpoint using the API or the Dashboard, check your webhook settings for your endpoint secret: https://dashboard.stripe.com/webhooks
+endpoint_secret = settings.STRIPE_WEBHOOK_SECRET
+
+@csrf_exempt
+def StripeWebhook(request):
+  payload = request.body
+  
+
+  event = None
+
+  try:
+    event = stripe.Event.construct_from(
+      json.loads(payload), stripe.api_key
+    )
+
+    
+  except ValueError as e:
+    # Invalid payload
+    return HttpResponse(status=400)
+
+  print(event)
+  if endpoint_secret:
+        # Only verify the event if you've defined an endpoint secret
+        # Otherwise, use the basic event deserialized with JSON
+        sig_header = request.headers.get('stripe-signature')
+        try:
+            event = stripe.Event.construct_from(json.loads(payload), settings.STRIPE_SECRET_KEY)
+    #         event = stripe.Event.construct_from(
+    #      json.loads(payload), stripe.api_key
+    #   )
+        except stripe.error.SignatureVerificationError as e:
+            print('⚠️  Webhook signature verification failed.' + str(e))
+            return Response({
+                'success':True
+            })
+
+  # Handle the event
+  if event.type == 'checkout.session.completed':
+      session = event["data"]["object"]
+
+      subscription=MonthlySubscription.objects.get(
+          payment__reference=str(session["metadata"]["reference_id"]).strip())
+      
+      subscription.payment.approved=True
+      subscription.payment.is_paid=True
+      subscription.payment.status='success'
+      subscription.payment.save()
+
+      subscription.is_active=True
+      subscription.save()
+
+
+  elif event.type == 'checkout.session.async_payment_succeeded':
+      pass
+      
+  elif event.type == 'checkout.session.async_payment_failed':
+      pass
+  
+
+  elif event.type == 'checkout.session.async_payment_failed':
+      pass
+
+  if event.type == 'payment_intent.succeeded':
+    payment_intent = event.data.object # contains a stripe.PaymentIntent
+    # Then define and call a method to handle the successful payment intent.
+    # handle_payment_intent_succeeded(payment_intent)
+  elif event.type == 'payment_method.attached':
+    payment_method = event.data.object # contains a stripe.PaymentMethod
+    # Then define and call a method to handle the successful attachment of a PaymentMethod.
+    # handle_payment_method_attached(payment_method)
+  # ... handle other event types
+  else:
+    print('Unhandled event type {}'.format(event.type))
+
+  return HttpResponse(status=200)

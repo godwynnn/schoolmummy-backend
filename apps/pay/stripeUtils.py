@@ -1,7 +1,7 @@
 import stripe
 from django.conf import settings
 stripe.api_key = settings.STRIPE_SECRET_KEY 
-def StripeMakePayment(amount,currency,package):
+def StripeMakePayment(amount,currency,package,reference_id):
     session = stripe.checkout.Session.create(
     line_items=[{
       'price_data': {
@@ -16,6 +16,9 @@ def StripeMakePayment(amount,currency,package):
     mode='payment',
     success_url='http://localhost:4242/success',
     cancel_url='http://localhost:4242/cancel',
+    metadata={
+            'reference_id': reference_id,
+        }
   )
 
     return session.url, 303
