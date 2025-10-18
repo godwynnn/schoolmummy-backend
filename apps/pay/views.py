@@ -618,14 +618,14 @@ class MakePaymentView(APIView):
     authentication_classes=[JWTAuthentication]
     def post(self,request,id):
         try:
-            gateway=str(request.data.get('gateway',None)).strip().lower()
+            processcor=str(request.data.get('processcor',None)).strip().lower()
 
-            if gateway is not None:
-                if gateway in ['paystack','stripe','paypal']:
+            if processcor is not None:
+                if processcor in ['paystack','stripe','paypal']:
                     subscription=MonthlySubscription.objects.get(id=id)
                     
                     response=None
-                    if gateway == 'stripe':
+                    if processcor == 'stripe':
                         response =StripeMakePayment(amount=subscription.payment.amount,
                                           currency=subscription.payment.currency,
                                           package=subscription.payment.name,
@@ -635,7 +635,7 @@ class MakePaymentView(APIView):
                         
             
                         
-                    elif gateway == 'paystack':
+                    elif processcor == 'paystack':
                         response=initialize_paystack_payment(
                             amount=subscription.payment.amount,
                                           currency=subscription.payment.currency,
@@ -646,7 +646,7 @@ class MakePaymentView(APIView):
                         
                         
             
-                    elif gateway == 'paypal':
+                    elif processcor == 'paypal':
                         response=initialize_paypal_payment(
                             amount=subscription.payment.amount,
                                           currency=subscription.payment.currency,
