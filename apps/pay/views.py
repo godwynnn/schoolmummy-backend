@@ -43,6 +43,9 @@ import json
 from django.conf import settings
 from .stripeUtils import StripeMakePayment
 from .config import get_paystack_keys, get_paypal_keys, get_stripe_key
+from .paystackUtils import initialize_paystack_payment
+from .paypalUtils import initialize_paypal_payment
+
 
 ENV = config("ENV")
 
@@ -615,29 +618,47 @@ class MakePaymentView(APIView):
     authentication_classes=[JWTAuthentication]
     def post(self,request,id):
         try:
-            processor=str(request.data.get('processor',None)).strip().lower()
+            gateway=str(request.data.get('gateway',None)).strip().lower()
 
-            if processor is not None:
-                if processor in ['paystack','stripe','paypal']:
+            if gateway is not None:
+                if gateway in ['paystack','stripe','paypal']:
                     subscription=MonthlySubscription.objects.get(id=id)
-
-                    if processor == 'stripe':
+                    
+                    response=None
+                    if gateway == 'stripe':
                         response =StripeMakePayment(amount=subscription.payment.amount,
                                           currency=subscription.payment.currency,
                                           package=subscription.payment.name,
                                           reference_id=subscription.payment.reference,
                                           )
                         
-                        return Response({
-                            'data': response
-                        },status=status.HTTP_200_OK)
+                        
             
                         
-                    elif processor == 'paystack':
-                        pass
+                    elif gateway == 'paystack':
+                        response=initialize_paystack_payment(
+                            amount=subscription.payment.amount,
+                                          currency=subscription.payment.currency,
+                                          package=subscription.payment.name,
+                                          reference_id=subscription.payment.reference,
+                                          email=subscription.user.email
+                        )
+                        
+                        
+            
+                    elif gateway == 'paypal':
+                        response=initialize_paypal_payment(
+                            amount=subscription.payment.amount,
+                                          currency=subscription.payment.currency,
+                                          package=subscription.payment.name,
+                                          reference_id=subscription.payment.reference,
+                                          email=subscription.user.email
+                        )
+                        
 
-                    elif processor == 'paypal':
-                        pass
+                    return Response({
+                            'data': response
+                        },status=status.HTTP_200_OK)
 
                 else:
 
@@ -738,3 +759,8 @@ def StripeWebhook(request):
     print('Unhandled event type {}'.format(event.type))
 
   return HttpResponse(status=200)
+
+
+
+
+
