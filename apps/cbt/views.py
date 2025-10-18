@@ -256,6 +256,8 @@ class CreateQuestionsByAiView(APIView):
                                 for question in questions:
                                     # print(data)
                                     if  str(question.title).strip() not in list(map(lambda x: x['title'],data)):
+                                        if len(data) >= test.no_of_questions:
+                                                break
                                         test.questions.add(question)
                                         data.append(QuestionSerializer(question).data)
                                     else:
