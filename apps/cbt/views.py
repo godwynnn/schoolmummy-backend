@@ -12,6 +12,7 @@ import math
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from .decorators import IsParticipant
 from django.utils.decorators import method_decorator
+
 # Create your views here.
 
 
@@ -242,15 +243,40 @@ class CreateQuestionsByAiView(APIView):
                                     topic=topic,
                                     # raw_response=raw_reponse
                                 )
+                                test.questions.add(question)
                                 data.append(QuestionSerializer(question).data)
                             
 
                         else:
-                            # print(topic.title)
+                            print('ok')
                             if len(data) >= test.no_of_questions:
                                     break
-                            data.extend(QuestionSerializer(Question.objects.filter(topic=topic),many=True).data)
-                            continue
+                            else:
+                                questions=Question.objects.filter(topic=topic)
+                                for question in questions:
+                                    # print(data)
+                                    if  str(question.title).strip() not in list(map(lambda x: x['title'],data)):
+                                        test.questions.add(question)
+                                        data.append(QuestionSerializer(question).data)
+                                    else:
+                                        prompt=f'Generate {ques_per_each} {test.subject} for {test.school_class.name} related to {topic.title},'
+                                        res,raw_reponse=generate_from_prompt(prompt)
+                                        for item in res:
+                                            if len(data) >= test.no_of_questions:
+                                                break
+                                            question=Question.objects.create(
+                                                title=item['question'],
+                                                answer=item['answer'],
+                                                options=item['options'],
+                                                topic=topic,
+                                                # raw_response=raw_reponse
+                                            )
+                                            test.questions.add(question)
+                                            data.append(QuestionSerializer(question).data)
+                                    
+                    
+                test.save()
+                                    
                     
 
             else:
@@ -270,6 +296,8 @@ class CreateQuestionsByAiView(APIView):
                             topic=topic,
                             # raw_response=raw_reponse
                         )
+                        test.questions.add(question)
+                        test.save()
                         data.append(QuestionSerializer(question).data)
         
             return Response({
@@ -365,7 +393,9 @@ class TakeTestView(APIView):
             serializer=TestSerializer(test,many=False).data
             questions=[]
             for item in serializer['questions']:
-                questions.append(QuestionSerializer(Question.objects.get(id=item),many=False).data)
+                question=QuestionSerializer(Question.objects.get(id=item)).data
+                question['topic']=TopicSerializer(Topics.objects.get(id=question['topic']),many=False).data
+                questions.append(question)
             serializer['questions']=questions
             return Response({
                 'data':serializer,
