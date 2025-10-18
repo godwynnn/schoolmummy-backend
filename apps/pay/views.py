@@ -615,13 +615,13 @@ class MakePaymentView(APIView):
     authentication_classes=[JWTAuthentication]
     def post(self,request,id):
         try:
-            gateway=str(request.data.get('gateway',None)).strip().lower()
+            processor=str(request.data.get('processor',None)).strip().lower()
 
-            if gateway is not None:
-                if gateway in ['paystack','stripe','paypal']:
+            if processor is not None:
+                if processor in ['paystack','stripe','paypal']:
                     subscription=MonthlySubscription.objects.get(id=id)
 
-                    if gateway == 'stripe':
+                    if processor == 'stripe':
                         response =StripeMakePayment(amount=subscription.payment.amount,
                                           currency=subscription.payment.currency,
                                           package=subscription.payment.name,
@@ -633,10 +633,10 @@ class MakePaymentView(APIView):
                         },status=status.HTTP_200_OK)
             
                         
-                    elif gateway == 'paystack':
+                    elif processor == 'paystack':
                         pass
 
-                    elif gateway == 'paypal':
+                    elif processor == 'paypal':
                         pass
 
                 else:
@@ -708,6 +708,8 @@ def StripeWebhook(request):
       subscription.payment.approved=True
       subscription.payment.is_paid=True
       subscription.payment.status='success'
+      subscription.payment.date_time_paid = datetime.datetime.now(utc)
+      subscription.payment.date_time_approved = datetime.datetime.now(utc)
       subscription.payment.save()
 
       subscription.is_active=True
