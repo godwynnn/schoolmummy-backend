@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from apps.academy.models import Campus, SchoolClass, School, Section, Session, Subject, Term
+from apps.academy.models import Campus, SchoolClass, School, Section, Session, Subject
 from apps.account.models import Plan
 from apps.authentication.models import User
 from apps.authentication.serializers import UserSerializer
@@ -194,7 +194,6 @@ class ScoreSerializer(serializers.ModelSerializer):
         representation['subject'] = SubjectSerializer(instance.subject,many=False).data
         representation['student'] = StudentSchoolProfileSerializer(instance.student_school_profile,many=False).data if instance.student_school_profile else None
         representation['student_class'] = ClassSerializer(instance.student_class,many=False).data if instance.student_class else None
-        representation['academic_cycle'] = TermSerializer(instance.academic_cycle,many=False).data if instance.academic_cycle else None
         user = User.objects.get(id=instance.student_school_profile.student.user.id) if instance.student_school_profile else None
         representation['first_name']=user.first_name
         representation['last_name'] = user.last_name
@@ -269,16 +268,7 @@ class SessionSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
-class TermSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Term
-        fields = '__all__'
 
-
-    def to_representation(self, instance):
-        representation = super().to_representation(instance)
-        representation['session'] = SessionSerializer(instance.session,many=False).data
-        return representation
 
 class ReportSerializer(serializers.ModelSerializer):
     class Meta:
@@ -292,7 +282,6 @@ class ReportSerializer(serializers.ModelSerializer):
         representation['class'] = ClassSerializer(instance.student_class,many=False).data
         representation['campus'] = CampusSerializer(instance.student_school_profile.campus,many=False).data
         representation['school'] = SchoolSerializer(instance.student_school_profile.campus.school,many=False).data
-        representation['academic_cycle'] = TermSerializer(instance.academic_cycle,many=False).data
         representation['str'] = f'{instance.student_class.section.name} {instance.student_class.index}  {instance.academic_cycle.name}'
         return representation
     

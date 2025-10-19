@@ -224,7 +224,7 @@ class CancelPayment( APIView):
     def get(self, request, pay_id):
         context = contextObj(request)
         try:
-            payment = Payments.objects.get(
+            payment = Payment.objects.get(
                 payment_id=pay_id,status='pending',is_deleted=False, user=request.user)
             context['payment'] = payment
         except ObjectDoesNotExist:
@@ -240,7 +240,7 @@ class CancelPayment( APIView):
     def post(self, request, pay_id):
         # serializer_class = PaymentSerializer(data=request.data)
         try:
-            payment = Payments.objects.get(
+            payment = Payment.objects.get(
                 payment_id=pay_id,is_deleted=False, user=request.user)
             data = {'status': 'success', 'canceled': True, }
             if payment.service=='Academy':

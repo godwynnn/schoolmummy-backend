@@ -835,7 +835,6 @@ class TeacherInviteView(APIView):
 
 class InviteTeacherView(APIView):
     permission_classes = ([IsAuthenticated])
-    permission_classes = ([IsAuthenticated])
 
     def post(self, request):
         email = str(request.data['teacher_email']).lower()

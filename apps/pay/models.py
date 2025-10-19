@@ -1,27 +1,11 @@
-from email.policy import default
 from django.db import models
-from django.utils.text import slugify
-from django.urls import reverse
-from django.core.validators import (
-    get_available_image_extensions,
-    FileExtensionValidator,
-)
 from apps.authentication.models import User
-from django.forms import ModelForm
-from django import forms
-import datetime
-from django.shortcuts import get_object_or_404
-from random import random
-from tinymce.models import HTMLField
-import os
-import base64
-from django.conf import settings
+from datetime import datetime
 from django.core.exceptions import ObjectDoesNotExist
 # from users import models as cmodels
-from django.utils.timezone import now
 from django.utils.crypto import get_random_string
-
 from apps.utils.uuid_generator import generate_custom_id
+from django.utils import timezone
 
 
 
@@ -85,69 +69,222 @@ class Banks(models.Model):
         
         db_table = 'banks'
 
-class Payments(models.Model):
-    id = models.CharField(
-        primary_key=True,
-        max_length=50,
-        default=generate_custom_id,
-        editable=False,
-    )
-    user=models.ForeignKey(User,on_delete=models.SET_NULL,null=True,blank=True)
-    amount = models.IntegerField(default=0,blank=True)
-    name=models.CharField(max_length=100,null=True,blank=True)
-    screenshot = models.ImageField(blank=True,default='')
-    reference = models.CharField(max_length=100,default='', blank=True,)
-    date_time_added = models.DateTimeField(auto_now=True)
-    date_time_approved = models.DateTimeField(null=True)
-    date_time_paid = models.DateTimeField(null=True)
-    updated = models.BooleanField(default=False)
-    approved = models.BooleanField(default=False)
-    is_deleted = models.BooleanField(default=False)
-    is_paid = models.BooleanField(default=False)
-    type = models.CharField(max_length =225, choices=(('cheque','Cheque'), ('bank transfer','Bank transfer'),('online','Online'), ('pos','P.O.S')), default='',blank=False)
-    comment = models.CharField(default='No Comment',max_length=500,blank=True)
-    purpose = models.CharField(default='',max_length=500,blank=True)
-    service = models.CharField(default='',max_length=500,blank=True)
-    currency = models.CharField(default='',max_length=10,blank=True)
-    status = models.CharField(default='pending',choices=(('success','success'),('failed','failed'),('pending','pending')),max_length=500,blank=True)
-    # service = models.ForeignKey(Services,on_delete=models.SET_NULL,null=True,blank=True)
-    delete_reason = models.CharField(max_length=100,default='', blank=True,)
 
-    class Meta:
-        
-        db_table = 'payments'
+PROCESSORS = (
+    ('paystack', 'Paystack'),
+    ('stripe', 'Stripe'),
+    ('paypal', 'PayPal'),
+    ('manual', 'Manual'),
+)
 
+PAYMENT_TYPES = (
+    ('cheque', 'Cheque'),
+    ('bank_transfer', 'Bank Transfer'),
+    ('online', 'Online'),
+    ('pos', 'P.O.S'),
+)
+
+PAYMENT_STATUS = (
+    ('pending', 'Pending'),
+    ('success', 'Success'),
+    ('failed', 'Failed'),
+    ('expired', 'Expired'),
+)
+
+
+def generate_unique_reference():
+    """Generate a truly unique reference for online payment."""
+    while True:
+        reference = get_random_string(16).upper()
+        if not Payment.objects.filter(reference=reference).exists():
+            return reference
+
+
+class PaymentAttempt(models.Model):
+    """
+    Represents each attempt to pay for a subscription or any service.
+    """
+    id = models.CharField(primary_key=True, max_length=50, default=get_random_string, editable=False)
+    user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
+    amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    reference = models.CharField(max_length=100, unique=True, blank=True)
+    processor = models.CharField(max_length=20, choices=PROCESSORS, blank=True, default='')
+    processor_payment_id = models.CharField(max_length=200, blank=True, default='')
+    currency = models.CharField(max_length=10, default='NGN', blank=True)
+    status = models.CharField(max_length=50, choices=PAYMENT_STATUS, default='pending')
+    is_successful = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def save(self, *args, **kwargs):
+        # Generate unique reference if not set
+        if not self.reference:
+            while True:
+                ref = get_random_string(50)
+                if not PaymentAttempt.objects.filter(reference=ref).exists():
+                    self.reference = ref
+                    break
+        super().save(*args, **kwargs)
 
     def __str__(self):
-        return self.reference + ' '+ str(self.amount)
-    
-    
+        return f"{self.reference} - {self.processor} - {self.status}"
 
-    def save(self,*args, **kwargs):
-        # self.formatted_amount = '{:,.2f}'.format(self.amount)
-        if self.name.lower() == 'basic':
-            self.amount=4000
-        elif self.name.lower() == 'premium':
-            self.amount=7000
+
+class Payment(models.Model):
+    id = models.CharField(primary_key=True, max_length=50, default=get_random_string, editable=False)
+    user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
+    amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    name = models.CharField(max_length=100, null=True, blank=True)
+    reference = models.CharField(max_length=100, unique=True, blank=True)
+    processor = models.CharField(max_length=20, choices=PROCESSORS, blank=True, default='')
+    processor_payment_id = models.CharField(max_length=200, blank=True, default='')  # Processor’s internal ID
+    currency = models.CharField(max_length=10, default='NGN', blank=True)
+    status = models.CharField(max_length=50, choices=PAYMENT_STATUS, default='pending')
+    is_paid = models.BooleanField(default=False)
+    approved = models.BooleanField(default=False)
+    is_deleted = models.BooleanField(default=False)
+    date_time_added = models.DateTimeField(auto_now_add=True)
+    date_time_paid = models.DateTimeField(null=True, blank=True)
+    date_time_approved = models.DateTimeField(null=True, blank=True)
+
+    def save(self, *args, **kwargs):
+        # Auto-generate unique reference if not set
         if not self.reference:
             exist = True
             while exist:
-                reference = get_random_string(50)
-                try:                
-                    Payments.objects.get(reference=reference)
-
-                except ObjectDoesNotExist:
-                    self.reference=reference
+                ref = get_random_string(50)
+                if not Payment.objects.filter(reference=ref).exists():
+                    self.reference = ref
                     exist = False
-                    break
-        
-        super(Payments,self).save()
+        super().save(*args, **kwargs)
 
-    def delete(self):
+    def __str__(self):
+        return f"{self.reference} - {self.amount}"
+
+    class Meta:
+        db_table = 'payments'
+        ordering = ['-date_time_added']
+
+    def __str__(self):
+        return f"{self.reference} - {self.amount} ({self.processor or 'N/A'})"
+
+    def save(self, *args, **kwargs):
+        # Auto-generate amount for known plans
+        if self.name:
+            plan = self.name.lower().strip()
+            if plan == 'basic':
+                self.amount = 4000
+            elif plan == 'premium':
+                self.amount = 7000
+
+        # Generate unique reference if missing
+        if not self.reference:
+            self.reference = generate_unique_reference()
+
+        # Auto-mark paid if status is success
+        if self.status == 'success' and not self.is_paid:
+            self.is_paid = True
+            self.date_time_paid = datetime.now()
+
+        super().save(*args, **kwargs)
+
+    def mark_as_paid(self, processor_id=None):
+        """Convenience method for confirming successful payment."""
+        self.status = 'success'
+        self.is_paid = True
+        self.date_time_paid = datetime.now()
+        if processor_id:
+            self.processor_payment_id = processor_id
+        self.save(update_fields=['status', 'is_paid', 'date_time_paid', 'processor_payment_id'])
+
+    def soft_delete(self, reason=''):
+        """Soft delete the payment record instead of removing it."""
         self.is_deleted = True
+        self.delete_reason = reason
+        self.save(update_fields=['is_deleted', 'delete_reason'])
 
-        super(Payments,self).save()
 
+
+
+class MonthlySubscription(models.Model):
+    id = models.CharField(primary_key=True, max_length=50, default=get_random_string, editable=False)
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    
+    # The successful payment
+    payment = models.ForeignKey(Payment, null=True, blank=True, on_delete=models.SET_NULL)
+    
+    # All attempts (successful or failed)
+    payment_attempts = models.ManyToManyField(PaymentAttempt, blank=True, related_name="subscriptions")
+
+    start_date = models.DateField(null=True)
+    expiry_date = models.DateField(null=True)
+    is_active = models.BooleanField(default=False)
+    is_expired = models.BooleanField(default=False)
+    is_used = models.BooleanField(default=False)
+    expire_notification_sent = models.BooleanField(default=False)
+    date_time_added = models.DateTimeField(default=timezone.now)
+
+
+    def __str__(self):
+        return f"{self.user} - {self.start_date} to {self.expiry_date}"
+
+
+
+    class Meta:
+        
+        db_table = 'monthly_subscriptions'
+
+
+    def __str__(self):
+        try:
+            return f"{self.user.get_full_name()}"
+        except Exception:
+            return str(self.id)
+        
+
+    def save(self,*args,**kwargs):
+        if self.expiry_date:
+            if self.expiry_date < datetime.now().date():
+                self.is_active = False
+                self.is_expired = True  
+                self.is_used = True  
+            else:
+                self.is_active = True
+                self.is_expired = False  
+                self.is_used = False  
+        super(MonthlySubscription,self).save()
+
+
+
+class PaymentWebhookLog(models.Model):
+    """
+    Stores every webhook event received from payment processors.
+    Useful for auditing, debugging, and preventing duplicate processing.
+    """
+    id = models.CharField(primary_key=True, max_length=50, default=generate_custom_id, editable=False)
+    processor = models.CharField(max_length=50)
+    event_type = models.CharField(max_length=100, blank=True)
+    reference = models.CharField(max_length=100, blank=True)
+    raw_payload = models.JSONField()
+    status_code = models.IntegerField(default=200)
+    processed = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    processed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'payment_webhook_logs'
+        ordering = ['-created_at']
+
+    def mark_processed(self):
+        """Mark webhook as processed successfully."""
+        self.processed = True
+        self.processed_at = timezone.now()  
+        self.save(update_fields=["processed", "processed_at"])
+
+    def __str__(self):
+        return f"{self.processor.upper()} - {self.event_type} - {self.reference or 'N/A'}"
+    
+    
 class Transfers(models.Model):
     id = models.CharField(
         primary_key=True,
@@ -219,7 +356,7 @@ class PartnerCommisions(models.Model):
     purpose = models.CharField(default='',max_length=500,blank=True)
     service = models.CharField(default='',max_length=500,blank=True)
     currency = models.CharField(default='',max_length=10,blank=True)
-    payment = models.ForeignKey(Payments,on_delete=models.SET_NULL,null=True,blank=True)
+    payment = models.ForeignKey(Payment,on_delete=models.SET_NULL,null=True,blank=True)
     is_paid = models.BooleanField(default=False)
 
 
@@ -244,47 +381,3 @@ class PartnerCommisions(models.Model):
                     exist = False
                     break
         super(PartnerCommisions,self).save()
-
-
-class MonthlySubscription(models.Model):
-    id = models.CharField(
-        primary_key=True,
-        max_length=50,
-        default=generate_custom_id,
-        editable=False,
-    )
-    
-    user = models.ForeignKey(User, default='',on_delete=models.CASCADE, auto_created=True)
-    payment = models.ForeignKey(Payments,null=True,on_delete=models.SET_NULL,  default='', blank=True,max_length=200 )
-    date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
-    start_date = models.DateField(null=True)
-    expiry_date = models.DateField(null=True)
-    is_expired = models.BooleanField(default=False)
-    is_active = models.BooleanField(default=False)
-    is_used = models.BooleanField(default=False)
-    expire_notification_sent = models.BooleanField(default=False)
-
-
-    class Meta:
-        
-        db_table = 'monthlysubscriptions'
-
-
-    def __str__(self):
-        try:
-            return f"{self.user.get_full_name()}"
-        except Exception:
-            return str(self.id)
-        
-
-    def save(self,*args,**kwargs):
-        if self.expiry_date:
-            if self.expiry_date < datetime.datetime.now().date():
-                self.is_active = False
-                self.is_expired = True  
-                self.is_used = True  
-            else:
-                self.is_active = True
-                self.is_expired = False  
-                self.is_used = False  
-        super(MonthlySubscription,self).save()

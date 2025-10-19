@@ -7,18 +7,16 @@ from django.utils import timezone
 from django.template.loader import render_to_string
 from django.contrib.auth.models import User
 from django.core.exceptions import ObjectDoesNotExist
-from django.db.models import Q
 
 from decouple import config
 from paystackapi.paystack import Paystack
-from paystackapi.transaction import Transaction
 
 from apps.account.models import Plan
 from apps.administrator.models import Administrator
-from apps.email.models import ApprovalCode, Email, ScheduledEmail, get_all_receivers
-from apps.academy.models import Class, Session, Term
+from apps.email.models import ScheduledEmail
+from apps.academy.models import Session, Term
 from apps.email.email_sender import sendmail
-from apps.pay.models import MonthlySubscription, Payments
+from apps.pay.models import MonthlySubscription, Payment
 from .threads import TaskRunner
 
 
@@ -235,7 +233,7 @@ class CreateAdminMonthlySubscriptions:
                     plan_for_invoice = plan_changes.filter(
                         date_time_added__lte=invoice_end
                     ).last()
-                    payment = Payments.objects.create(
+                    payment = Payment.objects.create(
                         user=admin.user,
                         amount=round(total_amount, 2),
                         purpose=f"{invoice_start.strftime('%B %Y')}, {plan_for_invoice.name} Subscription",

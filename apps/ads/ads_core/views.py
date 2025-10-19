@@ -185,7 +185,7 @@ class MilestonePayment( TemplateView):
             if milestone.payment:
                 payment = milestone.payment
             else:
-                payment = Payments.objects.create(
+                payment = Payment.objects.create(
                     user=user, purpose=f'{milestone.website.title} - Milestone {milestone.index}', amount=milestone.amount)
                 milestone.payment = payment
                 milestone.save()
@@ -207,7 +207,7 @@ class AddonPayment( TemplateView):
             addonpayments = AddonSubscriptions.objects.filter(
                 addon=addon, payment__is_paid=False)
             addonpayments.delete()
-            payment = Payments.objects.create(
+            payment = Payment.objects.create(
                 user=user, purpose=f'{addon.name} - {website.title}', amount=addon.amount)
             addonpayment = AddonSubscriptions.objects.create(
                 addon=addon, payment=payment)
@@ -228,7 +228,7 @@ class ServicePayment( TemplateView):
             website = Websites.objects.get(website_id = website_id)
             subscription = WebsiteServiceSubscriptions.objects.get(id=subscription_id)
             service_obj = str(subscription.__class__._meta.model).split("'")[1]
-            payment,created = Payments.objects.get_or_create(
+            payment,created = Payment.objects.get_or_create(
                 is_paid=False,is_deleted=False, service_obj=service_obj,
                 user=user, purpose=f'{subscription.service.name} - {website.title}', amount=subscription.service.amount)  
             subscription.payment=payment
@@ -246,9 +246,9 @@ class ServicePayment( TemplateView):
             website = Websites.objects.get(website_id = website_id)
             subscription = RechargeSubscriptions.objects.get(id = re_id)
             service_obj = str(subscription.__class__._meta.model).split("'")[1]
-            Payments.objects.filter(
+            Payment.objects.filter(
             user=website.user, purpose=f'{website.title} - Recharge', amount=subscription.amount).delete()
-            payment = Payments.objects.create(service_obj=service_obj,
+            payment = Payment.objects.create(service_obj=service_obj,
             user=website.user, purpose=f'{website.title} - Recharge', amount=subscription.amount)
             subscription.payment = payment
             subscription.save()

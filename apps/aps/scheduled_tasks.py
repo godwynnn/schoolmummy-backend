@@ -1,127 +1,18 @@
 import calendar
-import secrets
-import string
 import threading
 from apps.account.models import Plan
-from apps.administrator.models import Administrator
-from apps.email.models import ApprovalCode, Email, ScheduledEmail, get_all_receivers
-from apps.academy.models import Class, Sessions, Term
+from apps.email.models import ScheduledEmail
 from apps.email.email_sender import sendmail
-from apps.pay.models import MonthlySubscription, Payments
+from apps.pay.models import MonthlySubscription, Payment
 from .models import *
 from dateutil.relativedelta import *
 from .threads import TaskRunner
-from decouple import config
-from paystackapi.paystack import Paystack
-from decouple import config
-import datetime
 from django.template.loader import render_to_string
 from django.contrib.auth.models import User
 from django.core.exceptions import ObjectDoesNotExist
-from django.db.models import Q
-from paystackapi.transaction import Transaction
 import calendar
 from datetime import date, timedelta
 from django.utils import timezone
-
-
-BLUEMAX_ACADEMY_TEXT = "Bluemax Academy"
-
-
-
-ENV = config("ENV")    
-
-if ENV == 'dev':
-    PAYSTACK_PUBLIC_KEY = config("PAYSTACK_TEST_PUBLIC_KEY")
-    PAYSTACK_SECRET_KEY = config("PAYSTACK_TEST_SECRET_KEY")
-
-elif ENV == 'prod':
-    PAYSTACK_PUBLIC_KEY = config("PAYSTACK_PUBLIC_KEY")
-    PAYSTACK_SECRET_KEY = config("PAYSTACK_SECRET_KEY")
-
-
-paystack = Paystack(secret_key=PAYSTACK_SECRET_KEY)
-
-
-
-class CreateSession():
-    def __init__(self,**kwargs) -> None:
-
-        TaskRunner(self.task).start()
-            
-
-    def task(self,**kwargs):
-        if datetime.datetime.now().month>=7:
-            session = Sessions.objects.get_or_create(start_year=datetime.datetime.now().year,end_year=datetime.datetime.now().year+1)
-        else:
-            session = Sessions.objects.get_or_create(start_year=datetime.datetime.now().year-1,end_year=datetime.datetime.now().year)
-
-
-class CreateTerm():
-    def __init__(self,**kwargs) -> None:
-
-        TaskRunner(self.task).start()
-            
-
-    def task(self,**kwargs):
-        sessions = Sessions.objects.filter(is_past=False)
-        for session in sessions:
-            first_term = Term.objects.get_or_create(session=session,index=1)
-            second_term = Term.objects.get_or_create(session=session,index=2)
-            third_term = Term.objects.get_or_create(session=session,index=3)
-
-
-class UpdateTerms():
-    def __init__(self,**kwargs) -> None:
-
-        TaskRunner(self.task).start()
-            
-
-    def task(self,**kwargs):
-        terms = Term.objects.filter(is_past= False)
-        for term in terms:
-            
-            if term.index == 1:
-                if datetime.datetime.now().month >= 8 and term.session.start_year == datetime.datetime.now().year:
-                    term.is_current = True
-                    term.save()                
-                    terms.exclude(id=term.pk).update(is_current=False)
-                elif term.session.start_year < datetime.datetime.now().year:
-                    term.is_past = True
-                    term.is_current = False
-                    term.save()
-
-            elif term.index == 2:
-                if datetime.datetime.now().month < 4 and term.session.end_year == datetime.datetime.now().year:
-                    term.is_current = True
-                    term.save()     
-                    terms.exclude(id=term.pk).update(is_current=False)
-                elif datetime.datetime.now().month > 3 and term.session.start_year < datetime.datetime.now().year:
-                    term.is_past = True
-                    term.is_current = False
-                    term.save()
-            elif term.index == 3:
-                if datetime.datetime.now().month >= 4 and datetime.datetime.now().month < 8 and term.session.end_year == datetime.datetime.now().year:
-                    term.is_current = True
-                    term.save()     
-                    terms.exclude(id=term.pk).update(is_current=False)    
-                elif datetime.datetime.now().month > 7 and term.session.end_year == datetime.datetime.now().year:
-                    term.is_past = True
-                    term.is_current = False
-                    term.save()  
-
-class SetCurrentSession():
-    def __init__(self,**kwargs) -> None:
-
-        TaskRunner(self.task).start()
-            
-
-    def task(self,**kwargs):
-        sessions = Sessions.objects.filter(is_past = False)
-        for session in sessions:
-            session.save()
-
-           
 
 
 
@@ -174,18 +65,18 @@ class SendScheduledEmail():
 
 
 
-class CreateAdminMonthlySubscriptions:
+class CreateMonthlySubscriptions:
     def __init__(self) -> None:
        
         TaskRunner(self.task).start()
             
     def task(self,**kwargs):
         today = timezone.now().date()
-        admins = Administrator.objects.all()
+        users = User.objects.all()
 
-        for admin in admins:
+        for user in users:
             # get all plan changes ordered by date
-            plan_changes = Plan.objects.filter(user=admin.user).order_by('date_time_added')
+            plan_changes = Plan.objects.filter(user=user).order_by('date_time_added')
             if not plan_changes.exists():
                 continue
 
@@ -228,20 +119,20 @@ class CreateAdminMonthlySubscriptions:
 
                 # Check if invoice already exists
                 exists = MonthlySubscription.objects.filter(
-                    user=admin.user,
+                    user=user,
                     start_date=invoice_start,
                     expiry_date=invoice_end
                 ).exists()
 
                 if total_amount > 0 and not exists:
                     plan_for_invoice = plan_changes.filter(date_time_added__lte=invoice_end).last()
-                    payment = Payments.objects.create(
-                        user=admin.user,
+                    payment = Payment.objects.create(
+                        user=user,
                         amount=round(total_amount, 2),
                         purpose=f"{invoice_start.strftime('%B %Y')}, {plan_for_invoice.name} Subscription"
                     )
                     MonthlySubscription.objects.create(
-                        user=admin.user,
+                        user=user,
                         payment=payment,
                         start_date=invoice_start,
                         expiry_date=invoice_end
@@ -255,25 +146,24 @@ class CreateAdminMonthlySubscriptions:
                     current_month += 1
 
 
-class UpdateAdminPaidStatus:
+class UpdatePaidStatus:
     def __init__(self) -> None:
         TaskRunner(self.task).start()
             
     def task(self, **kwargs):
         today = timezone.now().date()
-        admins = Administrator.objects.all()
+        users = User.objects.all()
 
-        for admin in admins:
-            latest_plan = Plan.objects.filter(user=admin.user).order_by('date_time_added').last()
+        for user in users:
+            latest_plan = Plan.objects.filter(user=user).order_by('date_time_added').last()
             if not latest_plan or latest_plan.name.lower() == 'free':
                 continue
 
             # Check if there are any unpaid subscriptions for this plan that are expired
             unpaid_subscriptions = MonthlySubscription.objects.filter(
-                user=admin.user,
+                user=user,
                 payment__is_paid=False,
                 expiry_date__lt=today
             ).exists()
-
             latest_plan.is_expired = unpaid_subscriptions
             latest_plan.save()

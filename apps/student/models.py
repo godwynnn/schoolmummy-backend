@@ -4,7 +4,7 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.db import models
 from apps.academy.models import AcademicCycle, School, Session, SchoolClass, Subject,Campus
 from apps.authentication.models import Profile, User
-from apps.pay.models import Payments
+from apps.pay.models import Payment
 from apps.utils.files import upload_student_files
 from apps.utils.uuid_generator import generate_custom_id
 
@@ -19,6 +19,7 @@ class Student(models.Model):
     )
     user= models.OneToOneField(User,on_delete=models.CASCADE, default='')
     campus = models.ForeignKey(Campus,on_delete=models.SET_NULL,null=True, default='',)
+    school = models.ForeignKey(School,models.SET_NULL,null=True, default=None, blank=True,)
     current_class = models.ForeignKey(SchoolClass,on_delete=models.SET_NULL,null=True, default='',)
     date_admitted= models.DateField(auto_now=True,null=True)
     passport_photograph= models.FileField(default='',blank=True,upload_to= upload_student_files)
@@ -32,9 +33,7 @@ class Student(models.Model):
     is_parent_created = models.BooleanField(default=False)
     graduated = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now=True)
-
-
-    
+   
     def __str__(self) -> str:
         try:
             return f'Student|{self.user.email}'
@@ -87,11 +86,13 @@ class StudentSchoolProfile(models.Model):
         editable=False,
     )
     student = models.ForeignKey(Student, models.CASCADE, default='', blank=True, null=True)
+    user = models.ForeignKey(User, models.CASCADE, default='',)
     school = models.ForeignKey(School,models.SET_NULL,null=True, default='', blank=True,)
     date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
     campus = models.ForeignKey(Campus,on_delete=models.CASCADE,  blank=True, default=None)
     current_class = models.ForeignKey(SchoolClass,on_delete=models.SET_NULL,null=True, default=None,)
     is_deleted = models.BooleanField(default=False)
+    is_current = models.BooleanField(default=True)
 
     class Meta:
         
@@ -128,7 +129,7 @@ class Applications(models.Model):
     class_applied_for = models.ForeignKey(SchoolClass, models.CASCADE, default='', blank=True, null=True,)
     learning_mode = models.CharField(max_length=100, default='',blank=False,choices=(('hybrid','hybrid'),('solo','solo')))
     session = models.ForeignKey(Session, models.DO_NOTHING, default='', blank=True, null=True)
-    payment = models.ForeignKey(Payments,null=True,on_delete=models.SET_NULL,  default='', blank=True,max_length=200 )
+    payment = models.ForeignKey(Payment,null=True,on_delete=models.SET_NULL,  default='', blank=True,max_length=200 )
     status = models.CharField(max_length=100, default='awaiting payment',blank=False,choices=(('not started','not started'),
                                                                                          ('in progress','in progress'),
                                                                                          ('completed','completed'),
@@ -195,7 +196,7 @@ class StudentCourses(models.Model):
                                                                                          ('in progress','in progress'),
                                                                                          ('completed','completed')))
     date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
-    payment = models.ForeignKey(Payments,null=True,on_delete=models.SET_NULL,  default='', blank=True,max_length=200 )
+    payment = models.ForeignKey(Payment,null=True,on_delete=models.SET_NULL,  default='', blank=True,max_length=200 )
     payment_ref = models.CharField(max_length=100, default='',blank=False,)
     class Meta:
         
@@ -347,7 +348,7 @@ class Report(models.Model):
     days_present = models.IntegerField(default=0)
     days_absent = models.IntegerField(default=0)
     academic_cycle_cycle_days = models.IntegerField(default=60)
-    average = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
+    average_score = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
     position = models.PositiveIntegerField(null=True, blank=True)  # class rank
     grade = models.CharField(max_length=5, blank=True, null=True)
     remarks = models.TextField(blank=True, null=True)
