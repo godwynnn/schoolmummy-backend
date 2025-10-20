@@ -129,7 +129,7 @@ class Applications(models.Model):
     class_applied_for = models.ForeignKey(SchoolClass, models.CASCADE, default='', blank=True, null=True,)
     learning_mode = models.CharField(max_length=100, default='',blank=False,choices=(('hybrid','hybrid'),('solo','solo')))
     session = models.ForeignKey(Session, models.DO_NOTHING, default='', blank=True, null=True)
-    payment = models.ForeignKey(Payment,null=True,on_delete=models.SET_NULL,  default='', blank=True,max_length=200 )
+    payment = models.ForeignKey(Payment,null=True,on_delete=models.SET_NULL,  default=None, blank=True, )
     status = models.CharField(max_length=100, default='awaiting payment',blank=False,choices=(('not started','not started'),
                                                                                          ('in progress','in progress'),
                                                                                          ('completed','completed'),
@@ -196,7 +196,7 @@ class StudentCourses(models.Model):
                                                                                          ('in progress','in progress'),
                                                                                          ('completed','completed')))
     date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
-    payment = models.ForeignKey(Payment,null=True,on_delete=models.SET_NULL,  default='', blank=True,max_length=200 )
+    payment = models.ForeignKey(Payment,null=True,on_delete=models.SET_NULL,  default=None, blank=True,)
     payment_ref = models.CharField(max_length=100, default='',blank=False,)
     class Meta:
         
