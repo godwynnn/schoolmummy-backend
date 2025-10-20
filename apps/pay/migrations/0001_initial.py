@@ -76,7 +76,7 @@ class Migration(migrations.Migration):
                 ('currency', models.CharField(blank=True, default='', max_length=10)),
                 ('is_paid', models.BooleanField(default=False)),
                 ('user', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
-                ('payment', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to='pay.payments')),
+                ('payment', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to='pay.payment')),
             ],
             options={
                 'db_table': 'partnercommisions',
@@ -94,7 +94,7 @@ class Migration(migrations.Migration):
                 ('is_used', models.BooleanField(default=False)),
                 ('expire_notification_sent', models.BooleanField(default=False)),
                 ('user', models.ForeignKey(auto_created=True, default='', on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL)),
-                ('payment', models.ForeignKey(blank=True, default='', max_length=200, null=True, on_delete=django.db.models.deletion.SET_NULL, to='pay.payments')),
+                ('payment', models.ForeignKey(blank=True, default='', max_length=200, null=True, on_delete=django.db.models.deletion.SET_NULL, to='pay.payment')),
             ],
             options={
                 'db_table': 'monthlysubscriptions',
