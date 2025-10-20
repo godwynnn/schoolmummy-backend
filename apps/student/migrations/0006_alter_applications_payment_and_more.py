@@ -15,11 +15,11 @@ class Migration(migrations.Migration):
         migrations.AlterField(
             model_name='applications',
             name='payment',
-            field=models.ForeignKey(blank=True, default='', max_length=200, null=True, on_delete=django.db.models.deletion.SET_NULL, to='pay.payment'),
+            field=models.ForeignKey(blank=True, default=None, null=True, on_delete=django.db.models.deletion.SET_NULL, to='pay.payment'),
         ),
         migrations.AlterField(
             model_name='studentcourses',
             name='payment',
-            field=models.ForeignKey(blank=True, default='', max_length=200, null=True, on_delete=django.db.models.deletion.SET_NULL, to='pay.payment'),
+            field=models.ForeignKey(blank=True, default=None, null=True, on_delete=django.db.models.deletion.SET_NULL, to='pay.payment'),
         ),
     ]
