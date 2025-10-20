@@ -341,7 +341,7 @@ class AddCourse(APIView):
                 status="not started",
             )
 
-        payment = Payments.objects.create(
+        payment = Payment.objects.create(
             amount=next_session.tuition_fee,
             service="Academy",
             user=user,
@@ -460,7 +460,7 @@ class StudentApplications( TemplateView):
         #         pass
         #     application['student_count'] = 1
         #     try:
-        #         application['payment'] = Payments.objects.get(id=application['payment_id'])
+        #         application['payment'] = Payment.objects.get(id=application['payment_id'])
         #     except ObjectDoesNotExist:
         #         pass
         #     try:
@@ -631,14 +631,14 @@ class Apply( TemplateView):
                 return redirect("student_application")
             except ObjectDoesNotExist:
                 try:
-                    payment = Payments.objects.get(
+                    payment = Payment.objects.get(
                         user=request.user,
                         purpose="Application processing fee",
                         amount=5000,
                         status='success',
                     )
                 except ObjectDoesNotExist:
-                    payment = Payments.objects.get_or_create(
+                    payment = Payment.objects.get_or_create(
                         user=request.user,
                         purpose="Application processing fee",
                         amount=5000,
@@ -680,7 +680,7 @@ class Apply( TemplateView):
                 )
             except ObjectDoesNotExist:
                 try:
-                    payment = Payments.objects.get(
+                    payment = Payment.objects.get(
                         user=request.user,
                         purpose="Application processing fee",
                         amount=5000,

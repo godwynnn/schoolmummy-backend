@@ -101,10 +101,13 @@ class School(models.Model):
     is_deleted = models.BooleanField(default=False)
     session_span =models.CharField(max_length=10, default='cross')
     country = models.CharField(default='', max_length=200, blank=True)
-    academic_cycle = models.CharField(max_length=10, default='term')
+    academic_cycles = models.PositiveIntegerField(default=3)
+    academic_cycle_type = models.CharField(max_length=10, default='term')
     # Promotion settings
     auto_promote_all = models.BooleanField(default=True)
     promotion_pass_mark = models.PositiveIntegerField(default=40)  # used if auto_promote_all=False
+    session_start_month = models.PositiveIntegerField(default=9)  # used if auto_promote_all=False
+    session_end_month = models.PositiveIntegerField(default=7)  # used if auto_promote_all=False
     delivery_mode = models.CharField(
         max_length=10, default='',)
     # class Meta:
@@ -190,35 +193,6 @@ class Session(models.Model):
 
         super(Session, self).save(*args, **kwargs)
 
-class Term(models.Model):
-    id = models.CharField(primary_key=True, max_length=50, default=generate_custom_id, editable=False)
-    name = models.CharField(default='', max_length=200, blank=True)
-    session = models.ForeignKey(Session, on_delete=models.CASCADE, blank=True, default=None, related_name='terms')
-    index = models.IntegerField(default=0)
-    start_date = models.DateField(default=datetime.now, blank=True)
-    end_date = models.DateField(default=datetime.now, blank=True)
-    is_current = models.BooleanField(default=False)
-    is_past = models.BooleanField(default=False)
-    created_by = models.ForeignKey(User,on_delete=models.SET_NULL,null=True, default=None)
-
-    class Meta:
-        db_table = 'term'
-        ordering = ['session', 'index']
-
-    def __str__(self):
-        return f"{self.session.name} - {self.name or f'Term {self.index}'}"
-
-    def save(self, *args, **kwargs):
-        # set human readable name based on index for default 3-term system
-        terms = ['First', 'Second', 'Third']
-        try:
-            if self.index and 1 <= self.index <= len(terms):
-                self.name = f"{terms[self.index - 1]} Term"
-        except Exception:
-            pass
-        super(Term, self).save(*args, **kwargs)
-
-
 class TestType(models.Model):
     id = models.CharField(primary_key=True, max_length=50, default=generate_custom_id, editable=False)
     name = models.CharField(default='', max_length=200, blank=True)
@@ -251,10 +225,10 @@ class AcademicCycle(models.Model):
 
     def save(self, *args, **kwargs):
         # set human readable name based on index for default 3-term system
-        terms = ['First', 'Second', 'Third','Fourth','Fifth','Sixth','Seventh', 'Eight', 'Ninth','Tenth','Eleventh', 'Twelveth']
+        cycles = ['First', 'Second', 'Third','Fourth','Fifth','Sixth','Seventh', 'Eight', 'Ninth','Tenth','Eleventh', 'Twelveth']
         try:
-            if self.index and 1 <= self.index <= len(terms):
-                self.name = f"{terms[self.index - 1]} {self.session.school.academic_cycle}"
+            if self.index and 1 <= self.index <= len(cycles):
+                self.name = f"{cycles[self.index - 1]} {self.session.school.academic_cycle}"
         except Exception:
             pass
         try:
@@ -288,10 +262,11 @@ class Semester(models.Model):
 
     def save(self, *args, **kwargs):
         # set human readable name based on index for default 3-Term system
-        terms = ['First', 'Second', 'Third']
+        cycles = ['First', 'Second', 'Third','Fourth','Fifth','Sixth','Seventh', 'Eight', 'Ninth','Tenth','Eleventh', 'Twelveth']
+
         try:
-            if self.index and 1 <= self.index <= len(terms):
-                self.name = f"{terms[self.index - 1]} Semester"
+            if self.index and 1 <= self.index <= len(cycles):
+                self.name = f"{cycles[self.index - 1]} Semester"
         except Exception:
             pass
         super(Semester, self).save(*args, **kwargs)

@@ -5,7 +5,7 @@
     <div class="rounded-4 uk-card-hover">
       <div href="" class="btn-sm bg-white uk-width-1-1 uk-text-left uk-display-block p-3 border rounded-4">
         <span class="uk-margin-remove uk-display-block uk-text-bold uk-text-primary">{{service.service.name}}</span>
-        {% if service.subscription %}
+        {% if service.invoice %}
         <span class="p-1 px-2 rounded-pill bg-primary-blue-light uk-text-normal">Enabled</span>
 
         {% endif %}
@@ -24,9 +24,9 @@
 
         </div>
         {% else %}
-        {% for subscription in active_subscriptions %}
-        {% if subscription.service == service %}
-        <span class="">Expiry date:</span> {{subscription.expiry_date}}</p>
+        {% for invoice in active_invoices %}
+        {% if invoice.service == service %}
+        <span class="">Expiry date:</span> {{invoice.expiry_date}}</p>
         {% endif %}
         {% endfor %}
 

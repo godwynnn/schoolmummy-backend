@@ -1,5 +1,4 @@
 # apps/academy/tasks.py
-import datetime
 import calendar
 import threading
 from datetime import date, timedelta
@@ -7,18 +6,14 @@ from django.utils import timezone
 from django.template.loader import render_to_string
 from django.contrib.auth.models import User
 from django.core.exceptions import ObjectDoesNotExist
-from django.db.models import Q
 
 from decouple import config
 from paystackapi.paystack import Paystack
-from paystackapi.transaction import Transaction
 
 from apps.account.models import Plan
-from apps.administrator.models import Administrator
-from apps.email.models import ApprovalCode, Email, ScheduledEmail, get_all_receivers
-from apps.academy.models import Class, Session, Term
+from apps.email.models import ScheduledEmail
 from apps.email.email_sender import sendmail
-from apps.pay.models import MonthlySubscription, Payments
+from apps.pay.models import Invoice
 from .threads import TaskRunner
 
 
@@ -37,91 +32,6 @@ paystack = Paystack(secret_key=PAYSTACK_SECRET_KEY)
 BLUEMAX_ACADEMY_TEXT = "Bluemax Academy"
 
 
-# === CORE ACADEMY TASKS ===
-
-class CreateSession:
-    """Automatically create a session depending on month."""
-
-    def __init__(self, **kwargs) -> None:
-        TaskRunner(self.task).start()
-
-    def task(self, **kwargs):
-        now = datetime.datetime.now()
-        if now.month >= 7:  # New session starts July
-            Session.objects.get_or_create(
-                start_year=now.year, end_year=now.year + 1
-            )
-        else:
-            Session.objects.get_or_create(
-                start_year=now.year - 1, end_year=now.year
-            )
-
-
-class CreateTerm:
-    """Ensure each session always has 3 terms."""
-
-    def __init__(self, **kwargs) -> None:
-        TaskRunner(self.task).start()
-
-    def task(self, **kwargs):
-        session = Session.objects.filter(is_past=False)
-        for session in session:
-            Term.objects.get_or_create(session=session, index=1)
-            Term.objects.get_or_create(session=session, index=2)
-            Term.objects.get_or_create(session=session, index=3)
-
-
-class UpdateTerms:
-    """Update current/past status of terms automatically."""
-
-    def __init__(self, **kwargs) -> None:
-        TaskRunner(self.task).start()
-
-    def task(self, **kwargs):
-        terms = Term.objects.filter(is_past=False)
-        now = datetime.datetime.now()
-
-        for term in terms:
-            if term.index == 1:
-                # First term (Aug - Dec)
-                if now.month >= 8 and term.session.start_year == now.year:
-                    term.is_current = True
-                    terms.exclude(id=term.pk).update(is_current=False)
-                elif term.session.start_year < now.year:
-                    term.is_past, term.is_current = True, False
-                term.save()
-
-            elif term.index == 2:
-                # Second term (Jan - Mar)
-                if now.month < 4 and term.session.end_year == now.year:
-                    term.is_current = True
-                    terms.exclude(id=term.pk).update(is_current=False)
-                elif now.month > 3 and term.session.start_year < now.year:
-                    term.is_past, term.is_current = True, False
-                term.save()
-
-            elif term.index == 3:
-                # Third term (Apr - Jul)
-                if 4 <= now.month < 8 and term.session.end_year == now.year:
-                    term.is_current = True
-                    terms.exclude(id=term.pk).update(is_current=False)
-                elif now.month > 7 and term.session.end_year == now.year:
-                    term.is_past, term.is_current = True, False
-                term.save()
-
-
-class SetCurrentSession:
-    """Mark latest active session as current."""
-
-    def __init__(self, **kwargs) -> None:
-        TaskRunner(self.task).start()
-
-    def task(self, **kwargs):
-        session = Session.objects.filter(is_past=False)
-        for session in session:
-            session.save()
-
-
 # === EMAIL TASKS ===
 
 class SendScheduledEmail:
@@ -131,7 +41,7 @@ class SendScheduledEmail:
         self.scheduled_emails = ScheduledEmail.objects.filter(is_completed=False)
         for scheduled_email in self.scheduled_emails:
             try:
-                paid_subscription = Emailsubscription.objects.get(
+                paid_invoice = EmailInvoice.objects.get(
                     scheduled_email=scheduled_email, payment__is_paid=True
                 )
                 TaskRunner(self.task, scheduled_email=scheduled_email).start()
@@ -176,48 +86,57 @@ class SendScheduledEmail:
                             batch_sent += 1
 
 
-# === ADMIN BILLING TASKS ===
+# === BILLING TASKS ===
 
-class CreateAdminMonthlySubscriptions:
-    """Generate invoices for admins based on plan changes."""
+class CreateInvoices:
+    """
+    Automatically creates  invoice invoices for all users
+    based on their plan history and billing cycles.
+    """
 
     def __init__(self) -> None:
         TaskRunner(self.task).start()
 
     def task(self, **kwargs):
         today = timezone.now().date()
-        admins = Administrator.objects.all()
 
-        for admin in admins:
-            plan_changes = Plan.objects.filter(user=admin.user).order_by("date_time_added")
+        for user in User.objects.all():
+            plan_changes = Plan.objects.filter(user=user).order_by("date_time_added")
             if not plan_changes.exists():
                 continue
 
-            subscription_start = plan_changes.first().date_time_added.date()
-            last_invoice_month = today.month - 1 if today.day > 1 else today.month - 2
-            last_invoice_year = today.year
-            if last_invoice_month <= 0:
-                last_invoice_month += 12
-                last_invoice_year -= 1
+            # Start from the first plan activation
+            invoice_start = plan_changes.first().date_time_added.date()
 
-            current_year = subscription_start.year
-            current_month = subscription_start.month
+            # Determine the last month we should invoice for
+            if today.day > 1:
+                target_month, target_year = today.month - 1, today.year
+            else:
+                target_month, target_year = today.month - 2, today.year
+            if target_month <= 0:
+                target_month += 12
+                target_year -= 1
 
-            while (current_year < last_invoice_year) or (
-                current_year == last_invoice_year and current_month <= last_invoice_month
+            current_year, current_month = invoice_start.year, invoice_start.month
+
+            # Iterate month by month until target
+            while (current_year < target_year) or (
+                current_year == target_year and current_month <= target_month
             ):
-                _, last_day = calendar.monthrange(current_year, current_month)
+                last_day = calendar.monthrange(current_year, current_month)[1]
                 invoice_start = date(current_year, current_month, 1)
                 invoice_end = date(current_year, current_month, last_day)
-                total_amount = 0
 
+                total_amount = 0
+                # Sum amounts across plan periods overlapping this month
                 for i, plan in enumerate(plan_changes):
                     plan_start = max(plan.date_time_added.date(), invoice_start)
-                    if i + 1 < len(plan_changes):
-                        next_plan_date = plan_changes[i + 1].date_time_added.date()
-                        plan_end = min(next_plan_date - timedelta(days=1), invoice_end)
-                    else:
-                        plan_end = invoice_end
+                    next_change = (
+                        plan_changes[i + 1].date_time_added.date()
+                        if i + 1 < len(plan_changes)
+                        else None
+                    )
+                    plan_end = min(next_change - timedelta(days=1), invoice_end) if next_change else invoice_end
 
                     if plan_start > plan_end:
                         continue
@@ -227,51 +146,42 @@ class CreateAdminMonthlySubscriptions:
                     daily_rate = plan.price / days_in_month
                     total_amount += daily_rate * days_used
 
-                exists = MonthlySubscription.objects.filter(
-                    user=admin.user, start_date=invoice_start, expiry_date=invoice_end
-                ).exists()
+                if total_amount <= 0:
+                    # Skip months where user had no active paid plan
+                    self._next_month(current_month, current_year)
+                    continue
 
-                if total_amount > 0 and not exists:
-                    plan_for_invoice = plan_changes.filter(
-                        date_time_added__lte=invoice_end
-                    ).last()
-                    payment = Payments.objects.create(
-                        user=admin.user,
+                # Avoid duplicate invoices
+                if not Invoice.objects.filter(
+                    user=user,
+                    start_date=invoice_start,
+                    expiry_date=invoice_end,
+                ).exists():
+                    last_active_plan = plan_changes.filter(date_time_added__lte=invoice_end).last()
+                    Invoice.objects.create(
+                        user=user,
+                        purpose=f"{invoice_start.strftime('%B %Y')}, {last_active_plan.name} Invoice",
                         amount=round(total_amount, 2),
-                        purpose=f"{invoice_start.strftime('%B %Y')}, {plan_for_invoice.name} Subscription",
-                    )
-                    MonthlySubscription.objects.create(
-                        user=admin.user,
-                        payment=payment,
                         start_date=invoice_start,
                         expiry_date=invoice_end,
                     )
 
-                if current_month == 12:
-                    current_month = 1
-                    current_year += 1
-                else:
-                    current_month += 1
+                current_month, current_year = self._next_month(current_month, current_year)
+
+    @staticmethod
+    def _next_month(month: int, year: int):
+        """Helper to roll over months correctly."""
+        if month == 12:
+            return 1, year + 1
+        return month + 1, year
 
 
-class UpdateAdminPaidStatus:
-    """Update expired flag for unpaid admin subscriptions."""
-
-    def __init__(self) -> None:
-        TaskRunner(self.task).start()
-
-    def task(self, **kwargs):
-        today = timezone.now().date()
-        admins = Administrator.objects.all()
-
-        for admin in admins:
-            latest_plan = Plan.objects.filter(user=admin.user).order_by("date_time_added").last()
-            if not latest_plan or latest_plan.name.lower() == "free":
-                continue
-
-            unpaid_subscriptions = MonthlySubscription.objects.filter(
-                user=admin.user, payment__is_paid=False, expiry_date__lt=today
-            ).exists()
-
-            latest_plan.is_expired = unpaid_subscriptions
-            latest_plan.save()
+def update_user_subsciption_status():
+    """Deactivate expired invoices and mark them as expired."""
+    today = timezone.now().date()
+    expired_subs = Invoice.objects.filter(expiry_date__lt=today, is_active=True)
+    for sub in expired_subs:
+        sub.is_active = False
+        sub.is_expired = True
+        sub.save(update_fields=["is_active", "is_expired"])
+        print(f"Invoice expired for {sub.user.username}.")

@@ -11,7 +11,7 @@ from django.contrib.auth.models import User
 from django.template.loader import render_to_string
 from apps.ads.ads_pay.models import AdsPayments
 from apps.dashboard.models import Profile
-from apps.pay.models import Payments
+from apps.pay.models import Payment
 from apps.utils.email_sender import login_server, prepare_message, send_personalized_broadcast_mail, sendmail
 from apps.utils.uuid_generator import generate_custom_id
 from bluemaxacademy import settings

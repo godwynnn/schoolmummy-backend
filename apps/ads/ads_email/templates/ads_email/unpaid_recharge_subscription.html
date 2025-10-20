@@ -5,12 +5,12 @@
     <div class="email-container">
     <p style="" class="uk-text-bold">Dear {{name}},</p>
     <p style="">Please be informed that your website <span class="" style="color: #1e87f0;"><b>{{website.title}}</b> </span> 
-      is due for recharge with amount of ₦{{subscription.amount|floatformat:2|intcomma}} and payment is required for your website to keep running.</p>
+      is due for recharge with amount of ₦{{invoice.amount|floatformat:2|intcomma}} and payment is required for your website to keep running.</p>
        <p>Please ensure to make payment as this could result to deactivation of your website.</p>
     <div style="text-align: center;margin-top: 30px;margin-bottom: 10px;">
     <a class="btn btn-primary rounded-3" style="background-color: #1e87f0;color: #fff;font-weight: bold !important;
     position: relative;padding: 14px 30px;border-radius: 0px;font-size: 14px;border: 1px solid transparent;transition: all 0.6s ease;border: 1px solid transparent;"
-      href="{{url}}{% url 'make_website_payment' %}?category=website&action=service&subscription_id={{subscription.id}}&website_id={{subscription.website.website_id}}">Click to
+      href="{{url}}{% url 'make_website_payment' %}?category=website&action=service&invoice_id={{invoice.id}}&website_id={{invoice.website.website_id}}">Click to
       pay</a>
     </div>
 

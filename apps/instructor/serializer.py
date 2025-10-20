@@ -1,11 +1,11 @@
 from datetime import datetime
 from rest_framework import serializers
 
-from apps.academy.models import Campus, SchoolClass, School, Section, Session, Subject, TeacherInvite, Term
+from apps.academy.models import Campus, SchoolClass, School, Section, Session, Subject, TeacherInvite
 from apps.account.models import Plan, ProfessionalProfile
 from apps.authentication.models import User
 from apps.authentication.serializers import UserSerializer
-from apps.pay.models import MonthlySubscription
+from apps.pay.models import Invoice
 from apps.student.models import Report, Score, Student, StudentSchoolProfile
 from .models import Teacher,JoinRequest, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
 from django.core.exceptions import ObjectDoesNotExist
@@ -27,7 +27,7 @@ class SchoolSerializer(serializers.ModelSerializer):
             plan = plans.last()
             plan = PlanSerializer(plan,many=False).data
         representation['plan'] = plan
-        representation['unpaid_invoices'] = MonthlySubscription.objects.filter(user=instance.user,expiry_date__lte=datetime.now().date(),payment__is_paid = False).exists()
+        representation['unpaid_invoices'] = Invoice.objects.filter(user=instance.user,expiry_date__lte=datetime.now().date(),payment__is_paid = False).exists()
         return representation
     
 
@@ -203,17 +203,6 @@ class SessionSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
-class TermSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Term
-        fields = '__all__'
-
-
-    def to_representation(self, instance):
-        representation = super().to_representation(instance)
-        representation['session'] = SessionSerializer(instance.session,many=False).data
-        return representation
-
 class ReportSerializer(serializers.ModelSerializer):
     class Meta:
         model = Report
@@ -226,7 +215,6 @@ class ReportSerializer(serializers.ModelSerializer):
         representation['campus'] = CampusSerializer(instance.student_school_profile.campus,many=False).data
         representation['student_school_profile'] = StudentSchoolProfileSerializer(instance.student_school_profile,many=False).data
         representation['school'] = SchoolSerializer(instance.student_school_profile.campus.school,many=False).data
-        representation['term'] = TermSerializer(instance.term,many=False).data
         representation['str'] = f'{instance.student_class.section.name} {instance.student_class.index}  {instance.term.name}'
         return representation
     

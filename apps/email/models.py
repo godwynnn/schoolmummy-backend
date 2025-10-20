@@ -9,7 +9,7 @@ from django.db import models
 from tinymce.models import HTMLField
 from django.contrib.auth.models import User
 from django.template.loader import render_to_string
-from apps.pay.models import Payments
+from apps.pay.models import Payment
 from apps.utils.uuid_generator import generate_custom_id
 from sms import settings
 from django.core.exceptions import ObjectDoesNotExist

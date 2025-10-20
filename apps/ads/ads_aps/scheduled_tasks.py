@@ -79,28 +79,28 @@ class ConfirmPayment():
 # class ActivateHostingInvoice():
 
 #     def __init__(self) -> None:
-#         self.subscriptions = HostingInvoice.objects.filter(is_active=False,
+#         self.invoices = HostingInvoice.objects.filter(is_active=False,
 #             payment__is_paid=True,expiry_date__gte = datetime.datetime.now().date())
-#         for subscription in self.subscriptions:
-#             self.subscription=subscription
+#         for invoice in self.invoices:
+#             self.invoice=invoice
             
-#             TaskRunner(self.task,subscription=subscription).start()
+#             TaskRunner(self.task,invoice=invoice).start()
 
 #     def task(self,**kwargs):
-#         subscription  = self.subscription
-#         subscription.is_active = True
-#         subscription.is_expired = False
-#         subscription.is_used = True
-#         subscription.save()
-#         # if not subscription.invoice_notification_sent:
-#         #     Util.send_paid_subscription_receipt(subscription)
-#         #     subscription.invoice_notification_sent = True
-#         #     subscription.save()
+#         invoice  = self.invoice
+#         invoice.is_active = True
+#         invoice.is_expired = False
+#         invoice.is_used = True
+#         invoice.save()
+#         # if not invoice.invoice_notification_sent:
+#         #     Util.send_paid_invoice_receipt(invoice)
+#         #     invoice.invoice_notification_sent = True
+#         #     invoice.save()
 
 
 
 
-# class CreateRechargeSubscriptions():
+# class CreateRechargeInvoices():
 
     
 #     def __init__(self) -> Websites:
@@ -121,45 +121,45 @@ class ConfirmPayment():
 #             elif website.website_category == 'blog':
 #                 amount = 3000
 #             try:
-#                 subscription = RechargeSubscriptions.objects.get(start_date__gte = website.launch_date.date(),
+#                 invoice = RechargeInvoices.objects.get(start_date__gte = website.launch_date.date(),
 #                         expiry_date__lte = website.launch_date.date() + relativedelta(months=+1))
 #             except ObjectDoesNotExist:
-#                 init_subscription = RechargeSubscriptions.objects.create(amount=amount,start_date= website.launch_date.date(),
+#                 init_invoice = RechargeInvoices.objects.create(amount=amount,start_date= website.launch_date.date(),
 #                         expiry_date = website.launch_date.date() + relativedelta(months=+1))
-#             subscription_upto_date = False
-#             while not subscription_upto_date:
-#                 subscriptions = RechargeSubscriptions.objects.filter(project = website)
-#                 for subscription in subscriptions:
-#                     if subscription.expiry_date >= datetime.datetime.today().date():
-#                         subscription_upto_date = True
+#             invoice_upto_date = False
+#             while not invoice_upto_date:
+#                 invoices = RechargeInvoices.objects.filter(project = website)
+#                 for invoice in invoices:
+#                     if invoice.expiry_date >= datetime.datetime.today().date():
+#                         invoice_upto_date = True
 #                         break
 #                     try:
-#                         subscription = RechargeSubscriptions.objects.get(start_date__gte = subscription.expiry_date,
-#                                 expiry_date__lte = subscription.expiry_date + relativedelta(months=+1)) 
+#                         invoice = RechargeInvoices.objects.get(start_date__gte = invoice.expiry_date,
+#                                 expiry_date__lte = invoice.expiry_date + relativedelta(months=+1)) 
 #                     except ObjectDoesNotExist:
-#                         subscription = RechargeSubscriptions.objects.create(amount=amount, start_date = subscription.expiry_date,
-#                                 expiry_date = subscription.expiry_date + relativedelta(months=+1)) 
-#                         if subscription.expiry_date >= datetime.datetime.today().date():
-#                             subscription_upto_date = True
+#                         invoice = RechargeInvoices.objects.create(amount=amount, start_date = invoice.expiry_date,
+#                                 expiry_date = invoice.expiry_date + relativedelta(months=+1)) 
+#                         if invoice.expiry_date >= datetime.datetime.today().date():
+#                             invoice_upto_date = True
 
 
-# class ActivateRechargeSubscriptions:
+# class ActivateRechargeInvoices:
 
 #     def __init__(self) -> None:
-#         self.subscriptions = RechargeSubscriptions.objects.filter(is_active= False,
+#         self.invoices = RechargeInvoices.objects.filter(is_active= False,
 #         payment__is_paid=True,expiry_date__gte = datetime.datetime.now().date())
-#         for subscription in self.subscriptions:
-#             self.subscription=subscription
-#             TaskRunner(self.task,subscription=subscription).start()
+#         for invoice in self.invoices:
+#             self.invoice=invoice
+#             TaskRunner(self.task,invoice=invoice).start()
 
 
 #     def task(self):
 
-#         subscription  = self.subscription
-#         subscription.is_active = True
-#         subscription.is_expired = False
-#         subscription.is_used = True
-#         subscription.save()
+#         invoice  = self.invoice
+#         invoice.is_active = True
+#         invoice.is_expired = False
+#         invoice.is_used = True
+#         invoice.save()
 
 
 class DeactivateHostingInvoice():
@@ -192,17 +192,17 @@ class ActivateHostingInvoice():
 # class DeactivateHostingInvoice():
     
 #     def __init__(self) -> None:
-#         self.subscriptions =  HostingInvoice.objects.filter(expiry_date__lt = datetime.datetime.now().date())
-#         for subscription in self.subscriptions:
-#             self.subscription=subscription
+#         self.invoices =  HostingInvoice.objects.filter(expiry_date__lt = datetime.datetime.now().date())
+#         for invoice in self.invoices:
+#             self.invoice=invoice
             
-#             TaskRunner(self.task,subscription=subscription).start()
+#             TaskRunner(self.task,invoice=invoice).start()
 
 #     def task(self,**kwargs):
-#         subscription = self.subscription
-#         subscription.is_active=False
-#         subscription.is_expired=True
-#         subscription.save()
+#         invoice = self.invoice
+#         invoice.is_active=False
+#         invoice.is_expired=True
+#         invoice.save()
 
 
 

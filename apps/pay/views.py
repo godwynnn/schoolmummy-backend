@@ -1,5 +1,9 @@
-import sys
+import threading
 from threading import Thread
+from django.http import HttpResponse
+
+import sys
+from datetime import datetime
 from time import sleep
 from django.shortcuts import render
 from django.core.exceptions import ObjectDoesNotExist
@@ -7,7 +11,6 @@ from django.contrib import messages
 from django.http import HttpResponse
 from django.views import View
 from django.utils import timezone
-import datetime
 from pytz import utc
 from rest_framework.permissions import IsAuthenticated
 from apps.account.models import Plan
@@ -15,14 +18,13 @@ from apps.administrator.models import Administrator
 from apps.authentication.models import Profile
 from apps.pay.models import Wallets
 from apps.student.models import Applications
-from .models import Payments, Transfers, Banks
+from apps.utils.email_sender import resend_sendmail
+from .models import Payment, Transfers, Banks
 from rest_framework.views import APIView, status
 from .serializers import *
 from rest_framework.response import Response
 from django.contrib import messages
 from decouple import config
-from paystackapi.paystack import Paystack
-from paystackapi.transaction import Transaction
 from paystackapi.verification import Verification
 from paystackapi.transfer import Transfer
 from paystackapi.trecipient import TransferRecipient
@@ -31,24 +33,16 @@ from .threads import TransferThread
 import importlib
 from paystackease import PayStackWebhook, PayStackSignatureVerifyError
 from rest_framework_simplejwt.authentication import JWTAuthentication
+from .config import get_paystack_keys
+from django.template.loader import render_to_string
 
-env = config("ENV")
-
-if env == 'dev':
-    PAYSTACK_PUBLIC_KEY = config("PAYSTACK_TEST_PUBLIC_KEY")
-    PAYSTACK_SECRET_KEY = config("PAYSTACK_TEST_SECRET_KEY")
-
-elif env == 'prod':
-    PAYSTACK_PUBLIC_KEY = config("PAYSTACK_PUBLIC_KEY")
-    PAYSTACK_SECRET_KEY = config("PAYSTACK_SECRET_KEY")
-
-paystack = Paystack(secret_key=PAYSTACK_SECRET_KEY)
+ENV = config("ENV")
 
 
 def contextObj(request):
     data = {}
     
-    data['public_key'] = PAYSTACK_PUBLIC_KEY
+    data['public_key'] = 'PAYSTACK_PUBLIC_KEY'
 
     return data
 
@@ -86,8 +80,8 @@ def import_string(dotted_path):
 
 
 
-def activate_plan(monthly_subscription:MonthlySubscription):
-    user = monthly_subscription.user
+def activate_plan(_invoice:Invoice):
+    user = _invoice.user
     profile = Profile.objects.get(user=user)
     if profile.is_admin:
         admin = Administrator.objects.get(user=user)
@@ -96,19 +90,19 @@ def activate_plan(monthly_subscription:MonthlySubscription):
             if plan.name == 'Free':
                 pass
             elif plan.name == 'Premium':
-                unpaid_subscriptions = MonthlySubscription.objects.filter(user=admin.user,payment__is_paid=False, expiry_date__lt=timezone.now().date() ).count()
-                if unpaid_subscriptions > 0:
+                unpaid_invoices = Invoice.objects.filter(user=admin.user,payment__is_paid=False, expiry_date__lt=timezone.now().date() ).count()
+                if unpaid_invoices > 0:
                     plan.is_expired=True
                     plan.save()
                 else:
                     plan.is_expired = False
                     plan.save()
 
-def activate_subscription(payment):
+def activate_invoice(payment):
     try:
-        monthly_subscription = MonthlySubscription.objects.get(payment=payment)
-        monthly_subscription.save()
-        Thread(target=activate_plan,args=(monthly_subscription,)).start()
+        _invoice = Invoice.objects.get(payment=payment)
+        _invoice.save()
+        Thread(target=activate_plan,args=(_invoice,)).start()
     except Exception:
         pass
 
@@ -198,7 +192,7 @@ class CancelPayment( APIView):
     def get(self, request, pay_id):
         context = contextObj(request)
         try:
-            payment = Payments.objects.get(
+            payment = Payment.objects.get(
                 payment_id=pay_id,status='pending',is_deleted=False, user=request.user)
             context['payment'] = payment
         except ObjectDoesNotExist:
@@ -214,7 +208,7 @@ class CancelPayment( APIView):
     def post(self, request, pay_id):
         # serializer_class = PaymentSerializer(data=request.data)
         try:
-            payment = Payments.objects.get(
+            payment = Payment.objects.get(
                 payment_id=pay_id,is_deleted=False, user=request.user)
             data = {'status': 'success', 'canceled': True, }
             if payment.service=='Academy':
@@ -301,42 +295,44 @@ class CheckAccountNumber( APIView):
         return Response(data=data)
 
 
-class Payment( APIView):
-    permission_classes = ()
+class PaymentView( APIView):
+    permission_classes = ([IsAuthenticated])
     serializer_class = PaymentSerializer
 
     def get(self, request):
+        print(request.GET.get('payment_id'))
         try:
-            payment = PaymentSerializer(Payments.objects.get(
+            payment = PaymentSerializer(Payment.objects.get(
                 reference=request.GET.get('payment_id'),is_deleted=False, user=request.user),many=False).data
         except ObjectDoesNotExist:
             return Response({'status':'error','error':'Payment record not found','not_found':True},status=status.HTTP_404_NOT_FOUND)
         return Response({'payment':payment,'status':'success'},status=status.HTTP_200_OK)
 
 
-    def post(self, request):
-        serializer_class = PaymentSerializer(data=request.data)
-        if serializer_class.is_valid():
-            serializer_class.save()
-            payment = serializer_class.instance
-            payment_serializer_class = PaymentSerializer(payment,many=False)
-            data = {'status': 'success', 'created': True,
-                    'payment': payment_serializer_class.data}
-        else:
-            data = {'status': 'failed', }
+class InvoicesView( APIView):
+    permission_classes = ([IsAuthenticated])
+    serializer_class = Invoice
 
-        return Response(data, status=status.HTTP_202_ACCEPTED)
-    
+    def get(self, request):
+        try:
+            invoice = InvoiceSerializer(Invoice.objects.get(
+                id=request.GET.get('invoice_id'),is_deleted=False, user=request.user),many=False).data
+        except ObjectDoesNotExist:
+            return Response({'status':'error','error':'invoice record not found','not_found':True},status=status.HTTP_404_NOT_FOUND)
+        return Response({'invoice':invoice,'status':'success'},status=status.HTTP_200_OK)
+
+
+
 class Subscribe( APIView):
     permission_classes = ()
     serializer_class = PaymentSerializer
 
     def get(self, request):
         try:
-            payment = Payments.objects.get(
+            payment = Payment.objects.get(
                 reference=request.GET.get('reference'),is_deleted=False, user=request.user, status='created')
             serialized_payment = PaymentSerializer(payment,many=False).data
-            MonthlySubscription.objects.create(payment=payment,user=request.user)
+            Invoice.objects.create(payment=payment,user=request.user)
         except ObjectDoesNotExist:
             return Response({'status':'error','error':'Payment record not found','not_found':True},status=status.HTTP_404_NOT_FOUND)
         return Response({'payment':serialized_payment,'status':'success'},status=status.HTTP_200_OK)
@@ -344,10 +340,10 @@ class Subscribe( APIView):
 
     def post(self, request):
         try:
-            payment = Payments.objects.get(
+            payment = Payment.objects.get(
                 reference=request.data['reference'],is_deleted=False, user=request.user, is_paid=False)
             serialized_payment = PaymentSerializer(payment,many=False).data
-            MonthlySubscription.objects.create(payment=payment,user=request.user)
+            Invoice.objects.create(payment=payment,user=request.user)
         except ObjectDoesNotExist:
             return Response({'status':'error','error':'Payment record not found','not_found':True},status=status.HTTP_404_NOT_FOUND)
         return Response({'payment':serialized_payment,'status':'success'},status=status.HTTP_200_OK)
@@ -362,7 +358,7 @@ class Dashboard( APIView):
         wallet, created = Wallets.objects.get_or_create(user=user)
         context['wallet'] = wallet
         transactions = {}
-        payments = list(Payments.objects.filter(user=user,is_deleted=False).values())
+        payments = list(Payment.objects.filter(user=user,is_deleted=False).values())
         transfers = list(Transfers.objects.filter(user=user,is_deleted=False,status='success').values())
         commissions = list(PartnerCommisions.objects.filter(user=user,is_deleted=False,payment__is_paid=True).values())
         for transfer in transfers:
@@ -391,7 +387,7 @@ class MyPayments( APIView):
         wallet, created = Wallets.objects.get_or_create(user=user)
         context['wallet'] = wallet
 
-        payments = Payments.objects.filter(user=user,is_deleted=False)
+        payments = Payment.objects.filter(user=user,is_deleted=False)
         context['payments'] = payments
 
         template = 'pay/payments.html'
@@ -412,7 +408,7 @@ class MyTransactions( APIView):
         wallet, created = Wallets.objects.get_or_create(user=user)
         context['wallet'] = wallet
         transactions = {}
-        payments = list(Payments.objects.filter(user=user,is_deleted=False).values())
+        payments = list(Payment.objects.filter(user=user,is_deleted=False).values())
         transfers = list(Transfers.objects.filter(user=user,is_deleted=False,status='success').values())
         commissions = list(PartnerCommisions.objects.filter(user=user,is_deleted=False).values())
         for transfer in transfers:
@@ -433,49 +429,127 @@ class MyTransactions( APIView):
 
 
 
+# class ConfirmPayment(APIView):
+#     permission_classes = ()
+#     serializer_class = PaymentSerializer
+
+#     def verify_paystack(self, reference):
+#         """Verify payment through Paystack"""
+#         public_key, secret_key = get_paystack_keys()
+#         headers = {
+#             "Authorization": f"Bearer {secret_key}",
+#             "Content-Type": "application/json",
+#         }
+#         url = f"https://api.paystack.co/transaction/verify/{reference}"
+#         response = requests.get(url, headers=headers)
+#         data = response.json()
+
+#         if data.get("data") and data["data"].get("status") == "success":
+#             return "success"
+#         return data.get("data", {}).get("status", "failed")
+
+#     def verify_stripe(self, reference):
+#         """Verify payment through Stripe"""
+#         stripe.api_key = get_stripe_key()
+#         try:
+#             session = stripe.checkout.Session.retrieve(reference)
+#             if session.payment_status == "paid":
+#                 return "success"
+#             return session.payment_status
+#         except Exception as e:
+#             return str(e)
+
+#     def verify_paypal(self, reference):
+#         """Verify payment through PayPal"""
+#         paypal_conf = get_paypal_keys()
+#         try:
+#             # Get OAuth token
+#             auth_response = requests.post(
+#                 f"{paypal_conf['base']}/v1/oauth2/token",
+#                 auth=(paypal_conf["client_id"], paypal_conf["secret"]),
+#                 data={"grant_type": "client_credentials"},
+#             )
+#             access_token = auth_response.json().get("access_token")
+
+#             headers = {
+#                 "Authorization": f"Bearer {access_token}",
+#                 "Content-Type": "application/json",
+#             }
+#             order_url = f"{paypal_conf['base']}/v2/checkout/orders/{reference}"
+#             order_response = requests.get(order_url, headers=headers)
+#             order_data = order_response.json()
+
+#             if order_data.get("status") == "COMPLETED":
+#                 return "success"
+#             return order_data.get("status", "failed")
+#         except Exception as e:
+#             return str(e)
+
+#     def check_payment(self, request, payment: Payment):
+#         """Handles payment verification and updates record"""
+#         processor = request.data.get("processor")
+#         reference = request.data.get("reference")
+#         payment_status = "failed"
+
+#         if processor == "paystack":
+#             payment_status = self.verify_paystack(reference)
+#         elif processor == "stripe":
+#             payment_status = self.verify_stripe(reference)
+#         elif processor == "paypal":
+#             payment_status = self.verify_paypal(reference)
+
+#         if payment_status == "success":
+#             payment.approved = True
+#             payment.status = "success"
+#             payment.reference = reference
+#             payment.is_paid = True
+#             payment.date_time_paid = datetime.now(utc)
+#             payment.date_time_approved = datetime.now(utc)
+#             payment.save()
+#             Thread(target=activate_invoice, args=(payment,)).start()
+#         else:
+#             payment.status = payment_status
+#             payment.save()
+
+#     def post(self, request):
+#         reference = request.data.get("reference")
+#         try:
+#             payment = Payment.objects.get(reference=reference, is_deleted=False)
+#         except ObjectDoesNotExist:
+#             return Response(
+#                 {"status": "error", "error": "Payment not found"},
+#                 status=status.HTTP_404_NOT_FOUND,
+#             )
+
+#         Thread(target=self.check_payment, args=(request, payment)).start()
+#         return Response({"status": "success"})
 
 
-class ConfirmPayment(APIView):
-    permission_classes = ()
-    serializer_class = PaymentSerializer
+def send_payment_success_email(user, payment:Payment):
+    user= payment.user
+    email_context = {}
+    email_context["user"] = user
+    email_context['amount'] = '{:20,.2f}'.format(payment.amount)
+    message = render_to_string(
+        "pay/payment_received.html", email_context
+    )
+    subject = f"Payment receipt - {'ShoolMummy'}"
+    # sendmail([user.email], message, message, subject,
+    #             )
+    threading.Thread(
+        target=resend_sendmail,
+        args=(
+            [user.email],
+            message,
+            message,
+            subject,
+        ),
+    ).start()
 
-    def check_payment(request, payment:Payments):
-            reference = request.data['reference']
-            processor = request.data['processor']
-            payment_status = ''
-            if processor == 'paystack':
-                verification_response = Transaction.verify(
-                    reference=payment.reference)
-                if verification_response['data']['status'] == 'success':
-                    payment_status = 'success'
-                else:
-                    payment_status =  verification_response['data']['status']
-            #Write other verification code for other processors
-            if payment_status == 'success':
-                payment.approved = True
-                payment.status = 'success'
-                payment.reference = reference
-                payment.is_paid = True
-                payment.date_time_paid = datetime.datetime.now(utc)
-                payment.date_time_approved = datetime.datetime.now(utc)
-                payment.save()  
-                Thread(target=activate_subscription,args=(payment,)).start()
-            else:
-                payment.status = payment_status
-                payment.save()
-
-    def post(self, request):
-        reference = request.data['reference']
-        try:
-            payment = Payments.objects.get(reference=reference,is_deleted=False)
-        except ObjectDoesNotExist:
-            return Response({'status':'error','error':'Payment not found'}, status=status.HTTP_404_NOT_FOUND)
-        Thread(target=self.check_payment,args=(request, payment)).start()
-        return Response({'status':'success'})
 
 class PaystackWebhookView(View):
     def post(self, request, *args, **kwargs):
-        paystack_secret = PAYSTACK_SECRET_KEY
+        paystack_public, paystack_secret = get_paystack_keys
         payload = request.body
         signature_header = request.META["HTTP_X_PAYSTACK_SIGNATURE"]
 
@@ -488,33 +562,13 @@ class PaystackWebhookView(View):
         if event["event"] == "charge.success":
             session = event["data"]
             if session["status"] == "success":
-                payment = Payments.objects.get(payment_id = session["reference"])
+                payment = Payment.objects.get(payment_id = session["reference"])
                 payment.approved = True
                 payment.status = 'success'
                 payment.is_paid=True
-                payment.date_time_paid = datetime.datetime.now(utc)
-                payment.date_time_approved = datetime.datetime.now(utc)
+                payment.date_time_paid = datetime.now(utc)
+                payment.date_time_approved = datetime.now(utc)
                 payment.save()
-                user= payment.user
-                email_context = {}
-                email_context["user"] = user
-                email_context['amount'] = '{:20,.2f}'.format(payment.amount)
-                # message = render_to_string(
-                #     "dashboard/payment_received.html", email_context
-                # )
-                # email_context["sender"] = user.first_name
-                # subject = f"Payment receipt - {BLUEMAX_ACADEMY_TEXT}"
-                # # sendmail([user.email], message, message, subject,
-                # #             )
-                # threading.Thread(
-                #     target=sendmail,
-                #     args=(
-                #         [user.email],
-                #         message,
-                #         message,
-                #         subject,
-                #     ),
-                # ).start()
         return HttpResponse(status=200)
 
 
@@ -533,14 +587,14 @@ class MakePaymentView(APIView):
                     serialized_data=serializer.save(
                         user=request.user
                     )
-                    subscription=MonthlySubscription.objects.create(
+                    invoice=Invoice.objects.create(
                         payment=serialized_data
                     )
 
-                    subscription_serializer=MonthlySubscriptionSerializer(subscription).data
-                    subscription_serializer['payment']=serialized_data
+                    invoice_serializer=InvoiceSerializer(invoice).data
+                    invoice_serializer['payment']=serialized_data
                     return Response({
-                        'data':subscription_serializer
+                        'data':invoice_serializer
                     },status=status.HTTP_201_CREATED)
 
         
@@ -548,6 +602,3 @@ class MakePaymentView(APIView):
             return Response({
                 'message':'error occured at {e}'
             },status=status.HTTP_400_BAD_REQUEST)
-
-
-
