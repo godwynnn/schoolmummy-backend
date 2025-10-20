@@ -7,7 +7,6 @@ from .threads import TaskRunner
 from django.template.loader import render_to_string
 from django.contrib.auth.models import User
 from django.core.exceptions import ObjectDoesNotExist
-import calendar
 
 
 
@@ -18,7 +17,7 @@ class SendScheduledEmail():
 
         for scheduled_email in self.scheduled_emails:
             try:
-                paid_subscription = Emailsubscription.objects.get(scheduled_email = scheduled_email,payment__is_paid = True)
+                paid_invoice = EmailInvoice.objects.get(scheduled_email = scheduled_email,payment__is_paid = True)
                 TaskRunner(self.task,scheduled_email=scheduled_email).start()
             except ObjectDoesNotExist as e:
                     continue

@@ -2,7 +2,7 @@ from apscheduler.schedulers.background import BackgroundScheduler
 import logging
 
 from apps.academy.tasks import generate_reports_task, promote_students_task, rank_students_task, run_school_rollovers
-from apps.aps.tasks import update_user_subsciption_status, CreateMonthlySubscriptions
+from apps.aps.tasks import update_user_subsciption_status, CreateInvoices
 
 logger = logging.getLogger(__name__)
 
@@ -11,7 +11,7 @@ def start_scheduler():
     """Initialize APScheduler with recurring jobs."""
     scheduler = BackgroundScheduler()
 
-    scheduler.add_job(CreateMonthlySubscriptions, "cron", day=1, hour=4, minute=0)  # monthly
+    scheduler.add_job(CreateInvoices, "cron", day=2, hour=4, minute=0)  # 
     # Daily — update user paid status
     scheduler.add_job(update_user_subsciption_status, "cron", hour=5, minute=0, id='daily_update_paid_status')
 

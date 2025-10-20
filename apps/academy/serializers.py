@@ -7,7 +7,7 @@ from apps.administrator.serializers import PlanSerializer
 from apps.authentication.models import User
 from apps.authentication.serializers import UserSerializer
 from apps.instructor.models import Teacher, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
-from apps.pay.models import MonthlySubscription
+from apps.pay.models import Invoice
 from apps.student.models import PromotionHistory, Score, Student, StudentSchoolProfile
 from apps.student.serializers import StudentSerializer
 from  .models import AcademicCycle, TeacherInvite, TestType, Topics,Organization
@@ -243,7 +243,7 @@ class SchoolSerializer(serializers.ModelSerializer):
             plan = plans.last()
             plan = PlanSerializer(plan,many=False).data
         representation['plan'] = plan
-        representation['unpaid_invoices'] = MonthlySubscription.objects.filter(user=instance.user,expiry_date__lte=datetime.now().date(),payment__is_paid = False).exists()
+        representation['unpaid_invoices'] = Invoice.objects.filter(user=instance.user,expiry_date__lte=datetime.now().date(),payment__is_paid = False).exists()
         return representation
     
 

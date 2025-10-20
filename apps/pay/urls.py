@@ -1,8 +1,8 @@
 from django.urls import path
 
-from apps.pay.confirm import FlutterwaveConfirmView, PayPalConfirmView, PaystackConfirmView, StripeConfirmView
-from apps.pay.initialize import InitializeFlutterwavePayment, InitializePaypalPayment, InitializePaystackPayment, InitializeStripePayment
-from apps.pay.webhooks import FlutterwaveWebhookView, PaypalWebhookView, PaystackWebhookView, StripeWebhookView
+from apps.pay.confirm import FlutterwaveConfirmView, PaystackConfirmView
+from apps.pay.initialize import InitializeFlutterwavePayment, InitializePaystackPayment
+from apps.pay.webhooks import FlutterwaveWebhookView, PaystackWebhookView
 from . import views as payviews
 
 urlpatterns = [
@@ -14,21 +14,16 @@ urlpatterns = [
     path('my-payments', payviews.MyPayments.as_view(), name='my_payments'),
     path('check-account-number', payviews.CheckAccountNumber.as_view(),
          name='check_account_number'),
-    path("payments", payviews.PaymentView.as_view(), name='make_payment'),
+    path("invoices", payviews.InvoicesView.as_view()),
+    path("payments", payviews.PaymentView.as_view()),
     path("webhook/flutterwave", FlutterwaveWebhookView.as_view()),
     path("webhook/paystack", PaystackWebhookView.as_view()),
-    path("webhook/stripe", StripeWebhookView.as_view()),
-    path("webhook/paypal", PaypalWebhookView.as_view()),
     path("subscribe", payviews.Subscribe.as_view(), name='subscribe'),
     path('cancel-payment/<str:pay_id>',
          payviews.CancelPayment.as_view(), name='cancel_payment'),
     path("confirm/flutterwave", FlutterwaveConfirmView.as_view(),),
-    path("confirm/stripe", StripeConfirmView.as_view(),),
-    path("confirm/paypal", PayPalConfirmView.as_view(),),
     path("confirm/paystack", PaystackConfirmView.as_view()),
-    path("init/stripe", InitializeStripePayment.as_view()),
     path("init/flutterwave", InitializeFlutterwavePayment.as_view()),
-    path("init/paypal", InitializePaypalPayment.as_view(),),
     path("init/paystack", InitializePaystackPayment.as_view()),
     # path("capture-paypal-order/", payviews.CapturePayPalOrder.as_view(), name="paypal-capture"),
 ]

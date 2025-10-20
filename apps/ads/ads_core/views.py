@@ -121,16 +121,16 @@ class WebsiteDetails( TemplateView):
             
             website =Websites.objects.get(website = website)
             services =WebsiteServiceDependencies.objects.filter(website= website)
-            active_recharges = RechargeSubscriptions.objects.filter(is_active=True)
-            recharges = RechargeSubscriptions.objects.filter(payment__is_paid=False or None)
-            service_subscriptions = list(WebsiteServiceSubscriptions.objects.filter())
-            active_service_subscriptions = list(filter(lambda x:x.is_active == True,service_subscriptions))
-            unpaid_service_subscriptions = list(filter(lambda x:not x.payment or x.payment.is_paid == False,service_subscriptions))
+            active_recharges = RechargeInvoices.objects.filter(is_active=True)
+            recharges = RechargeInvoices.objects.filter(payment__is_paid=False or None)
+            service_invoices = list(WebsiteServiceInvoices.objects.filter())
+            active_service_invoices = list(filter(lambda x:x.is_active == True,service_invoices))
+            unpaid_service_invoices = list(filter(lambda x:not x.payment or x.payment.is_paid == False,service_invoices))
             context['services'] = services        
             context['recharges'] = recharges        
             context['active_recharges'] = active_recharges      
-            context['active_service_subscriptions'] = active_service_subscriptions       
-            context['unpaid_service_subscriptions'] = unpaid_service_subscriptions       
+            context['active_service_invoices'] = active_service_invoices       
+            context['unpaid_service_invoices'] = unpaid_service_invoices       
             context['website'] = website
         except ObjectDoesNotExist:
             messages.error(request,  "Website not found")
@@ -204,12 +204,12 @@ class AddonPayment( TemplateView):
         try:
             website = SoftwareWebsites.objects.get(website_id = website_id)
             addon = Addons.objects.get(id=addon_id)
-            addonpayments = AddonSubscriptions.objects.filter(
+            addonpayments = AddonInvoices.objects.filter(
                 addon=addon, payment__is_paid=False)
             addonpayments.delete()
             payment = Payment.objects.create(
                 user=user, purpose=f'{addon.name} - {website.title}', amount=addon.amount)
-            addonpayment = AddonSubscriptions.objects.create(
+            addonpayment = AddonInvoices.objects.create(
                 addon=addon, payment=payment)
         except ObjectDoesNotExist:
             messages.error(request, message='Error! Addon does not exist')
@@ -223,16 +223,16 @@ class ServicePayment( TemplateView):
     def website_service_payment(self,request):
         user = request.user
         website_id = request.GET.get('website_id')
-        subscription_id = request.GET.get('subscription_id')
+        invoice_id = request.GET.get('invoice_id')
         try:
             website = Websites.objects.get(website_id = website_id)
-            subscription = WebsiteServiceSubscriptions.objects.get(id=subscription_id)
-            service_obj = str(subscription.__class__._meta.model).split("'")[1]
+            invoice = WebsiteServiceInvoices.objects.get(id=invoice_id)
+            service_obj = str(invoice.__class__._meta.model).split("'")[1]
             payment,created = Payment.objects.get_or_create(
                 is_paid=False,is_deleted=False, service_obj=service_obj,
-                user=user, purpose=f'{subscription.service.name} - {website.title}', amount=subscription.service.amount)  
-            subscription.payment=payment
-            subscription.save()
+                user=user, purpose=f'{invoice.service.name} - {website.title}', amount=invoice.service.amount)  
+            invoice.payment=payment
+            invoice.save()
             return payment,website
         except ObjectDoesNotExist:
             messages.error(request, message='Error! Invalid data')
@@ -244,14 +244,14 @@ class ServicePayment( TemplateView):
         re_id = request.GET.get('re_id')
         try:
             website = Websites.objects.get(website_id = website_id)
-            subscription = RechargeSubscriptions.objects.get(id = re_id)
-            service_obj = str(subscription.__class__._meta.model).split("'")[1]
+            invoice = RechargeInvoices.objects.get(id = re_id)
+            service_obj = str(invoice.__class__._meta.model).split("'")[1]
             Payment.objects.filter(
-            user=website.user, purpose=f'{website.title} - Recharge', amount=subscription.amount).delete()
+            user=website.user, purpose=f'{website.title} - Recharge', amount=invoice.amount).delete()
             payment = Payment.objects.create(service_obj=service_obj,
-            user=website.user, purpose=f'{website.title} - Recharge', amount=subscription.amount)
-            subscription.payment = payment
-            subscription.save()
+            user=website.user, purpose=f'{website.title} - Recharge', amount=invoice.amount)
+            invoice.payment = payment
+            invoice.save()
             return payment,website
 
         except ObjectDoesNotExist:

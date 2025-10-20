@@ -21,13 +21,13 @@ class TransferSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
-class MonthlySubscriptionSerializer(serializers.ModelSerializer):
+class InvoiceSerializer(serializers.ModelSerializer):
     class Meta:
-        model = MonthlySubscription
+        model = Invoice
         fields = '__all__'
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
         if instance.payment:
-            representation['payment'] = PaymentSerializer(Payment.objects.get(id= instance.payment),many=False).data
+            representation['payment'] = PaymentSerializer(instance.payment,many=False).data
         return representation

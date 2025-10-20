@@ -102,9 +102,9 @@ def generate_unique_reference():
 
 class PaymentAttempt(models.Model):
     """
-    Represents each attempt to pay for a subscription or any service.
+    Represents each attempt to pay for a invoice or any service.
     """
-    id = models.CharField(primary_key=True, max_length=50, default=get_random_string, editable=False)
+    id = models.CharField(primary_key=True, max_length=50, default=generate_custom_id, editable=False)
     user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
     amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     reference = models.CharField(max_length=100, unique=True, blank=True)
@@ -131,7 +131,7 @@ class PaymentAttempt(models.Model):
 
 
 class Payment(models.Model):
-    id = models.CharField(primary_key=True, max_length=50, default=get_random_string, editable=False)
+    id = models.CharField(primary_key=True, max_length=50, default=generate_custom_id, editable=False)
     user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
     amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     name = models.CharField(max_length=100, null=True, blank=True)
@@ -206,21 +206,22 @@ class Payment(models.Model):
 
 
 
-class MonthlySubscription(models.Model):
-    id = models.CharField(primary_key=True, max_length=50, default=get_random_string, editable=False)
+class Invoice(models.Model):
+    id = models.CharField(primary_key=True, max_length=50, default=generate_custom_id, editable=False)
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     
     # The successful payment
     payment = models.ForeignKey(Payment, null=True, blank=True, on_delete=models.SET_NULL)
     
     # All attempts (successful or failed)
-    payment_attempts = models.ManyToManyField(PaymentAttempt, blank=True, related_name="subscriptions")
+    payment_attempts = models.ManyToManyField(PaymentAttempt, blank=True, related_name="invoices")
     amount = models.PositiveIntegerField(default=0)
     start_date = models.DateField(null=True)
     expiry_date = models.DateField(null=True)
     is_active = models.BooleanField(default=False)
-    purpose = models.CharField(max_length=200, default='Subscription',)
+    purpose = models.CharField(max_length=200, default='Invoice',)
     is_expired = models.BooleanField(default=False)
+    is_deleted = models.BooleanField(default=False)
     is_used = models.BooleanField(default=False)
     expire_notification_sent = models.BooleanField(default=False)
     date_time_added = models.DateTimeField(default=timezone.now)
@@ -233,7 +234,7 @@ class MonthlySubscription(models.Model):
 
     class Meta:
         
-        db_table = 'monthly_subscriptions'
+        db_table = 'invoices'
 
 
     def __str__(self):
@@ -253,7 +254,7 @@ class MonthlySubscription(models.Model):
                 self.is_active = True
                 self.is_expired = False  
                 self.is_used = False  
-        super(MonthlySubscription,self).save()
+        super(Invoice,self).save()
 
 
 

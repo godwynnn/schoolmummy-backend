@@ -13,7 +13,7 @@ from paystackapi.paystack import Paystack
 from apps.account.models import Plan
 from apps.email.models import ScheduledEmail
 from apps.email.email_sender import sendmail
-from apps.pay.models import MonthlySubscription
+from apps.pay.models import Invoice
 from .threads import TaskRunner
 
 
@@ -41,7 +41,7 @@ class SendScheduledEmail:
         self.scheduled_emails = ScheduledEmail.objects.filter(is_completed=False)
         for scheduled_email in self.scheduled_emails:
             try:
-                paid_subscription = Emailsubscription.objects.get(
+                paid_invoice = EmailInvoice.objects.get(
                     scheduled_email=scheduled_email, payment__is_paid=True
                 )
                 TaskRunner(self.task, scheduled_email=scheduled_email).start()
@@ -88,9 +88,9 @@ class SendScheduledEmail:
 
 # === BILLING TASKS ===
 
-class CreateMonthlySubscriptions:
+class CreateInvoices:
     """
-    Automatically creates monthly subscription invoices for all users
+    Automatically creates  invoice invoices for all users
     based on their plan history and billing cycles.
     """
 
@@ -106,7 +106,7 @@ class CreateMonthlySubscriptions:
                 continue
 
             # Start from the first plan activation
-            subscription_start = plan_changes.first().date_time_added.date()
+            invoice_start = plan_changes.first().date_time_added.date()
 
             # Determine the last month we should invoice for
             if today.day > 1:
@@ -117,7 +117,7 @@ class CreateMonthlySubscriptions:
                 target_month += 12
                 target_year -= 1
 
-            current_year, current_month = subscription_start.year, subscription_start.month
+            current_year, current_month = invoice_start.year, invoice_start.month
 
             # Iterate month by month until target
             while (current_year < target_year) or (
@@ -152,15 +152,15 @@ class CreateMonthlySubscriptions:
                     continue
 
                 # Avoid duplicate invoices
-                if not MonthlySubscription.objects.filter(
+                if not Invoice.objects.filter(
                     user=user,
                     start_date=invoice_start,
                     expiry_date=invoice_end,
                 ).exists():
                     last_active_plan = plan_changes.filter(date_time_added__lte=invoice_end).last()
-                    MonthlySubscription.objects.create(
+                    Invoice.objects.create(
                         user=user,
-                        purpose=f"{invoice_start.strftime('%B %Y')}, {last_active_plan.name} Subscription",
+                        purpose=f"{invoice_start.strftime('%B %Y')}, {last_active_plan.name} Invoice",
                         amount=round(total_amount, 2),
                         start_date=invoice_start,
                         expiry_date=invoice_end,
@@ -177,11 +177,11 @@ class CreateMonthlySubscriptions:
 
 
 def update_user_subsciption_status():
-    """Deactivate expired subscriptions and mark them as expired."""
+    """Deactivate expired invoices and mark them as expired."""
     today = timezone.now().date()
-    expired_subs = MonthlySubscription.objects.filter(expiry_date__lt=today, is_active=True)
+    expired_subs = Invoice.objects.filter(expiry_date__lt=today, is_active=True)
     for sub in expired_subs:
         sub.is_active = False
         sub.is_expired = True
         sub.save(update_fields=["is_active", "is_expired"])
-        print(f"Subscription expired for {sub.user.username}.")
+        print(f"Invoice expired for {sub.user.username}.")

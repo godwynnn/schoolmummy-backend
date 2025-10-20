@@ -1,20 +1,13 @@
-import threading
-from django.shortcuts import render, redirect
 from django.core.exceptions import ObjectDoesNotExist
 from django.contrib.auth.models import User
-from django.template.loader import render_to_string
-from django.views.generic.edit import FormView
-from django.contrib import messages
 from rest_framework.response import Response
 from rest_framework.views import APIView,status
-from django.views.generic.base import TemplateView
 from django.contrib.auth.mixins import LoginRequiredMixin
 from apps.account.serializers import PlanSerializer
-from apps.pay.models import MonthlySubscription
-from apps.pay.serializers import MonthlySubscriptionSerializer
+from apps.pay.models import Invoice
+from apps.pay.serializers import InvoiceSerializer
 from .models import *
-from rest_framework.permissions import IsAuthenticated,AllowAny
-from django.utils.crypto import get_random_string
+from rest_framework.permissions import IsAuthenticated
 
 
 class CustomLoginRequiredMixin(LoginRequiredMixin):
@@ -59,7 +52,7 @@ class InovicesView(APIView):
 
     def get(self,request):
 
-        invoices = MonthlySubscription.objects.filter(user=request.user).order_by('-date_time_added')
-        invoices = MonthlySubscriptionSerializer(invoices,many=True).data
+        invoices = Invoice.objects.filter(user=request.user).order_by('-date_time_added')
+        invoices = InvoiceSerializer(invoices,many=True).data
         return Response({'invoices':invoices,'status':'success'},status=status.HTTP_200_OK)
 

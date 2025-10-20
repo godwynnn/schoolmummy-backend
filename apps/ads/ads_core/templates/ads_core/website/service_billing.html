@@ -1,28 +1,28 @@
-<p class="uk-text-bold"><span class="bg-gray rounded-pill p-2 px-3">Active subscriptions</span> </p>
-{% if active_service_subscriptions %}
+<p class="uk-text-bold"><span class="bg-gray rounded-pill p-2 px-3">Active invoices</span> </p>
+{% if active_service_invoices %}
 
 <div class="uk-child-width-expand uk-grid-small m-0" uk-grid>
 
-    {% for subscription in active_service_subscriptions %}
+    {% for invoice in active_service_invoices %}
 
-    {% include 'ads/website/active_service_subscription.html' %}
+    {% include 'ads/website/active_service_invoice.html' %}
     {% endfor %}
 </div>
 
 {% else %}
 <div class="uk-text-center">
-    <p class="mt-4">You have no active subscription.</p>
+    <p class="mt-4">You have no active invoice.</p>
 
 </div>
 {% endif %}
 </div>
 
-{% if unpaid_service_subscriptions %}
+{% if unpaid_service_invoices %}
 <p class="uk-text-bold mt-5"><span class="bg-gray rounded-pill p-2 px-3">Unpaid invoices</span> </p>
 
 <div class="uk-child-width-expand uk-grid-small m-0" uk-grid>
-{% for subscription in unpaid_service_subscriptions %}
-{% include 'ads_app/website/unpaid_service_subscription.html' %}
+{% for invoice in unpaid_service_invoices %}
+{% include 'ads_app/website/unpaid_service_invoice.html' %}
 {% endfor %}
 </div>
 

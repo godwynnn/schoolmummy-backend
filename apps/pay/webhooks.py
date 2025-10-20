@@ -6,9 +6,11 @@ from django.utils.decorators import method_decorator
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
-from .models import Payment, PaymentAttempt, MonthlySubscription, PaymentWebhookLog
+
+from .models import Payment, PaymentAttempt, Invoice, PaymentWebhookLog
 
 logger = logging.getLogger(__name__)
+
 
 # ---------------------------------------------------------------------
 # LOGGING HELPER
@@ -35,7 +37,7 @@ def log_webhook_event(processor, event_type, payload, reference=None, status_cod
 def handle_successful_payment(reference, processor_name=None, data=None):
     """
     Handles all successful payment confirmations across processors.
-    Updates payment, creates/updates PaymentAttempt, links subscriptions.
+    Updates payment, creates/updates PaymentAttempt, and links invoices.
     """
     try:
         payment = Payment.objects.get(reference=reference)
@@ -70,18 +72,21 @@ def handle_successful_payment(reference, processor_name=None, data=None):
         attempt.save(update_fields=["status", "is_successful", "processor", "updated_at"])
     logger.info(f"[{processor_name}] PaymentAttempt updated/created for {reference}.")
 
-    # --- Link to Subscription(s) ---
-    linked_subs = MonthlySubscription.objects.filter(payment=payment)
-    for sub in linked_subs:
-        sub.payment_attempts.add(attempt)
-        sub.is_active = True
-        sub.is_expired = False
-        sub.start_date = sub.start_date or payment.date_time_paid.date()
-        sub.expiry_date = sub.expiry_date or (sub.start_date + timedelta(days=30))
-        sub.save(update_fields=["is_active", "is_expired", "start_date", "expiry_date"])
-        logger.info(f"[{processor_name}] Subscription {sub.id} activated for user {sub.user_id}.")
+    # --- Link to Invoice(s) ---
+    linked_invoices = Invoice.objects.filter(payment=payment)
+    for invoice in linked_invoices:
+        invoice.payment_attempts.add(attempt)
+        invoice.is_active = True
+        invoice.is_expired = False
+        invoice.start_date = invoice.start_date or payment.date_time_paid.date()
+        invoice.expiry_date = invoice.expiry_date or (invoice.start_date + timedelta(days=30))
+        invoice.save(update_fields=["is_active", "is_expired", "start_date", "expiry_date"])
+        logger.info(f"[{processor_name}] Invoice {invoice.id} activated for user {invoice.user_id}.")
 
 
+# ---------------------------------------------------------------------
+# BASE WEBHOOK VIEW
+# ---------------------------------------------------------------------
 class BaseWebhookView(APIView):
     """Reusable base class for all payment webhooks."""
 
@@ -106,6 +111,9 @@ class BaseWebhookView(APIView):
         return Response({"status": "ok"}, status=status.HTTP_200_OK)
 
 
+# ---------------------------------------------------------------------
+# PAYSTACK WEBHOOK
+# ---------------------------------------------------------------------
 @method_decorator(csrf_exempt, name="dispatch")
 class PaystackWebhookView(BaseWebhookView):
     processor_name = "Paystack"
@@ -120,56 +128,17 @@ class PaystackWebhookView(BaseWebhookView):
         data = payload.get("data", {})
         reference = data.get("reference")
 
-        if event_type == "charge.success":
+        # ✅ Confirm success
+        if event_type == "charge.success" and data.get("status") == "success":
             return self.handle_event(event_type, payload, reference)
 
         log_webhook_event(self.processor_name, event_type or "unknown", payload, reference, processed=False)
         return Response({"status": "ignored"}, status=status.HTTP_200_OK)
 
 
-
-@method_decorator(csrf_exempt, name="dispatch")
-class StripeWebhookView(BaseWebhookView):
-    processor_name = "Stripe"
-    success_event_types = ["payment_intent.succeeded"]
-
-    def post(self, request):
-        payload = self.parse_json_payload(request)
-        if not payload:
-            return Response({"error": "Invalid payload"}, status=status.HTTP_400_BAD_REQUEST)
-
-        event_type = payload.get("type")
-        data = payload.get("data", {}).get("object", {})
-        reference = data.get("metadata", {}).get("reference")
-
-        if event_type == "payment_intent.succeeded":
-            return self.handle_event(event_type, payload, reference)
-
-        log_webhook_event(self.processor_name, event_type or "unknown", payload, reference, processed=False)
-        return Response({"status": "ignored"}, status=status.HTTP_200_OK)
-
-
-@method_decorator(csrf_exempt, name="dispatch")
-class PaypalWebhookView(BaseWebhookView):
-    processor_name = "PayPal"
-    success_event_types = ["PAYMENT.CAPTURE.COMPLETED"]
-
-    def post(self, request):
-        payload = self.parse_json_payload(request)
-        if not payload:
-            return Response({"error": "Invalid payload"}, status=status.HTTP_400_BAD_REQUEST)
-
-        event_type = payload.get("event_type")
-        resource = payload.get("resource", {})
-        reference = resource.get("invoice_id")
-
-        if event_type == "PAYMENT.CAPTURE.COMPLETED":
-            return self.handle_event(event_type, payload, reference)
-
-        log_webhook_event(self.processor_name, event_type or "unknown", payload, reference, processed=False)
-        return Response({"status": "ignored"}, status=status.HTTP_200_OK)
-
-
+# ---------------------------------------------------------------------
+# FLUTTERWAVE WEBHOOK
+# ---------------------------------------------------------------------
 @method_decorator(csrf_exempt, name="dispatch")
 class FlutterwaveWebhookView(BaseWebhookView):
     processor_name = "Flutterwave"
@@ -184,6 +153,7 @@ class FlutterwaveWebhookView(BaseWebhookView):
         data = payload.get("data", {})
         reference = data.get("tx_ref")
 
+        # ✅ Flutterwave’s actual success event is “charge.completed” + status == “successful”
         if event_type == "charge.completed" and data.get("status") == "successful":
             return self.handle_event(event_type, payload, reference)
 

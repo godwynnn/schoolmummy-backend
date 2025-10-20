@@ -80,8 +80,8 @@ def import_string(dotted_path):
 
 
 
-def activate_plan(monthly_subscription:MonthlySubscription):
-    user = monthly_subscription.user
+def activate_plan(_invoice:Invoice):
+    user = _invoice.user
     profile = Profile.objects.get(user=user)
     if profile.is_admin:
         admin = Administrator.objects.get(user=user)
@@ -90,19 +90,19 @@ def activate_plan(monthly_subscription:MonthlySubscription):
             if plan.name == 'Free':
                 pass
             elif plan.name == 'Premium':
-                unpaid_subscriptions = MonthlySubscription.objects.filter(user=admin.user,payment__is_paid=False, expiry_date__lt=timezone.now().date() ).count()
-                if unpaid_subscriptions > 0:
+                unpaid_invoices = Invoice.objects.filter(user=admin.user,payment__is_paid=False, expiry_date__lt=timezone.now().date() ).count()
+                if unpaid_invoices > 0:
                     plan.is_expired=True
                     plan.save()
                 else:
                     plan.is_expired = False
                     plan.save()
 
-def activate_subscription(payment):
+def activate_invoice(payment):
     try:
-        monthly_subscription = MonthlySubscription.objects.get(payment=payment)
-        monthly_subscription.save()
-        Thread(target=activate_plan,args=(monthly_subscription,)).start()
+        _invoice = Invoice.objects.get(payment=payment)
+        _invoice.save()
+        Thread(target=activate_plan,args=(_invoice,)).start()
     except Exception:
         pass
 
@@ -309,6 +309,19 @@ class PaymentView( APIView):
         return Response({'payment':payment,'status':'success'},status=status.HTTP_200_OK)
 
 
+class InvoicesView( APIView):
+    permission_classes = ([IsAuthenticated])
+    serializer_class = Invoice
+
+    def get(self, request):
+        try:
+            invoice = InvoiceSerializer(Invoice.objects.get(
+                id=request.GET.get('invoice_id'),is_deleted=False, user=request.user),many=False).data
+        except ObjectDoesNotExist:
+            return Response({'status':'error','error':'invoice record not found','not_found':True},status=status.HTTP_404_NOT_FOUND)
+        return Response({'invoice':invoice,'status':'success'},status=status.HTTP_200_OK)
+
+
 
 class Subscribe( APIView):
     permission_classes = ()
@@ -319,7 +332,7 @@ class Subscribe( APIView):
             payment = Payment.objects.get(
                 reference=request.GET.get('reference'),is_deleted=False, user=request.user, status='created')
             serialized_payment = PaymentSerializer(payment,many=False).data
-            MonthlySubscription.objects.create(payment=payment,user=request.user)
+            Invoice.objects.create(payment=payment,user=request.user)
         except ObjectDoesNotExist:
             return Response({'status':'error','error':'Payment record not found','not_found':True},status=status.HTTP_404_NOT_FOUND)
         return Response({'payment':serialized_payment,'status':'success'},status=status.HTTP_200_OK)
@@ -330,7 +343,7 @@ class Subscribe( APIView):
             payment = Payment.objects.get(
                 reference=request.data['reference'],is_deleted=False, user=request.user, is_paid=False)
             serialized_payment = PaymentSerializer(payment,many=False).data
-            MonthlySubscription.objects.create(payment=payment,user=request.user)
+            Invoice.objects.create(payment=payment,user=request.user)
         except ObjectDoesNotExist:
             return Response({'status':'error','error':'Payment record not found','not_found':True},status=status.HTTP_404_NOT_FOUND)
         return Response({'payment':serialized_payment,'status':'success'},status=status.HTTP_200_OK)
@@ -493,7 +506,7 @@ class MyTransactions( APIView):
 #             payment.date_time_paid = datetime.now(utc)
 #             payment.date_time_approved = datetime.now(utc)
 #             payment.save()
-#             Thread(target=activate_subscription, args=(payment,)).start()
+#             Thread(target=activate_invoice, args=(payment,)).start()
 #         else:
 #             payment.status = payment_status
 #             payment.save()
@@ -574,14 +587,14 @@ class MakePaymentView(APIView):
                     serialized_data=serializer.save(
                         user=request.user
                     )
-                    subscription=MonthlySubscription.objects.create(
+                    invoice=Invoice.objects.create(
                         payment=serialized_data
                     )
 
-                    subscription_serializer=MonthlySubscriptionSerializer(subscription).data
-                    subscription_serializer['payment']=serialized_data
+                    invoice_serializer=InvoiceSerializer(invoice).data
+                    invoice_serializer['payment']=serialized_data
                     return Response({
-                        'data':subscription_serializer
+                        'data':invoice_serializer
                     },status=status.HTTP_201_CREATED)
 
         
