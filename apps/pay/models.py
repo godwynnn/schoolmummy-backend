@@ -215,10 +215,11 @@ class MonthlySubscription(models.Model):
     
     # All attempts (successful or failed)
     payment_attempts = models.ManyToManyField(PaymentAttempt, blank=True, related_name="subscriptions")
-
+    amount = models.PositiveIntegerField(default=0)
     start_date = models.DateField(null=True)
     expiry_date = models.DateField(null=True)
     is_active = models.BooleanField(default=False)
+    purpose = models.CharField(max_length=200, default='Subscription',)
     is_expired = models.BooleanField(default=False)
     is_used = models.BooleanField(default=False)
     expire_notification_sent = models.BooleanField(default=False)

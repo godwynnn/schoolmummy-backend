@@ -101,10 +101,13 @@ class School(models.Model):
     is_deleted = models.BooleanField(default=False)
     session_span =models.CharField(max_length=10, default='cross')
     country = models.CharField(default='', max_length=200, blank=True)
-    academic_cycle = models.CharField(max_length=10, default='term')
+    academic_cycles = models.PositiveIntegerField(default=3)
+    academic_cycle_type = models.CharField(max_length=10, default='term')
     # Promotion settings
     auto_promote_all = models.BooleanField(default=True)
     promotion_pass_mark = models.PositiveIntegerField(default=40)  # used if auto_promote_all=False
+    session_start_month = models.PositiveIntegerField(default=9)  # used if auto_promote_all=False
+    session_end_month = models.PositiveIntegerField(default=7)  # used if auto_promote_all=False
     delivery_mode = models.CharField(
         max_length=10, default='',)
     # class Meta:

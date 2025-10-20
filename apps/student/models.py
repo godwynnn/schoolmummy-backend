@@ -349,7 +349,7 @@ class Report(models.Model):
     days_absent = models.IntegerField(default=0)
     academic_cycle_cycle_days = models.IntegerField(default=60)
     average_score = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
-    position = models.PositiveIntegerField(null=True, blank=True)  # class rank
+    rank = models.PositiveIntegerField(null=True, blank=True)  # class rank
     grade = models.CharField(max_length=5, blank=True, null=True)
     remarks = models.TextField(blank=True, null=True)
     generated_at = models.DateTimeField(auto_now=True)

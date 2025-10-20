@@ -1,268 +1,249 @@
 from django.utils import timezone
-from django.db.models import Q
-from apps.academy.models import (
-    PromotionRule, Session,AcademicCycle, School,)
-from apps.authentication.models import User
-from apps.pay.models import MonthlySubscription
-from apps.student.models import PromotionHistory, Report, Score, Student
 from django.db import transaction
-# ----------------------------
-# ACADEMIC CORE SERVICES
-# ----------------------------
+from apps.academy.models import AcademicCycle, PromotionRule, School, Session
+from apps.student.models import PromotionHistory, Report, Score, Student
 
+
+# ───────────────────────────────
+# 🎓 PROMOTION SERVICE
+# ───────────────────────────────
 class PromotionService:
     @staticmethod
     def promote_students(session, academic_cycle, promoted_by=None):
         """
-        Promote eligible students for the provided `session` and `academic_cycle`.
+        Promote eligible students for the provided session and academic cycle.
 
         Rules:
-         - Prefer a PromotionRule targeted at (school, current_class). If none, fall back to any rule for the school.
-         - If rule.criteria == 'auto' -> promote.
-         - If rule.criteria == 'grade' -> promote only if student's report average >= rule.min_average (or school.promotion_pass_mark).
-         - If rule.criteria == 'manual' -> skip (no automatic promotion).
-         - If student has no next_class -> mark graduated.
-         - Avoid duplicate PromotionHistory entries for the same student/session/academic_cycle.
+         - If PromotionRule.criteria == 'auto' → promote.
+         - If PromotionRule.criteria == 'grade' → promote if report average ≥ rule.min_average.
+         - If PromotionRule.criteria == 'manual' → skip (manual promotion only).
+         - If no next_class → mark as graduated.
+         - Avoid duplicate PromotionHistory entries.
         """
         promotions = []
-        # Restrict to active students who are not graduated and who have a current class
-        students_qs = Student.objects.filter(graduated=False, current_class__isnull=False)
+        students = Student.objects.filter(graduated=False, current_class__isnull=False)
 
-        for student in students_qs:
-            # Skip students not part of the same school/session if you need to (optional).
-            # We assume students are promoted within their school using the provided session/academic_cycle.
-
-            # 1) find the most specific promotion rule:
+        for student in students:
+            # 1️⃣ Get applicable promotion rule
             rule = (
-                PromotionRule.objects.filter(school=student.school, current_class=student.current_class).first()
+                PromotionRule.objects.filter(
+                    school=student.school,
+                    current_class=student.current_class
+                ).first()
                 or PromotionRule.objects.filter(school=student.school).first()
             )
-
             if not rule:
-                # No rule defined for this school/class -> skip
                 continue
 
-            # 2) avoid double-promoting: check if already promoted for this session & academic_cycle
-            already_promoted = PromotionHistory.objects.filter(
-                student=student, session=session, academic_cycle=academic_cycle
-            ).exists()
-            if already_promoted:
+            # 2️⃣ Skip already promoted students
+            if PromotionHistory.objects.filter(
+                student=student,
+                session=session,
+                academic_cycle=academic_cycle
+            ).exists():
                 continue
 
-            # 3) obtain student's average for this session & academic_cycle (prefer Report.average_score)
-            report = Report.objects.filter(student=student, session=session, academic_cycle=academic_cycle).first()
-            student_avg = None
-            if report and getattr(report, "average_score", None) is not None:
-                student_avg = float(report.average_score)
-            else:
-                # fallback: try computing from Score objects for the student's report if exists
-                if report:
-                    scores = Score.objects.filter(report=report)
-                    if scores.exists():
-                        total = sum(s.value for s in scores)
-                        student_avg = total / scores.count()
+            # 3️⃣ Compute student average (prefer report average)
+            report = Report.objects.filter(
+                student=student,
+                session=session,
+                academic_cycle=academic_cycle
+            ).first()
 
-            # 4) decide promotion based on rule.criteria
+            if not report:
+                continue
+
+            student_avg = (
+                float(report.average_score)
+                if getattr(report, "average_score", None) is not None
+                else None
+            )
+
+            # fallback if report.average_score missing
+            if student_avg is None:
+                scores = Score.objects.filter(report=report)
+                if scores.exists():
+                    total = sum(s.value for s in scores)
+                    student_avg = total / scores.count()
+
+            # 4️⃣ Determine eligibility
             should_promote = False
             if rule.criteria == PromotionRule.AUTO:
                 should_promote = True
-            elif rule.criteria == PromotionRule.MANUAL:
-                should_promote = False
             elif rule.criteria == PromotionRule.GRADE_BASED:
-                threshold = None
-                if rule.min_average not in (None, ""):
-                    try:
-                        threshold = float(rule.min_average)
-                    except Exception:
-                        threshold = None
-                if threshold is None:
-                    # fallback to school's promotion_pass_mark
-                    try:
-                        threshold = float(student.school.promotion_pass_mark)
-                    except Exception:
-                        threshold = None
+                try:
+                    threshold = float(rule.min_average or student.school.promotion_pass_mark)
+                except Exception:
+                    threshold = None
+                should_promote = student_avg is not None and threshold is not None and student_avg >= threshold
+            # Manual or unknown criteria → skip
 
-                # If we don't have an average or a threshold, conservative approach -> skip promotion
-                if student_avg is not None and threshold is not None:
-                    should_promote = student_avg >= threshold
-                else:
-                    should_promote = False
-            else:
-                # unknown criteria - skip
-                should_promote = False
-
-            # 5) apply promotion (or graduation) inside transaction
+            # 5️⃣ Apply promotion or graduation
             if should_promote:
                 with transaction.atomic():
-                    if student.current_class and student.current_class.next_class:
-                        old_class = student.current_class
-                        new_class = student.current_class.next_class
-                        student.current_class = new_class
-                        student.save(update_fields=["current_class"])
+                    old_class = student.current_class
+                    next_class = getattr(old_class, "next_class", None)
 
-                        ph = PromotionHistory.objects.create(
-                            student=student,
-                            old_class=old_class,
-                            new_class=new_class,
-                            session=session,
-                            academic_cycle=academic_cycle,
-                            promoted_by=promoted_by,
-                            date_time_added=timezone.now()
-                        )
-                        promotions.append(ph)
+                    if next_class:
+                        student.current_class = next_class
+                        student.save(update_fields=["current_class"])
+                        note = None
                     else:
-                        # no next class -> graduate
                         student.graduated = True
                         student.save(update_fields=["graduated"])
-                        ph = PromotionHistory.objects.create(
-                            student=student,
-                            old_class=student.current_class,
-                            new_class=None,
-                            session=session,
-                            academic_cycle=academic_cycle,
-                            promoted_by=promoted_by,
-                            promoted_note="Graduated - no next class",
-                            date_time_added=timezone.now()
-                        )
-                        promotions.append(ph)
-            # else: skipped (manual or failing grade)
+                        note = "Graduated - no next class"
+
+                    ph = PromotionHistory.objects.create(
+                        student=student,
+                        old_class=old_class,
+                        new_class=next_class,
+                        session=session,
+                        academic_cycle=academic_cycle,
+                        promoted_by=promoted_by,
+                        promoted_note=note,
+                        date_time_added=timezone.now(),
+                    )
+                    promotions.append(ph)
 
         return promotions
 
 
+# ───────────────────────────────
+# 📊 REPORT SERVICE
+# ───────────────────────────────
 class ReportService:
     @staticmethod
     def generate_student_report(student, session, academic_cycle):
+        """Generate or update a student's report based on scores."""
         report, _ = Report.objects.get_or_create(
             student=student,
             session=session,
             academic_cycle=academic_cycle
         )
+
         scores = Score.objects.filter(report=report)
-        total = sum([s.total for s in scores])
-        avg = total / scores.count() if scores.exists() else 0
+        if scores.exists():
+            total = sum(s.total for s in scores)
+            avg = total / scores.count()
+        else:
+            total, avg = 0, 0
+
         report.total_score = total
-        report.average_score= avg
-        report.save()
+        report.average_score = avg
+        report.save(update_fields=["total_score", "average_score"])
         return report
 
 
-class RolloverService:
-    @staticmethod
-    def start_new_session(school):
-        last_session = Session.objects.filter(school=school, is_current=True).first()
-        if last_session:
-            last_session.is_current = False
-            last_session.save()
-
-        new_session = Session.objects.create(
-            school=school,
-            name=f"{timezone.now().year}/{timezone.now().year+1}",
-            start_date=timezone.now(),
-            is_current=True,
-        )
-        return new_session
-
-
+# ───────────────────────────────
+# 🧮 RANKING SERVICE
+# ───────────────────────────────
 class RankingService:
     @staticmethod
     def rank_students(classroom, session, academic_cycle):
+        """Rank students by average score descending."""
         reports = Report.objects.filter(
             student__current_class=classroom,
             session=session,
             academic_cycle=academic_cycle
         ).order_by("-average_score")
-        rank = 1
-        for report in reports:
-            report.rank = rank
-            report.save()
-            rank += 1
+
+        for i, report in enumerate(reports, start=1):
+            report.rank = i
+            report.save(update_fields=["rank"])
+
         return reports
 
 
-# ----------------------------
-# SESSION & TERM SERVICES (for scheduler)
-# ----------------------------
+# ───────────────────────────────
+# 🏫 ROLLOVER SERVICE (Improved)
+# ───────────────────────────────
+class RolloverService:
+    @staticmethod
+    @transaction.atomic
+    def start_new_session(school:School):
+        """
+        Start a new academic session for a school respecting
+        session_start_month and session_end_month.
+        Auto-creates academic cycles and marks the first as current.
+        """
+        now = timezone.now()
+        current_month = now.month
 
-def create_session():
-    """Ensure a session exists for the current year across all schools."""
-    year = timezone.now().year
-    for school in School.objects.all():
-        if not Session.objects.filter(name=str(year), school=school).exists():
-            Session.objects.create(
+        # Only start a new session if it's the school-defined start month
+        if school.session_start_month != current_month:
+            return None  # Not time for rollover yet
+
+        # End current session if exists
+        current = Session.objects.filter(school=school, is_current=True).first()
+        if current:
+            current.is_current = False
+            current.save(update_fields=["is_current"])
+
+        # Compute session name: e.g., "2025/2026"
+        start_year = now.year
+        end_year = start_year + 1 if school.session_start_month <= school.session_end_month else start_year
+        session_name = f"{start_year}/{end_year}"
+
+        # Compute exact start date based on session_start_month
+        start_date = now.replace(month=school.session_start_month, day=1)
+
+        # Create new session
+        new_session = Session.objects.create(
+            school=school,
+            name=session_name,
+            start_date=start_date,
+            is_current=True,
+        )
+
+        # Create academic cycles (terms/semesters)
+        num_cycles = school.academic_cycles or 3
+        cycle_type = school.academic_cycle_type or "term"
+        for i in range(1, num_cycles + 1):
+            suffix = "st" if i == 1 else "nd" if i == 2 else "rd" if i == 3 else "th"
+            name = f"{i}{suffix} {cycle_type.capitalize()}"
+            AcademicCycle.objects.create(
                 school=school,
-                name=str(year),
-                start_date=timezone.now(),
-                is_current=True
+                session=new_session,
+                name=name,
+                index=i,
+                is_current=(i == 1),
+                start_date=start_date if i == 1 else None,
             )
-            print(f"[Service] New session {year} created for {school.name}.")
 
+        return new_session
 
-def set_current_session():
-    """Mark the current session as active for all schools."""
-    current_year = str(timezone.now().year)
-    for school in School.objects.all():
-        try:
-            Session.objects.filter(school=school).update(is_current=False)
-            session = Session.objects.get(name=current_year, school=school)
-            session.is_current = True
-            session.save()
-            print(f"[Service] {current_year} set as current session for {school.name}.")
-        except Session.DoesNotExist:
-            print(f"[Service] No session found for {school.name} in {current_year}.")
+    @staticmethod
+    @transaction.atomic
+    def advance_academic_cycle(school):
+        """
+        Advance the current academic cycle for a school.
+        If the last cycle has ended, signal that session rollover is due.
+        """
+        session = Session.objects.filter(school=school, is_current=True).first()
+        if not session:
+            return None
 
+        current_cycle = AcademicCycle.objects.filter(
+            school=school, session=session, is_current=True
+        ).first()
+        if not current_cycle:
+            return None
 
-def create_academic_cycles():
-    """Ensure 3 academic_cycles exist for each school in the current session."""
-    for school in School.objects.all():
-        current_session = Session.objects.filter(school=school, is_current=True).first()
-        if not current_session:
-            continue
-        academic_cycles = ['First', 'Second', 'Third','Fourth','Fifth','Sixth','Seventh', 'Eight', 'Ninth','Tenth','Eleventh', 'Twelveth']
-        for name in academic_cycles:
-            if not AcademicCycle.objects.filter(session=current_session, school=school, name=name).exists():
-                AcademicCycle.objects.create(
-                    name=name,
-                    session=current_session,
-                    school=school,
-                    start_date=timezone.now()
-                )
-                print(f"[Service] {name} created for {school.name}.")
+        next_cycle = AcademicCycle.objects.filter(
+            school=school, session=session, index=current_cycle.index + 1
+        ).first()
 
+        # End current cycle
+        current_cycle.is_current = False
+        current_cycle.end_date = timezone.now()
+        current_cycle.save(update_fields=["is_current", "end_date"])
 
-def update_academic_cycles():
-    """Close academic_cycles whose end date has passed."""
-    now = timezone.now().date()
-    expired_academic_cycles = AcademicCycle.objects.filter(Q(expiry_date__lt=now) & Q(is_current=True))
-    for academic_cycle in expired_academic_cycles:
-        academic_cycle.is_current = False
-        academic_cycle.save()
-        print(f"[Service] AcademicCycle {academic_cycle.name} closed for {academic_cycle.session.school.name}.")
+        if next_cycle:
+            # Advance to next cycle
+            next_cycle.is_current = True
+            next_cycle.start_date = timezone.now()
+            next_cycle.save(update_fields=["is_current", "start_date"])
+            return next_cycle
 
-
-# ----------------------------
-# SUBSCRIPTION SERVICES (for scheduler)
-# ----------------------------
-
-def create_user_monthly_subscriptions():
-    """Create monthly subscriptions for all admins."""
-    users = User.objects.all()
-    today = timezone.now().date()
-    for user in users:
-        if not MonthlySubscription.objects.filter(user=user, start_date__month=today.month).exists():
-            MonthlySubscription.objects.create(
-                user=user,
-                start_date=today,
-                expiry_date=today.replace(day=28)
-            )
-            print(f"Subscription created for {user.username}.")
-
-
-def update_user_paid_status():
-    """Deactivate expired subscriptions."""
-    today = timezone.now().date()
-    expired_subs = MonthlySubscription.objects.filter(expiry_date__lt=today, is_active=True)
-    for sub in expired_subs:
-        sub.is_active = False
-        sub.save()
-        print(f"Subscription expired for {sub.user.username}.")
+        # No next cycle → session rollover due
+        return None

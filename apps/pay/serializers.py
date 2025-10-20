@@ -28,5 +28,6 @@ class MonthlySubscriptionSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-        representation['payment'] = PaymentSerializer(Payment.objects.get(id= instance.payment.id),many=False).data
+        if instance.payment:
+            representation['payment'] = PaymentSerializer(Payment.objects.get(id= instance.payment),many=False).data
         return representation
