@@ -1,24 +1,8 @@
-from email.policy import default
 from django.db import models
-from django.utils.text import slugify
-from django.urls import reverse
-from django.core.validators import (
-    get_available_image_extensions,
-    FileExtensionValidator,
-)
 from apps.authentication.models import User
-from django.forms import ModelForm
-from django import forms
 import datetime
-from django.shortcuts import get_object_or_404
-from random import random
-from tinymce.models import HTMLField
-import os
-import base64
-from django.conf import settings
 from django.core.exceptions import ObjectDoesNotExist
 # from users import models as cmodels
-from django.utils.timezone import now
 from django.utils.crypto import get_random_string
 
 from apps.utils.uuid_generator import generate_custom_id
