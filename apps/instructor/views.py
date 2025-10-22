@@ -76,7 +76,7 @@ def getAllTeacherSchoolProfiles(request):
     except ObjectDoesNotExist:
         serialized_profiles['professional']['jobs'] = False
     serialized_profiles['school_profiles'] = TeacherSchoolProfileSerializer(teacher_profiles,many=True).data
-    serialized_profiles['campus_profiles'] = TeacherCampusProfileSerializer(teacher_campuses,many=True).data
+    serialized_profiles['teacher_campus_profiles'] = TeacherCampusProfileSerializer(teacher_campuses,many=True).data
     serialized_profiles['class_profiles'] = TeacherClassProfileSerializer(class_profiles, many=True).data
     serialized_profiles['reports'] = ReportSerializer(Report.objects.filter(student_school_profile__campus__in=campuses, student_school_profile__is_deleted = False),many=True).data
     serialized_profiles['invitations'] = TeacherInviteSerializer(TeacherInvite.objects.filter(email=request.user.email).order_by('-date_time_added'),many=True).data

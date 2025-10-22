@@ -1,4 +1,3 @@
-from datetime import timedelta
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
@@ -36,13 +35,13 @@ class BasePaymentConfirmView(APIView):
         # Find payment attempt
         attempt = PaymentAttempt.objects.filter(
             processor=self.processor,
-            processor_payment_id=transaction_id
+            processor_payment_id=request.data['reference']
         ).first()
 
         if not attempt:
             attempt = PaymentAttempt.objects.filter(
                 processor=self.processor,
-                reference=transaction_id
+                reference=request.data['reference']
             ).first()
 
         if not attempt:
@@ -75,8 +74,8 @@ class BasePaymentConfirmView(APIView):
         # ────────────── VERIFIED SUCCESS ──────────────
         processor_payment_id = (
             data.get("id")
-            or data.get("transaction_id")
             or data.get("reference")
+            or data.get("transaction_id")
             or transaction_id
         )
 
@@ -111,11 +110,6 @@ class BasePaymentConfirmView(APIView):
         # Update all linked invoices
         for invoice in invoices:
             invoice.payment = payment
-            invoice.start_date = timezone.now().date()
-            invoice.expiry_date = invoice.start_date + timedelta(days=30)
-            invoice.is_active = True
-            invoice.is_used = True
-            invoice.is_expired = False
             invoice.save()
 
         return Response(

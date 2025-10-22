@@ -176,8 +176,8 @@ class TeacherSchoolProfileSerializer(serializers.ModelSerializer):
                                                                                                     user=instance.user,is_deleted=False),
                                                                 many=True).data
         try:
-            campus_profiles = TeacherCampusProfile.objects.filter(user=instance.user,school=instance.school.id,is_deleted= False)
-            representation['campus_profiles'] = TeacherCampusProfileSerializer(campus_profiles,many=True).data
+            teacher_campus_profiles = TeacherCampusProfile.objects.filter(user=instance.user,school=instance.school.id,is_deleted= False)
+            representation['teacher_campus_profiles'] = TeacherCampusProfileSerializer(teacher_campus_profiles,many=True).data
         except Exception as e:
             pass
         subjects = []

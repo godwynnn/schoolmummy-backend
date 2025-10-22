@@ -72,7 +72,7 @@ def getAllTeacherSchoolProfile(request):
         campuses.append(campus.campus)
     serialized_profiles = {}
     serialized_profiles['school_profiles'] = TeacherSchoolProfileSerializer(teacher_profiles,many=True).data
-    serialized_profiles['campus_profiles'] = TeacherCampusProfileSerializer(teacher_campuses,many=True).data
+    serialized_profiles['teacher_campus_profiles'] = TeacherCampusProfileSerializer(teacher_campuses,many=True).data
     serialized_profiles['reports'] = ResultSerializer(Result.objects.filter(student__campus__in=campuses),many=True).data
     return serialized_profiles
 

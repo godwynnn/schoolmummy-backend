@@ -362,18 +362,21 @@ class StudentView(APIView):
                 return Response({'status': 'error', 'error': "An error occurred. Try again later."}, status=status.HTTP_400_BAD_REQUEST)
 
             # update profile flags
-            profile, _ = Profile.objects.get_or_create(user=user)
-            profile.is_student = True
-            profile.save()
-
-            StudentSchoolProfile.objects.get_or_create(
-                student=student,
-                school=campus.school,
-                is_deleted=False,
-                campus=campus,
-                current_class=current_class
-            )
-            return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
+            try:
+                profile, _ = Profile.objects.get_or_create(user=user)
+                profile.is_student = True
+                profile.save()
+                student_school_profile,_ = StudentSchoolProfile.objects.get_or_create(
+                    student=student,
+                    user=user,
+                    school=campus.school,
+                    is_deleted=False,
+                    campus=campus,
+                    current_class=current_class
+                )
+                return Response({'status': 'success', 'student_school_profile':StudentSchoolProfileSerializer(student_school_profile).data, 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
+            except Exception as e:
+                user.delete()
         else:
             user.delete()
             return Response({'status': 'error', 'error': str(student_serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)

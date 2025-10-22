@@ -245,8 +245,8 @@ class TeacherSchoolProfileSerializer(serializers.ModelSerializer):
             plan = PlanSerializer(plan,many=False).data
         representation = super().to_representation(instance)
         # representation['school'] = SchoolSerializer(School.objects.get(id=instance.school.id),many=False).data
-        campus_profiles = TeacherCampusProfile.objects.filter(user=instance.user,school=instance.school.id,is_deleted= False)
-        representation['campus_profiles'] = TeacherCampusSerializer(campus_profiles,many=True).data
+        teacher_campus_profiles = TeacherCampusProfile.objects.filter(user=instance.user,school=instance.school.id,is_deleted= False)
+        representation['teacher_campus_profiles'] = TeacherCampusSerializer(teacher_campus_profiles,many=True).data
         representation['class_profiles'] = TeacherClassProfileSerializer(TeacherClassProfile.objects.filter(school=instance.school.id,
                                                                                                      user=instance.user,is_deleted=False),
                                                                   many=True).data
