@@ -133,7 +133,7 @@ class CampusSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-        representation['teachers'] = TeacherSchoolProfileSerializer(TeacherSchoolProfile.objects.filter(school= instance.school,is_deleted= False),many=True).data
+        representation['teachers'] = TeacherCampusProfileSerializer(TeacherCampusProfile.objects.filter(campus= instance,is_deleted= False),many=True).data
         representation['students'] = StudentSchoolProfileSerializer(StudentSchoolProfile.objects.filter(campus=instance,is_deleted=False),many=True).data
         return representation
     
@@ -175,11 +175,7 @@ class TeacherSchoolProfileSerializer(serializers.ModelSerializer):
         representation['teacher_class_profiles'] = TeacherClassProfileSerializer(TeacherClassProfile.objects.filter(school=instance.school.id,
                                                                                                     user=instance.user,is_deleted=False),
                                                                 many=True).data
-        try:
-            teacher_campus_profiles = TeacherCampusProfile.objects.filter(user=instance.user,school=instance.school.id,is_deleted= False)
-            representation['teacher_campus_profiles'] = TeacherCampusProfileSerializer(teacher_campus_profiles,many=True).data
-        except Exception as e:
-            pass
+        representation['teacher_campus_profiles'] = TeacherCampusProfileSerializer(TeacherCampusProfile.objects.filter(user=instance.user,school=instance.school.id,is_deleted= False),many=True).data
         subjects = []
         for teacher_class in representation['teacher_class_profiles']:
             for subject in teacher_class['subjects']:

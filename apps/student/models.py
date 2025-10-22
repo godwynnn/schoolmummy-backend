@@ -280,7 +280,7 @@ class Score(models.Model):
     def save(self,*args,**kwargs):
         if isinstance(self.scores, dict):
             self.total = sum(self.scores.values())
-            self.scores.total = self.total
+            # self.scores['total'] = self.total
         else:
             self.total = 0
         self.set_grade()

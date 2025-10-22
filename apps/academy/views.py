@@ -847,17 +847,17 @@ class InviteTeacherView(APIView):
         except ObjectDoesNotExist:
             return Response({'status': 'error', 'error': 'School not found'}, status=status.HTTP_404_NOT_FOUND)
 
-        try:
-            TeacherInvite.objects.get(school=school_id, email=email, is_accepted=False, is_rejected=False, is_deleted=False)
-            return Response({'status': 'error', 'error': 'You sent an invite already'}, status=status.HTTP_400_BAD_REQUEST)
-        except ObjectDoesNotExist:
-            teacher_invite = TeacherInvite.objects.get_or_create(email=email, school=school, invited_by=request.user,is_accepted=False, is_rejected=False, is_deleted=False)[0]
-            invite_email_template = 'administrator/teacher_invite_email.html'
-            context = {'school': school, 'url': f'{settings.HOST_URL}/schools/invite/{teacher_invite.id}'}
-            message = render_to_string(invite_email_template, context)
-            subject = "School Invitation - SchoolMummy"
-            threading.Thread(target=resend_sendmail, args=(subject, [email], message,)).start()
-            return Response({'status': 'success'}, status=status.HTTP_202_ACCEPTED)
+        # try:
+        #     TeacherInvite.objects.get(school=school_id, email=email, is_accepted=False, is_rejected=False, is_deleted=False)
+        #     return Response({'status': 'error', 'error': 'You sent an invite already'}, status=status.HTTP_400_BAD_REQUEST)
+        # except ObjectDoesNotExist:
+        teacher_invite = TeacherInvite.objects.get_or_create(email=email, school=school, invited_by=request.user,is_accepted=False, is_rejected=False, is_deleted=False)[0]
+        invite_email_template = 'administrator/teacher_invite_email.html'
+        context = {'school': school, 'url': f'{settings.HOST_URL}/schools/invite/{teacher_invite.id}'}
+        message = render_to_string(invite_email_template, context)
+        subject = "School Invitation - SchoolMummy"
+        threading.Thread(target=resend_sendmail, args=(subject, [email], message,)).start()
+        return Response({'status': 'success'}, status=status.HTTP_202_ACCEPTED)
 
 
 class SchoolCampusProfileView(APIView):
@@ -1028,7 +1028,7 @@ class SchoolsView(APIView):
         serializer = SchoolSerializer(data=request.data, partial = True)
         if serializer.is_valid():
             school = serializer.save(user=request.user)
-            # TeacherSchoolProfile.objects.create(school=school, user=request.user)
+            TeacherSchoolProfile.objects.create(school=school, user=request.user)
             return Response({'status': 'success', 'school': SchoolSerializer(school).data, 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
         return Response({'status': 'error', 'error': str(serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
 
