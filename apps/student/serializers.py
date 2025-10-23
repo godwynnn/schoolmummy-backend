@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from apps.academy.models import School, Section
+from apps.academy.models import School, Section, TestType
 from apps.authentication.serializers import UserSerializer
 from apps.classrooms.models import Assignment, AssignmentSubmission
 from .models import *
@@ -43,11 +43,23 @@ class AcademicCycleSerializer(serializers.ModelSerializer):
         representation['session'] = SessionSerializer(instance.session,many=False).data
         return representation
 
+class TestTypeSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = TestType
+        fields = '__all__'
+
+
 
 class SchoolSerializer(serializers.ModelSerializer):
     class Meta:
         model = School
         fields = '__all__'
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        representation['test_types'] = TestTypeSerializer(TestType.objects.filter(school = instance),many=True).data
+        return representation
+    
 
 class CampusSerializer(serializers.ModelSerializer):
     class Meta:
@@ -72,7 +84,7 @@ class ReportSerializer(serializers.ModelSerializer):
         representation['school'] = SchoolSerializer(instance.student_school_profile.campus.school,many=False).data
         representation['student'] = StudentSerializer(instance.student_school_profile.student,many=False).data
         representation['academic_cycle'] = AcademicCycleSerializer(instance.academic_cycle,many=False).data
-        representation['str'] = f'{instance.student_class.section.name} {instance.student_class.index}  {instance.academic_cycle.name}'
+        representation['str'] = f'{instance.student_class.name} {instance.academic_cycle.name}'
         return representation
     
 

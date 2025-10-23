@@ -13,7 +13,7 @@ from rest_framework import status
 
 # serializers & models used across your 3 parts
 from apps.academy.serializers import (
-    AcademicCyleSerializer, CampusSerializer, ClassSerializer, SchoolClassSerializer, SchoolSerializer,
+    AcademicCyleSerializer, CampusSerializer, ClassSerializer, ReportSerializer, SchoolClassSerializer, SchoolSerializer,
     SectionSerializer, SessionSerializer, StudentSchoolProfileSerializer, SubjectSerializer,
     TeacherInviteSerializer, TeacherSchoolProfileSerializer,
     TeacherInviteSerializer, TeacherSchoolProfileSerializer,
@@ -638,16 +638,17 @@ class StudentReportsView(APIView):
     permission_classes = ([IsAuthenticated])
 
 
-    @campus_admin_teacher_or_school_owner_check_decorator
+    # @campus_admin_teacher_or_school_owner_check_decorator
 
     def get(self, request):
         # teacher view of student's reports
 
         try:
             ssp = StudentSchoolProfile.objects.get(id=request.GET.get('student_id'), is_deleted=False)
-            reports = AdminReportSerializer(Report.objects.filter(student_school_profile=ssp.id, student_school_profile__school=request.GET.get('school_id')), many=True).data
-            return Response({'status': 'success', 'reports': reports}, status=status.HTTP_202_ACCEPTED)
+            reports = ReportSerializer(Report.objects.filter(student_school_profile=ssp.id, student_school_profile__school=request.GET.get('school_id')), many=True).data
+            return Response({'status': 'success', 'reports': reports}, status=status.HTTP_200_OK)
         except ObjectDoesNotExist:
+            print('Not found really')
             return Response({'status': 'error', 'error': 'student not found'}, status=status.HTTP_400_BAD_REQUEST)
 
 

@@ -65,7 +65,7 @@ class SchoolSerializer(serializers.ModelSerializer):
         representation['plan'] = plan
         representation['campuses'] = CampusSerializer(Campus.objects.filter(school= instance.id),many=True).data
         representation['teacherProfiles'] = TeacherSchoolProfileSerializer(TeacherSchoolProfile.objects.filter(school= instance.id,is_deleted=False),many=True).data
-        representation['sections'] = SectionSerializer(instance.sections,many=True).data
+        # representation['sections'] = SectionSerializer(instance.sections,many=True).data
         representation['students'] = StudentSchoolProfileSerializer(StudentSchoolProfile.objects.filter(school=instance.id, is_deleted = False),many=True).data
         for campus in representation['campuses']:
             campus['students'] = StudentSchoolProfileSerializer(StudentSchoolProfile.objects.filter(campus__school=instance.id,campus=campus['id'], is_deleted=False),many=True).data
@@ -117,7 +117,7 @@ class CampusSerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         representation = super().to_representation(instance)
         representation['teachers'] = TeacherSchoolProfileSerializer(TeacherSchoolProfile.objects.filter(campuses= instance.id,is_deleted= False),many=True).data
-        representation['sections'] = SectionSerializer(instance.sections,many=True).data
+        # representation['sections'] = SectionSerializer(instance.sections,many=True).data
 
         return representation
     
@@ -282,7 +282,7 @@ class ReportSerializer(serializers.ModelSerializer):
         representation['class'] = ClassSerializer(instance.student_class,many=False).data
         representation['campus'] = CampusSerializer(instance.student_school_profile.campus,many=False).data
         representation['school'] = SchoolSerializer(instance.student_school_profile.campus.school,many=False).data
-        representation['str'] = f'{instance.student_class.section.name} {instance.student_class.index}  {instance.academic_cycle.name}'
+        representation['str'] = f'{instance.student_class.name}  {instance.academic_cycle.name}'
         return representation
     
     

@@ -8,7 +8,7 @@ from apps.authentication.models import User
 from apps.authentication.serializers import UserSerializer
 from apps.instructor.models import Teacher, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
 from apps.pay.models import Invoice
-from apps.student.models import PromotionHistory, Score, Student, StudentSchoolProfile
+from apps.student.models import PromotionHistory, Report, Score, Student, StudentSchoolProfile
 from apps.student.serializers import StudentSerializer
 from  .models import AcademicCycle, TeacherInvite, TestType, Topics,Organization
 
@@ -84,6 +84,38 @@ class TestTypeSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
+class ScoreSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Score
+        fields = '__all__'
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        representation['subject'] = SubjectSerializer(instance.subject,many=False).data
+        representation['student'] = StudentSchoolProfileSerializer(instance.student_school_profile,many=False).data if instance.student_school_profile else None
+        representation['student_class'] = ClassSerializer(instance.student_class,many=False).data if instance.student_class else None
+        user = User.objects.get(id=instance.student_school_profile.student.user.id) if instance.student_school_profile else None
+        representation['first_name']=user.first_name
+        representation['last_name'] = user.last_name
+        return representation
+
+
+class ReportSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Report
+        fields = '__all__'
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        representation['scores'] = ScoreSerializer(instance.scores,many=True).data
+        representation['student_school_profile'] = StudentSchoolProfileSerializer(instance.student_school_profile,many=False).data
+        representation['class'] = ClassSerializer(instance.student_class,many=False).data
+        representation['campus'] = CampusSerializer(instance.student_school_profile.campus,many=False).data
+        representation['academic_cycle'] = AcademicCyleSerializer(instance.academic_cycle,many=False).data
+        representation['school'] = SchoolSerializer(instance.student_school_profile.campus.school,many=False).data
+        representation['str'] = f'{instance.student_class.name}  {instance.academic_cycle.name}'
+        return representation
+    
 
 class AcademicCyleSerializer(serializers.ModelSerializer):
     class Meta:
