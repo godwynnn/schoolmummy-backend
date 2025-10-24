@@ -40,6 +40,8 @@ from .models import *    # your academy models (School, Campus, SchoolClass, Ses
 from sms import settings
 from rest_framework import status
 from rest_framework_simplejwt.authentication import JWTAuthentication
+from django.utils.text import slugify
+from time import time
 
 # ---------------------------------------------------------
 # Helper utilities (kept from your original file)
@@ -308,9 +310,16 @@ class TeacherSchoolProfilesView(APIView):
 
     def get(self, request):
         try:
-            profile = TeacherSchoolProfile.objects.get(id=request.GET.get('teacher_id'), school=request.GET.get('school_id'), is_deleted = False)
-            profile = TeacherSchoolProfileSerializer(profile).data
-            return Response({'profile': profile, 'status': 'success'}, status=status.HTTP_200_OK)
+            school_id = request.GET.get('school_id')
+            teacher_id = request.GET.get('teacher_id')
+            if school_id and teacher_id:
+                profile = TeacherSchoolProfile.objects.get(id=teacher_id, school=school_id, is_deleted = False)
+                profile = TeacherSchoolProfileSerializer(profile).data
+                return Response({'profile': profile, 'status': 'success'}, status=status.HTTP_200_OK)
+            else:
+                profiles = TeacherSchoolProfile.objects.filter(user=request.user, is_deleted = False)
+                profiles = TeacherSchoolProfileSerializer(profiles, many= True).data
+                return Response({'profiles': profiles, 'status': 'success'}, status=status.HTTP_200_OK)
         except ObjectDoesNotExist:
             return Response({'status': 'error', 'error': 'Teacher profile not found for this school'}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -1016,6 +1025,172 @@ class CreateSemesterView(APIView):
 #             return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
 #         return Response({'status': 'error', 'error': str(serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
     
+
+class SchoolView(APIView):
+    permission_classes = ([AllowAny])
+
+    def get(self, request):
+        school = SchoolSerializer(School.objects.get(slug = request.GET.get('school_slug'))).data
+        return Response({'status': 'success', 'school': school}, status=status.HTTP_200_OK)
+    
+
+class SchoolSlugCheckView(APIView):
+    permission_classes = ([IsAuthenticated])
+
+    def get(self, request):
+        """
+        If school_slug is provided as a GET param, return whether the school exists and its data.
+        Example: GET ?school_slug=some-slug
+        """
+        slug = request.GET.get('school_slug')
+        if not slug:
+            return Response({'status': 'error', 'error': 'school_slug query parameter required'}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            school = School.objects.get(slug=slug)
+            return Response({'status': 'success', 'exists': True, 'school': SchoolSerializer(school).data}, status=status.HTTP_200_OK)
+        except ObjectDoesNotExist:
+            return Response({'status': 'success', 'exists': False}, status=status.HTTP_200_OK)
+
+
+class UpdateSchoolSlugView(APIView):
+    permission_classes = ([IsAuthenticated])
+
+    def put(self, request):
+        """
+        Update a school's slug.
+        Body: { "school_id": "<id>", "slug": "desired-slug" }
+        Only the school owner can update the slug. Slug must be unique across schools.
+        """
+        school_id = request.data.get('school_id')
+        raw_slug = request.data.get('slug') or request.data.get('school_slug')
+
+        if not school_id or not raw_slug:
+            return Response({'status': 'error', 'error': 'school_id and slug are required'}, status=status.HTTP_400_BAD_REQUEST)
+
+        slug = slugify(raw_slug)
+
+        try:
+            school = School.objects.get(id=school_id, user=request.user)
+        except ObjectDoesNotExist:
+            return Response({'status': 'error', 'error': 'School not found or you are not the owner'}, status=status.HTTP_403_FORBIDDEN)
+
+        if School.objects.filter(slug=slug).exclude(id=school_id).exists():
+            return Response({'status': 'error', 'error': 'Slug already in use'}, status=status.HTTP_400_BAD_REQUEST)
+
+        school.slug = slug
+        try:
+            school.save()
+        except Exception as e:
+            return Response({'status': 'error', 'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+        return Response({'status': 'success', 'school': SchoolSerializer(school).data, 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
+
+
+class SuggestSchoolSlugView(APIView):
+    permission_classes = ([AllowAny])
+
+    def _initials(self, name):
+        parts = [p for p in name.split() if p]
+        initials = ''.join(p[0] for p in parts) if parts else ''
+        return slugify(initials) or ''
+
+    def _is_taken(self, candidate, current_school_id=None):
+        qs = School.objects.filter(slug=candidate)
+        if current_school_id:
+            qs = qs.exclude(id=current_school_id)
+        return qs.exists()
+
+    def _generate_unique_slugs(self, base_slug, current_school_id=None, count=5):
+        """
+        Generate up to `count` unique slug suggestions using variations:
+         - base_slug
+         - initials
+         - base + random numeric suffix
+         - initials + random numeric suffix
+         - base + timestamp fragment (fallback)
+        """
+        suggestions = []
+        attempts = 0
+        max_attempts = 200
+
+        initials = self._initials(base_slug.replace('-', ' '))
+
+        def try_add(candidate):
+            if candidate and not self._is_taken(candidate, current_school_id) and candidate not in suggestions:
+                suggestions.append(candidate)
+                return True
+            return False
+
+        # first try sensible human-friendly options
+        try_add(base_slug)
+        try_add(initials)
+        # also try a hyphenated initials+base if different
+        try_add(f"{initials}-{base_slug}" if initials and initials != base_slug else "")
+
+        # then random numeric variations
+        while len(suggestions) < count and attempts < max_attempts:
+            attempts += 1
+            # vary suffix length to reduce collisions
+            suffix_len = random.randint(3, 6)
+            suffix = ''.join(random.choices('0123456789', k=suffix_len))
+            candidate = f"{base_slug}-{suffix}"
+            if try_add(candidate):
+                continue
+            # try initials variant
+            if initials:
+                candidate2 = f"{initials}-{suffix}"
+                if try_add(candidate2):
+                    continue
+            # try smaller suffix if still needed
+            suffix2 = ''.join(random.choices('0123456789', k=2))
+            candidate3 = f"{base_slug}-{suffix2}"
+            try_add(candidate3)
+
+        # final fallback: timestamp fragments
+        if len(suggestions) < count:
+            ts = str(int(time()))[-6:]
+            try_add(f"{base_slug}-{ts}")
+
+        return suggestions[:count]
+
+    def get(self, request):
+        school_id = request.GET.get('school_id')
+        if not school_id:
+            return Response({'status': 'error', 'error': 'school_id query parameter is required'}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            school = School.objects.get(id=school_id)
+        except ObjectDoesNotExist:
+            return Response({'status': 'error', 'error': 'School not found'}, status=status.HTTP_404_NOT_FOUND)
+
+        base = slugify(school.name or '')
+        if not base:
+            return Response({'status': 'error', 'error': 'Could not generate slug from school name'}, status=status.HTTP_400_BAD_REQUEST)
+
+        suggested = self._generate_unique_slugs(base, current_school_id=school.id, count=5)
+        return Response({'status': 'success', 'suggested_slugs': suggested}, status=status.HTTP_200_OK)
+
+    def post(self, request):
+        school_id = request.data.get('school_id')
+        if not school_id:
+            return Response({'status': 'error', 'error': 'school_id is required in request body'}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            school = School.objects.get(id=school_id)
+        except ObjectDoesNotExist:
+            return Response({'status': 'error', 'error': 'School not found'}, status=status.HTTP_404_NOT_FOUND)
+
+        # allow optional explicit base provided by client
+        raw_base = request.data.get('base') or school.name or ''
+        base = slugify(raw_base)
+        if not base:
+            return Response({'status': 'error', 'error': 'Could not generate slug from provided base'}, status=status.HTTP_400_BAD_REQUEST)
+
+        suggested = self._generate_unique_slugs(base, current_school_id=school.id, count=5)
+        return Response({'status': 'success', 'suggested_slugs': suggested}, status=status.HTTP_200_OK)
+
+
 
 class SchoolsView(APIView):
     permission_classes = ([IsAuthenticated])

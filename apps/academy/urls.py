@@ -2,17 +2,17 @@
 
 from .views import (
     AcademicCycleView, AllSessionsView, CampusesView, ClassProfileView, ClassesView, CreateSubjectView, RemoveClassFromSchoolView, 
-    RemoveSubjectFromSchoolView, SchoolTestTypeView, SectionsView, AllSessionsView, CampusesView, ClassProfileView, ClassesView, CreateSubjectView, RemoveClassFromSchoolView, RemoveSubjectFromSchoolView, SectionsView, 
+    RemoveSubjectFromSchoolView, SchoolSlugCheckView, SchoolTestTypeView, SectionsView, AllSessionsView, CampusesView, ClassProfileView, ClassesView, CreateSubjectView, RemoveClassFromSchoolView, RemoveSubjectFromSchoolView, SectionsView, 
     SessionView, SubjectsView, ScoresView, JoinRequestView, StudentView, RemoveTeacherFromSchool,
     AssignTeacherToSchool, AssignTeacherToCampus, MakeAdminCampus, AssignTeacherToClass,
-    AssignSubjectToTeacher, TeacherCampusProfileView, TeacherInviteView, TeacherProfessional, StudentReportsView, SchoolCampusTeachersView,
+    AssignSubjectToTeacher, SuggestSchoolSlugView, TeacherCampusProfileView, TeacherInviteView, TeacherProfessional, StudentReportsView, SchoolCampusTeachersView,
     TeacherSchoolCampusProfileView, TeacherClassProfileView, ReportPinView,
     DashboardView, InviteTeacherView, SchoolCampusProfileView, AllSchoolsView, SchoolsView, TeacherSchoolProfilesView,
     TermsView, StudentProfileView, SchoolProfilesView, FeedbackView,
     StudentReportsView, StudentReportEditView,
     RolloverView,
     ManualPromotionView, PromotionHistoryView,
-    GenerateReportView, GenerateReportsForTermView, RankingsView,OrganizationView, TestTypesView
+    GenerateReportView, GenerateReportsForTermView, RankingsView,OrganizationView, TestTypesView, UpdateSchoolSlugView
 )
 from django.conf import settings
 from django.conf.urls.static import static
@@ -71,6 +71,9 @@ urlpatterns = [
     path('reports/generate',GenerateReportView.as_view(), name="report-generate"),
     path('reports/generate-term',GenerateReportsForTermView.as_view(), name="report-generate-term"),
     path('rankings',RankingsView.as_view(), name="rankings"),
+    path('suggest-slug',SuggestSchoolSlugView.as_view(), name="rankings"),
+    path('school/update/slug',UpdateSchoolSlugView.as_view(), name="rankings"),
+    path('school/check/slug',SchoolSlugCheckView.as_view(), name="rankings"),
     path(
         "invite",
         TeacherInviteView.as_view(),

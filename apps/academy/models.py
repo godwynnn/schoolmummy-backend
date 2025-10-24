@@ -1,11 +1,13 @@
 # academic/models.py
 from datetime import datetime, timezone
 from django.db import models
+from django.utils.text import slugify
 from apps.authentication.models import User
 
 # keep your helper imports (adjust paths if needed)
 from apps.utils.uuid_generator import generate_custom_id
 from apps.utils.files import upload_school_file
+import secrets, string
 
 
 # ---------- School / Section ----------
@@ -91,6 +93,7 @@ class School(models.Model):
     topics = models.ManyToManyField(Topics, default=None, blank=True)
     name = models.CharField(default='', max_length=200, blank=True)
     location = models.CharField(default='', max_length=500, blank=True)
+    slug = models.SlugField(default='', max_length=500, blank=True, unique=True)
     motto = models.CharField(default='', max_length=500, blank=True)
     school_id = models.CharField(default='', max_length=200, blank=True)
     logo = models.ImageField(upload_to=upload_school_file, blank=True, null=True)
@@ -116,6 +119,20 @@ class School(models.Model):
     def __str__(self):
         return self.name
 
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            base_slug = slugify(self.name)
+            slug_candidate = base_slug
+            # import inside method to avoid global import changes
+            # append random digits (1 to 10 chars) until slug is unique (excluding this instance)
+            while School.objects.filter(slug=slug_candidate).exclude(pk=self.pk).exists():
+                rand_len = secrets.randbelow(10) + 1  # 1..10
+                random_digits = ''.join(secrets.choice(string.digits) for _ in range(rand_len))
+                slug_candidate = f"{base_slug}-{random_digits}"
+            self.slug = slug_candidate
+        super(School, self).save(*args, **kwargs)
+    
 
 # ---------- Campus / Class / Subject ----------
 class Campus(models.Model):
