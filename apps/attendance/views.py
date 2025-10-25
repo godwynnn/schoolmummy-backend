@@ -11,14 +11,14 @@ from pytz import utc
 from rest_framework.response import Response
 from rest_framework.views import APIView, status
 from django.core.exceptions import ObjectDoesNotExist
-from apps.academy.models import Attendance, Campus
-from apps.academy.serializers import AttendanceSerializer
-from apps.authentication.models import User
+from apps.academy.models import Campus
 from django.template.loader import render_to_string
-from apps.instructor.models import Teacher
 from django.contrib.auth.decorators import login_required
 from rest_framework.views import APIView, status
-from rest_framework.permissions import IsAuthenticated,AllowAny
+from rest_framework.permissions import IsAuthenticated
+
+from apps.attendance.serializer import AttendanceSerializer
+from .models import AttendanceDay, Attendance, Event
 
 
 
@@ -117,15 +117,24 @@ class SmartMarkAttendance(APIView):
 
 
 
-class Attendances(APIView):
+class UserAttendanceView(APIView):
     permission_classes = ([IsAuthenticated])
 
     def get(self,request):
         # campus_id = request.data['campus_id']
         attendances =AttendanceSerializer(Attendance.objects.filter(user=request.user),many=True).data
         return Response({'status':'success','attendances':attendances})
+    
 
-    def post(self,request):
+class CampusAttendancesView(APIView):
+    permission_classes = ([IsAuthenticated])
+
+    def get(self,request):
+        campus_id = request.GET.get('campus_id')
+        attendances =AttendanceSerializer(Attendance.objects.filter(user=request.user,campus=campus_id),many=True).data
+        return Response({'status':'success','attendances':attendances})
+
+    def post(self,request): 
         campus_id = request.data['campus_id']
         try:
             attendance = Attendance.objects.get(user = request.user,clock_in_date_time__date=datetime.datetime.now(utc).date(),campus=campus_id)
@@ -138,18 +147,70 @@ class Attendances(APIView):
         except ObjectDoesNotExist:
             campus = Campus.objects.get(id=campus_id)
             message = 'You Clocked In successfully'
-            Attendance.objects.create(user =request.user,clock_in_date_time= datetime.datetime.now(utc),is_clocked_in = True,campus=campus)
+            attendance = Attendance.objects.create(user =request.user,clock_in_date_time= datetime.datetime.now(utc),is_clocked_in = True,campus=campus)
+
+            # add the newly created attendance to its AttendanceDay (create day if missing)
+            try:
+                day_date = datetime.datetime.now(utc).date()
+                attendance_day, _ = AttendanceDay.objects.get_or_create(date=day_date, campus=campus)
+                # try adding via ManyToMany relation first
+                attendance_day.attendances.add(attendance)
+            except Exception:
+                # if AttendanceDay model is not present or something else fails, ignore silently
+                pass
+
         attendances =AttendanceSerializer(Attendance.objects.filter(user=request.user),many=True).data
         return Response({'status':'success','attendances':attendances,'message':message})
 
 
-class CampusAttendancesView(APIView):
+class EventAttendanceView(APIView):
     permission_classes = ([IsAuthenticated])
 
-    def get(self,request):
-        # campus_id = request.data['campus_id']
-        attendances =AttendanceSerializer(Attendance.objects.filter(campus=request.GET.get('campus_id')),many=True).data
-        return Response({'status':'success','attendances':attendances})
+    def get(self, request):
+        event_id = request.GET.get('event_id')
+        try:
+            event = Event.objects.get(id=event_id)
+        except (Event.DoesNotExist, ValueError, TypeError):
+            return Response({'status': 'error', 'error': 'Invalid event id'}, status=status.HTTP_400_BAD_REQUEST)
+        attendances = AttendanceSerializer(event.attendances, many=True).data
+        return Response({'status': 'success', 'attendances': attendances})
+
+    def post(self, request): 
+        event_id = request.data.get('event_id')
+        try:
+            event = Event.objects.get(id=event_id)
+        except (Event.DoesNotExist, ValueError, TypeError):
+            return Response({'status': 'error', 'error': 'Invalid event id'}, status=status.HTTP_400_BAD_REQUEST)
+
+        today = datetime.datetime.now(utc).date()
+        # look up attendance via the Event -> Attendance M2M
+        attendance = event.attendances.filter(user=request.user, clock_in_date_time__date=today).first()
+
+        if attendance:
+            if attendance.is_clocked_out:
+                return Response({'status': 'error', 'error': 'You already clocked out'}, status=status.HTTP_200_OK)
+            attendance.clock_out_date_time = datetime.datetime.now(utc)
+            attendance.is_clocked_out = True
+            attendance.save()
+            message = 'You Clocked Out successfully'
+        else:
+            attendance = Attendance.objects.create(
+                user=request.user,
+                clock_in_date_time=datetime.datetime.now(utc),
+                is_clocked_in=True,
+            )
+            # associate the new attendance with the event (M2M)
+            event.attendances.add(attendance)
+            message = 'You Clocked In successfully'
+            try:
+                day_date = today
+                attendance_day, _ = AttendanceDay.objects.get_or_create(date=day_date)
+                attendance_day.attendances.add(attendance)
+            except Exception:
+                pass
+
+        attendances = AttendanceSerializer(event.attendances.all(), many=True).data
+        return Response({'status': 'success', 'attendances': attendances, 'message': message})
 
 
 class Records(APIView):

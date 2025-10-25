@@ -62,6 +62,7 @@ class InstructorCheck():
 def campus_admin_teacher_or_school_owner_check_decorator(func):
     def wrapper(self, request, *args, **kwargs):
         # accept school_id/campus_id from GET or POST (body)
+        print(request.data)
         if request.method == "GET":
             school_id = request.GET.get('school_id')
             campus_id = request.GET.get('campus_id')

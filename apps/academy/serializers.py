@@ -1,7 +1,7 @@
 from datetime import datetime
 from rest_framework import serializers
 
-from apps.academy.models import Attendance, Campus, Feedback, PromotionRule, School, SchoolClass, Section, Session, Subject
+from apps.academy.models import Campus, Feedback, PromotionRule, School, SchoolClass, Section, Session, Subject
 from apps.account.models import Plan
 from apps.administrator.serializers import PlanSerializer
 from apps.authentication.models import User
@@ -59,12 +59,7 @@ class CourseSerializer(serializers.ModelSerializer):
     class Meta:
         model = Score
         fields = '__all__'
-
-class AttendanceSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Attendance
-        fields = '__all__'
-
+        
 
 class SubjectSerializer(serializers.ModelSerializer):
     class Meta:
