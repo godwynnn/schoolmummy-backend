@@ -128,11 +128,77 @@ class UserAttendanceView(APIView):
 
 class CampusAttendancesView(APIView):
     permission_classes = ([IsAuthenticated])
+    def get(self, request):
+        campus_id = request.GET.get("campus_id")
+        start_date = request.GET.get("start_date")
+        end_date = request.GET.get("end_date")
 
-    def get(self,request):
-        campus_id = request.GET.get('campus_id')
-        attendances =AttendanceSerializer(Attendance.objects.filter(user=request.user,campus=campus_id),many=True).data
-        return Response({'status':'success','attendances':attendances})
+        if not campus_id:
+            return Response(
+                {"status": "error", "message": "campus_id is required"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        # Pagination params
+        try:
+            page = max(int(request.GET.get("page", 1)), 1)
+        except (ValueError, TypeError):
+            page = 1
+
+        try:
+            page_size = max(int(request.GET.get("page_size", 10)), 1)
+        except (ValueError, TypeError):
+            page_size = 10
+
+        # Build queryset
+        qs = Attendance.objects.filter(campus_id=campus_id)
+
+        # Optional date range filter
+        if start_date and end_date:
+            try:
+                start = datetime.datetime.strptime(start_date, "%Y-%m-%d")
+                end = datetime.datetime.strptime(end_date, "%Y-%m-%d")
+                qs = qs.filter(clock_in_date_time__date__range=[start, end])
+            except ValueError:
+                return Response(
+                    {
+                        "status": "error",
+                        "message": "Invalid date format. Use YYYY-MM-DD.",
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+        qs = qs.order_by("-clock_in_date_time")
+
+        # Pagination logic
+        total_items = qs.count()
+        total_pages = math.ceil(total_items / page_size) if page_size else 0
+        start = (page - 1) * page_size
+        end = start + page_size
+        paged_qs = qs[start:end]
+
+        serializer = AttendanceSerializer(paged_qs, many=True)
+
+        pagination = {
+            "page": page,
+            "page_size": page_size,
+            "total_items": total_items,
+            "total_pages": total_pages,
+            "has_next": page < total_pages,
+            "has_previous": page > 1,
+        }
+
+        return Response(
+            {
+                "status": "success",
+                "attendances": serializer.data,
+                "pagination": pagination,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+
 
     def post(self,request): 
         campus_id = request.data['campus_id']
