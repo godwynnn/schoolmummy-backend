@@ -43,7 +43,7 @@ class GetTopicsView(APIView):
 
 class TestData(APIView):
     permission_classes=[IsAuthenticated]
-    authentication_classes=[JWTAuthentication]
+    # authentication_classes=[JWTAuthentication]
     def handle_school_students(self,students,test):
         test.invites_only=True
         if students is not None:
@@ -79,6 +79,7 @@ class TestData(APIView):
     def post(self,request):
      
         try:
+            title=request.data.get('title',None)
             subject_id=request.data.get('subject',None)
             class_id=request.data.get('class',None)
             school_id=request.data.get('school',None)
@@ -132,6 +133,7 @@ class TestData(APIView):
                     type_of_test=TestType.objects.get(id=test_type)
                 
             test=Test.objects.create(
+                title=title,
                 user=request.user,
                 subject=subject,school_class=class_name,
                 academic_cycle=term,test_type=type_of_test, 
@@ -212,7 +214,7 @@ class TestData(APIView):
 
 class CreateQuestionsByAiView(APIView):
     permission_classes=[IsAuthenticated]
-    authentication_classes=[JWTAuthentication]
+    # authentication_classes=[JWTAuthentication]
     def post(self, request,id):
         try:
             
@@ -317,7 +319,7 @@ class CreateQuestionsByAiView(APIView):
 
 class CreateQuestionView(APIView):
     permission_classes = [IsAuthenticated]
-    authentication_classes=[JWTAuthentication]
+    # authentication_classes=[JWTAuthentication]
     def post(self, request,id):
         try:
             test=Test.objects.get(id=id)
@@ -373,7 +375,7 @@ class CheckTestView(APIView):
 
 class TakeTestView(APIView):
     permission_classes = [IsAuthenticated]
-    authentication_classes=[JWTAuthentication]
+    # authentication_classes=[JWTAuthentication]
 
     @IsParticipant
     def get(self,request,id):

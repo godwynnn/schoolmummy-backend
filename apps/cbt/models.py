@@ -44,6 +44,7 @@ class Test(models.Model): #Please note that this models references both Test and
         default=generate_custom_id,
         editable=False,
     )
+    title=models.CharField(max_length=1000,null=True,blank=True)
     subject = models.ForeignKey(Subject,on_delete=models.CASCADE, null=True,blank=True)
     school=models.ForeignKey(School,null=True,blank=True,on_delete=models.CASCADE)
     campus=models.ForeignKey(Campus,null=True,blank=True,on_delete=models.CASCADE)
