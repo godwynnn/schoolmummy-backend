@@ -298,14 +298,7 @@ class JoinRequestView(APIView):
 #     def get(self, request):
 #         return Response({'profiles': get_all_school_profiles(request), 'status': 'success'}, status=status.HTTP_202_ACCEPTED)
     
-class TeacherSchoolProfilesView(APIView):
-    permission_classes = ([IsAuthenticated])
-# class SchoolProfilesView(APIView):
-#     permission_classes = ([IsAuthenticated])
 
-#     def get(self, request):
-#         return Response({'profiles': get_all_school_profiles(request), 'status': 'success'}, status=status.HTTP_202_ACCEPTED)
-    
 class TeacherSchoolProfilesView(APIView):
     permission_classes = ([IsAuthenticated])
 
@@ -314,7 +307,7 @@ class TeacherSchoolProfilesView(APIView):
             school_id = request.GET.get('school_id')
             teacher_id = request.GET.get('teacher_id')
             if school_id and teacher_id:
-                profile = TeacherSchoolProfile.objects.get(id=teacher_id, school=school_id, is_deleted = False)
+                profile = TeacherSchoolProfile.objects.get(user=teacher_id, school=school_id, is_deleted = False)
                 profile = TeacherSchoolProfileSerializer(profile).data
                 return Response({'profile': profile, 'status': 'success'}, status=status.HTTP_200_OK)
             else:
@@ -1213,6 +1206,7 @@ class SchoolsView(APIView):
         school = get_object_or_404(School, id=request.data['school_id'])
         serializer = SchoolSerializer(instance=school, data=request.data, partial=True)
         serializer = SchoolSerializer(instance=school, data=request.data, partial=True)
+        print(request.data)
         if serializer.is_valid():
             serializer.save()
             return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
@@ -1470,8 +1464,7 @@ class TeacherCampusProfileView(APIView):
 # ---------------------------------------------------------
 # Admin campuses endpoints (same as earlier)
 # ---------------------------------------------------------
-class CampusesView(APIView):
-    permission_classes = ([IsAuthenticated])
+
 class CampusesView(APIView):
     permission_classes = ([IsAuthenticated])
 

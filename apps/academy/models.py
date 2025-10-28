@@ -104,7 +104,7 @@ class School(models.Model):
     is_deleted = models.BooleanField(default=False)
     session_span =models.CharField(max_length=10, default='cross')
     country = models.CharField(default='', max_length=200, blank=True)
-    academic_cycles = models.PositiveIntegerField(default=3)
+    academic_cycles_per_year = models.PositiveIntegerField(default=3)
     academic_cycle_type = models.CharField(max_length=10, default='term')
     # Promotion settings
     auto_promote_all = models.BooleanField(default=True)
