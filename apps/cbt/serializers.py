@@ -18,6 +18,7 @@ class TestSerializer(serializers.ModelSerializer):
         representation['user']=UserSerializer(instance.user,many=False).data
         representation['topics']=TopicSerializer(instance.topics,many=True).data
         representation['participants']=UserSerializer(instance.participants,many=True).data
+        representation['questions']=QuestionSerializer(instance.questions,many=True).data
 
         return representation
 

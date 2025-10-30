@@ -65,9 +65,18 @@ class TestData(APIView):
     
     def get(self,request):
         try:
-            tests=Test.objects.filter(user=request.user)
+            q=request.GET.get('q',None)
+            
+            serializer=[]
+            if q in [None,' ']:
+                tests=Test.objects.filter(user=request.user)
+                print(tests)
+                serializer =TestSerializer(tests,many=True).data
+            else:
+                tests=Test.objects.get(user=request.user,id=str(q).strip())
+                serializer =TestSerializer(tests,many=False).data
             return Response({
-                'data':TestSerializer(tests,many=True).data,
+                'data':serializer,
                 'status':'success'
                 
             },status=status.HTTP_200_OK)

@@ -10,7 +10,7 @@ import datetime
 from apps.utils.uuid_generator import generate_custom_id
 
 class Question(models.Model):
-    title = models.CharField(max_length=100, null=True,blank=True)
+    title = models.CharField(max_length=5000, null=True,blank=True)
     topic=models.ForeignKey(Topics,null=True,blank=True,on_delete=models.CASCADE)
     options=models.JSONField(null=True,blank=True,max_length=999999)
     answer=models.CharField(max_length=1000,null=True,blank=True)
