@@ -203,7 +203,7 @@ class Profile(models.Model):
         editable=False,
     )
     
-    user = models.ForeignKey(User,on_delete=models.CASCADE,null=True,blank=True,default='')
+    user = models.OneToOneField(User,on_delete=models.CASCADE,null=True,blank=True,default=None)
     avatar = models.ImageField(upload_to=upload_user_avatar, blank=True, null=True)
     address = models.TextField(max_length=500,blank=True,default='')
     gender = models.CharField(choices=GENDER_CHOICES,

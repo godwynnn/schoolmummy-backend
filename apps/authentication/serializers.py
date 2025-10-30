@@ -52,18 +52,30 @@ class UserSerializer(serializers.ModelSerializer):
         if user.is_superuser:
             pass
         else:
-                profile = Profile.objects.get_or_create(user=user)
+                pass
+                # profile = Profile.objects.get_or_create(user=user)
         return user
 
     def to_representation(self, instance):
-        representation = super().to_representation(instance)
-        profile = Profile.objects.get(user=instance)
-        serialized_profile = ProfileSerializer(profile,many=False).data
-        if profile.is_student:
-            student = StudentSerializer(Student.objects.get(user=instance.id),many=False).data
-            serialized_profile.update(**student)
-        serialized_profile.update(**representation)
-        return serialized_profile
+        try:
+            representation = super().to_representation(instance)
+            try:
+                profile = Profile.objects.get(user=instance, is_deleted = False)
+            except Exception as e:
+                print(instance.email)
+                print('Another error')
+            serialized_profile = ProfileSerializer(profile,many=False).data
+            if profile.is_student:
+                try:
+                    student = StudentSerializer(Student.objects.get(user=instance),many=False).data
+                    serialized_profile.update(**student)
+                except Exception as e:
+                    print('More errors')
+            serialized_profile.update(**representation)
+            return serialized_profile
+        except Exception as e:
+            print('New error')
+        return {}
     
 
 class SecuritySerializer(serializers.ModelSerializer):

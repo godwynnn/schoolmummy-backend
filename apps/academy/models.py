@@ -103,6 +103,7 @@ class School(models.Model):
     require_report_pin = models.BooleanField(default=False)
     is_deleted = models.BooleanField(default=False)
     session_span =models.CharField(max_length=10, default='cross')
+    settings = models.JSONField(default=dict)
     country = models.CharField(default='', max_length=200, blank=True)
     academic_cycles_per_year = models.PositiveIntegerField(default=3)
     academic_cycle_type = models.CharField(max_length=10, default='term')
@@ -238,14 +239,14 @@ class AcademicCycle(models.Model):
         ordering = ['session', 'index']
 
     def __str__(self):
-        return f"{self.session.name} - {self.name or f'{self.session.school.academic_cycle} {self.index}'}"
+        return f"{self.session.name} - {self.name or f'{self.session.school.academic_cycle_type} {self.index}'}"
 
     def save(self, *args, **kwargs):
         # set human readable name based on index for default 3-term system
         cycles = ['First', 'Second', 'Third','Fourth','Fifth','Sixth','Seventh', 'Eight', 'Ninth','Tenth','Eleventh', 'Twelveth']
         try:
             if self.index and 1 <= self.index <= len(cycles):
-                self.name = f"{cycles[self.index - 1]} {self.session.school.academic_cycle}"
+                self.name = f"{cycles[self.index - 1]} {self.session.school.academic_cycle_type}"
         except Exception:
             pass
         try:

@@ -22,7 +22,7 @@ def promote_students_task():
         if not current_session:
             continue
 
-        academic_cycle = school.academic_cycle
+        academic_cycle = school.academic_cycle_type
         promotions = PromotionService.promote_students(
             session=current_session,
             academic_cycle=academic_cycle,
@@ -51,7 +51,7 @@ def generate_reports_task():
             ReportService.generate_student_report(
                 student=student,
                 session=current_session,
-                academic_cycle=school.academic_cycle,
+                academic_cycle=school.academic_cycle_type,
             )
             generated_count += 1
 
@@ -76,7 +76,7 @@ def rank_students_task():
             RankingService.rank_students(
                 classroom=classroom,
                 session=current_session,
-                academic_cycle=school.academic_cycle,
+                academic_cycle=school.academic_cycle_type,
             )
             ranked_classes += 1
 
