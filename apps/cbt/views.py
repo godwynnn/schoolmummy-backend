@@ -235,9 +235,10 @@ class CreateQuestionsByAiView(APIView):
     permission_classes=[IsAuthenticated]
     # authentication_classes=[JWTAuthentication]
     def post(self, request,id):
-        try:
-            
+        # try:
+            # generate_by_ai=request.data.get('generate_by_ai',False)
             test=Test.objects.get(id=id)
+            
             data=[]
             no_of_questions=request.data.get('numQuestions',1)
             topics=request.data.get('topics',None)
@@ -288,6 +289,7 @@ class CreateQuestionsByAiView(APIView):
                                     answer=item['answer'],
                                     options=item['options'],
                                     topic=topic,
+                                    generated_by_ai=True,
                                     # raw_response=raw_reponse
                                 )
                                 test.questions.add(question)
@@ -318,6 +320,7 @@ class CreateQuestionsByAiView(APIView):
                                                 answer=item['answer'],
                                                 options=item['options'],
                                                 topic=topic,
+                                                generated_by_ai=True,
                                                 # raw_response=raw_reponse
                                             )
                                             test.questions.add(question)
@@ -343,6 +346,7 @@ class CreateQuestionsByAiView(APIView):
                             answer=item['answer'],
                             options=item['options'],
                             topic=topic,
+                            generated_by_ai=True,
                             # raw_response=raw_reponse
                         )
                         test.questions.add(question)
@@ -355,11 +359,11 @@ class CreateQuestionsByAiView(APIView):
                 'status':'success'
             },status=status.HTTP_200_OK)
             
-        except Exception as e:
-            return Response({
-                'error':f"error occured at {e}",
-                'status':'failed'
-            }, status=status.HTTP_400_BAD_REQUEST)
+        # except Exception as e:
+        #     return Response({
+        #         'error':f"error occured at {e}",
+        #         'status':'failed'
+        #     }, status=status.HTTP_400_BAD_REQUEST)
 
 
 
@@ -605,3 +609,17 @@ class GetSubmissionDataDetailView(APIView):
                 'error':'Submission data not found',
                 'data':[]
             },status=status.HTTP_404_NOT_FOUND)
+
+
+class EditQuestionView(APIView):
+    def put(self,request,id):
+        question=Question.objects.get(id=id)
+        print(request.data)
+        serializer=QuestionSerializer(question,data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response({
+                'data':serializer.data,
+                'status':'success'
+                },status=status.HTTP_200_OK)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
