@@ -371,7 +371,8 @@ class CreateQuestionsByAiView(APIView):
 class CreateQuestionView(APIView):
     permission_classes = [IsAuthenticated]
     # authentication_classes=[JWTAuthentication]
-    def post(self, request,id):
+    def put(self, request,id):
+        print(request.data)
         try:
             test=Test.objects.get(id=id)
 
@@ -384,17 +385,20 @@ class CreateQuestionView(APIView):
                 test.questions.add(serialized_data)
                 test.save()
                 return Response({
-                    'data':QuestionSerializer(serialized_data).data
+                    'data':QuestionSerializer(serialized_data).data,
+                    'status':'success'
                 }, status=status.HTTP_200_OK)
         except Test.DoesNotExist:
             return Response({
                 'error':'test not found',
-                'data':[]
+                'data':[],
+                'status':'error'
             },status=status.HTTP_404_NOT_FOUND)
         except Exception as e:  
             return Response({
                 'error':f'error occured at {e}',
-                'data':[]
+                'data':[],
+                'status':'error'
             },status=status.HTTP_400_BAD_REQUEST)
 
 
