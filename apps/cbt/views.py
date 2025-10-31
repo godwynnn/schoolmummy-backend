@@ -101,7 +101,7 @@ class TestData(APIView):
             # topics=request.data.get('topics',None)
             # generate_by_ai=request.data.get('generate_by_ai',False)
             description=request.data.get('description',None)
-            # no_of_options_per_questions=request.data.get('no_of_options_per_questions',1)
+            no_of_options_per_questions=request.data.get('no_of_options_per_questions',4)
             # no_of_questions=request.data.get('numQuestions',1)
             organization_id=request.data.get('organization',None)
             max_age=request.data.get('max_age',None)
@@ -155,7 +155,8 @@ class TestData(APIView):
                 description=description, organization=organization,
                 school=school,max_age=max_age,min_age=min_age,
                 competition_date=competition_date,
-                application_deadline=application_deadline
+                application_deadline=application_deadline,
+                no_of_options_per_questions=no_of_options_per_questions
                 )
             self.handle_school_students(students=students,test=test)
             self.handle_organization_students(emails=emails,test=test,invites_only=invites_only)
