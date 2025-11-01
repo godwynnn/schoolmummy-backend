@@ -17,7 +17,8 @@ def IsParticipant(view_func):
                     
                 else:
                     return Response({
-                        'error':"you're not a participant of this test"
+                        'error':"you're not a participant of this test",
+                        'status':'error'
                     },status=status.HTTP_200_OK)
                 
             else:

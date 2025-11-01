@@ -70,7 +70,7 @@ class TestData(APIView):
             serializer=[]
             if q in [None,' ']:
                 tests=Test.objects.filter(user=request.user)
-                print(tests)
+                # print(tests)
                 serializer =TestSerializer(tests,many=True).data
             else:
                 tests=Test.objects.get(user=request.user,id=str(q).strip())
@@ -90,7 +90,7 @@ class TestData(APIView):
     def post(self,request):
      
         try:
-            # title=request.data.get('title',None)
+            title=request.data.get('title',None)
             subject_id=request.data.get('subject',None)
             class_id=request.data.get('class',None)
             school_id=request.data.get('school',None)
@@ -146,7 +146,7 @@ class TestData(APIView):
                     campus=Campus.objects.get(id=campus_id)
                 
             test=Test.objects.create(
-                # title=title,
+                title=title,
                 user=request.user,
                 subject=subject,school_class=class_name,
                 academic_cycle=term,test_type=type_of_test, 
@@ -451,22 +451,24 @@ class TakeTestView(APIView):
                 submit.countdown=test.duration
                 submit.save()
             serializer=TestSerializer(test,many=False).data
-            questions=[]
-            for item in serializer['questions']:
-                question=QuestionSerializer(Question.objects.get(id=item)).data
-                question['topic']=TopicSerializer(Topics.objects.get(id=question['topic']),many=False).data
-                questions.append(question)
-            serializer['questions']=questions
+            # questions=[]
+            # for item in serializer['questions']:
+            #     question=QuestionSerializer(Question.objects.get(id=item)).data
+            #     question['topic']=TopicSerializer(Topics.objects.get(id=question['topic']),many=False).data
+            #     questions.append(question)
+            # serializer['questions']=questions
             return Response({
                 'data':serializer,
                 'submit_data':SubmissionSerializer(submit).data,
-                'completed':submit.is_user_submitted
+                'completed':submit.is_user_submitted,
+                'status':'success'
             },status=status.HTTP_200_OK)
         
         except Test.DoesNotExist:
             return Response({
                 'error':'test not found',
-                'data':[]
+                'data':[],
+                'status':'error'
             },status=status.HTTP_404_NOT_FOUND)
         
 

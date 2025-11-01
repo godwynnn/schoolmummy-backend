@@ -50,7 +50,7 @@ class Test(models.Model): #Please note that this models references both Test and
         default=generate_custom_id,
         editable=False,
     )
-    # title=models.CharField(max_length=1000,null=True,blank=True)
+    title=models.CharField(max_length=5000,null=True,blank=True)
     subject = models.ForeignKey(Subject,on_delete=models.CASCADE, null=True,blank=True)
     school=models.ForeignKey(School,null=True,blank=True,on_delete=models.CASCADE)
     campus=models.ForeignKey(Campus,null=True,blank=True,on_delete=models.CASCADE)
@@ -65,6 +65,7 @@ class Test(models.Model): #Please note that this models references both Test and
     raw_response=models.JSONField(null=True,blank=True,max_length=999999)
     no_of_options_per_questions=models.IntegerField(null=True,blank=True)
     no_of_questions=models.IntegerField(null=True,blank=True)
+    score=models.IntegerField(default=0,null=True,blank=True)
 
     organization=models.ForeignKey(Organization,blank=True,null=True,on_delete=models.CASCADE)
     participants=models.ManyToManyField(User,related_name='applicants')
