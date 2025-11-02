@@ -572,11 +572,12 @@ class PaystackWebhookView(View):
         return HttpResponse(status=200)
 
 
-class MakePaymentView(APIView):
+
+class InitiatePaymentView(APIView):
     permission_classes=[IsAuthenticated]
     authentication_classes=[JWTAuthentication]
     def post(self,request):
-        try:
+        # try:
             if request.data.get('name') not in ['basic','premium','free']:
                 return Response({
                     'message':'invalid package selected'
@@ -598,7 +599,74 @@ class MakePaymentView(APIView):
                     },status=status.HTTP_201_CREATED)
 
         
+        # except Exception as e:
+        #     return Response({
+        #         'message':f'error occured at {e}',
+        #         'status':'failed'
+        #     },status=status.HTTP_400_BAD_REQUEST)
+
+
+class MakePaymentView(APIView):
+    permission_classes=[IsAuthenticated]
+    authentication_classes=[JWTAuthentication]
+    def post(self,request,id):
+        try:
+            processcor=str(request.data.get('processcor',None)).strip().lower()
+
+            if processcor is not None:
+                if processcor in ['paystack','stripe','paypal']:
+                    subscription=MonthlySubscription.objects.get(id=id)
+                    
+                    response=None
+                    if processcor == 'stripe':
+                        response =StripeMakePayment(amount=subscription.payment.amount,
+                                          currency=subscription.payment.currency,
+                                          package=subscription.payment.name,
+                                          reference_id=subscription.payment.reference,
+                                          )
+                        
+                        
+            
+                        
+                    elif processcor == 'paystack':
+                        response=initialize_paystack_payment(
+                            amount=subscription.payment.amount,
+                                          currency=subscription.payment.currency,
+                                          package=subscription.payment.name,
+                                          reference_id=subscription.payment.reference,
+                                          email=subscription.user.email
+                        )
+                        
+                        
+            
+                    elif processcor == 'paypal':
+                        response=initialize_paypal_payment(
+                            amount=subscription.payment.amount,
+                                          currency=subscription.payment.currency,
+                                          package=subscription.payment.name,
+                                          reference_id=subscription.payment.reference,
+                                          email=subscription.user.email
+                        )
+                        
+
+                    return Response({
+                            'data': response
+                        },status=status.HTTP_200_OK)
+
+                else:
+
+                    return Response({
+                            'error':'Invalid Payment Gateway',
+                            'status':'failed'
+                        },status=status.HTTP_406_NOT_ACCEPTABLE)
+            else:
+
+                    return Response({
+                            'error':'Select a payment gateway'
+                        },status=status.HTTP_406_NOT_ACCEPTABLE)
+            
+        
         except Exception as e:
             return Response({
-                'message':'error occured at {e}'
+                'error':f'error occured at {e}'
             },status=status.HTTP_400_BAD_REQUEST)

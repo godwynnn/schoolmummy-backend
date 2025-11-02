@@ -10,7 +10,13 @@ import datetime
 from apps.utils.uuid_generator import generate_custom_id
 
 class Question(models.Model):
-    title = models.CharField(max_length=100, null=True,blank=True)
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    title = models.CharField(max_length=5000, null=True,blank=True)
     topic=models.ForeignKey(Topics,null=True,blank=True,on_delete=models.CASCADE)
     options=models.JSONField(null=True,blank=True,max_length=999999)
     answer=models.CharField(max_length=1000,null=True,blank=True)
@@ -44,6 +50,7 @@ class Test(models.Model): #Please note that this models references both Test and
         default=generate_custom_id,
         editable=False,
     )
+    title=models.CharField(max_length=5000,null=True,blank=True)
     subject = models.ForeignKey(Subject,on_delete=models.CASCADE, null=True,blank=True)
     school=models.ForeignKey(School,null=True,blank=True,on_delete=models.CASCADE)
     campus=models.ForeignKey(Campus,null=True,blank=True,on_delete=models.CASCADE)
@@ -58,9 +65,11 @@ class Test(models.Model): #Please note that this models references both Test and
     raw_response=models.JSONField(null=True,blank=True,max_length=999999)
     no_of_options_per_questions=models.IntegerField(null=True,blank=True)
     no_of_questions=models.IntegerField(null=True,blank=True)
+    score=models.IntegerField(default=0,null=True,blank=True)
 
     organization=models.ForeignKey(Organization,blank=True,null=True,on_delete=models.CASCADE)
     participants=models.ManyToManyField(User,related_name='applicants')
+    invites_only=models.BooleanField(default=False)
     email_address=models.JSONField(blank=True,null=True)
     max_age=models.IntegerField(null=True,blank=True)
     min_age=models.IntegerField(null=True,blank=True)
@@ -79,7 +88,7 @@ class Submission(models.Model):
     countdown=models.IntegerField(null=True,blank=True)
     # Store answers as JSON (e.g., {"Q1": "A", "Q2": "C"})
     response = models.JSONField(default=dict, blank=True)
-
+    
     date_time_started = models.DateTimeField(auto_now_add=True)
     date_time_submitted = models.DateTimeField(null=True, blank=True)
 
@@ -96,7 +105,7 @@ class Submission(models.Model):
         ordering = ['-date_time_started']
 
     def __str__(self):
-        return f"{self.user.username} - {self.test.title}"
+        return f"{self.user.username} - {self.test.subject}"
 
     def mark_submitted(self, auto=False):
         """Mark submission as completed."""

@@ -127,6 +127,8 @@ INSTALLED_APPS = [
     'social_django',
     'drf_social_oauth2',
 
+ 
+
 ]
 
 MIDDLEWARE = [
@@ -381,6 +383,10 @@ SMTP_PORT=config('SMTP_PORT')
 
 GEMINI_SECRET_KEY=config('GEMINI_SECRET_KEY')
 
+
+STRIPE_SECRET_KEY=config('STRIPE_SECRET_KEY')
+STRIPE_PUB_KEY=config('STRIPE_PUB_KEY')
+STRIPE_WEBHOOK_SECRET=config('STRIPE_WEBHOOK_SECRET')
 # EMAIL_CREDENTIALS = {
            
 #         'EMAIL_BACKEND': 'django.core.mail.backends.smtp.EmailBackend',
