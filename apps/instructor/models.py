@@ -56,6 +56,7 @@ class TeacherSchoolProfile(models.Model):
     user = models.ForeignKey(User, models.CASCADE, default=None, blank=True, null=True)
     school = models.ForeignKey(School,models.SET_NULL,null=True, default='', blank=True,)
     date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
+    is_admin = models.BooleanField(default=False)
     campuses = models.ManyToManyField(Campus,blank=True, default='')
     is_deleted = models.BooleanField(default=False)
     class Meta:

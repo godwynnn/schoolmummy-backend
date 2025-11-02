@@ -10,8 +10,9 @@ from django.shortcuts import get_object_or_404
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from apps.academy.models import Topics
+from apps.academy.serializers import CampusSerializer, SchoolSerializer, TeacherClassProfileSerializer
 from apps.classrooms.serializers import AssignmentSerializer, AssignmentSubmissionSerializer, ClassroomSerializer, MessageSerializer
-from apps.instructor.models import Teacher
+from apps.instructor.models import Teacher, TeacherClassProfile
 from apps.student.models import StudentCourses, StudentSchoolProfile
 from apps.utils.email_sender import resend_sendmail
 from .models import *
@@ -428,8 +429,18 @@ class ClassroomsView(APIView):
         ).filter(
             Q(user=request.user) | Q(participants=request.user)
         )
-        serialized_classrooms = ClassroomSerializer(classrooms, many=True).data
-        return Response({'status': 'success', 'classrooms': serialized_classrooms}, status=status.HTTP_200_OK)
+        serialized_e_classrooms = ClassroomSerializer(classrooms, many=True).data
+        school_class_profiles = TeacherClassProfile.objects.filter( user=request.user, is_deleted=False)
+        serialized_class_profiles = TeacherClassProfileSerializer(school_class_profiles, many = True).data
+        school_class_profiles = []
+        for cp in serialized_class_profiles:
+            try:
+                cp['campus'] = CampusSerializer(Campus.objects.get(id=cp['campus'])).data
+                cp['school'] = SchoolSerializer(School.objects.get(id=cp['school'])).data
+                school_class_profiles.append(cp)
+            except Exception:
+                pass
+        return Response({'status': 'success', 'e_classrooms': serialized_e_classrooms,'school_class_profiles':school_class_profiles }, status=status.HTTP_200_OK)
 
     def post(self, request):
         classroom = ClassroomSerializer(data=request.data)

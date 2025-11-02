@@ -106,7 +106,7 @@ def get_all_students(request):
 def get_all_school_profiles(request):
     try:
         schools = School.objects.filter(
-            Q(user=request.user) | Q(teacherschoolprofile__user=request.user, teacherschoolprofile__is_deleted=False),
+            Q(user=request.user) | Q(teacherschoolprofile__user=request.user, teacherschoolprofile__is_deleted=False, teacherschoolprofile__is_admin = True)| Q(teachercampusprofile__user=request.user, teachercampusprofile__is_deleted=False, teachercampusprofile__is_admin = True),
             is_deleted=False
         ).distinct()
         schools = SchoolSerializer(schools, many=True).data
@@ -1416,21 +1416,34 @@ class TeacherClassProfileView(APIView):
             school_profile_id = request.GET.get('school_profile_id')
             campus_profile_id = request.GET.get('campus_profile_id')
             class_id = request.GET.get('class_id')
+            if school_profile_id and campus_profile_id and class_id:
+                teacher_campus_profile = TeacherCampusProfile.objects.get(id=campus_profile_id, is_deleted=False, user=request.user)
+                teacher_class_profile = TeacherClassProfile.objects.get(campus_class=class_id, campus=teacher_campus_profile.campus.id, user=teacher_campus_profile.user, is_deleted=False)
+                serialized_class_profile = TeacherClassProfileSerializer(teacher_class_profile).data
+                serialized_campus_profile = TeacherCampusProfileSerializer(teacher_campus_profile).data
+                teacher_school_profile = TeacherSchoolProfile.objects.get(id=school_profile_id, user=teacher_campus_profile.user, is_deleted=False)
+                serialized_school_profile = TeacherSchoolProfileSerializer(teacher_school_profile).data
 
-            teacher_campus_profile = TeacherCampusProfile.objects.get(id=campus_profile_id, is_deleted=False, user=request.user)
-            teacher_class_profile = TeacherClassProfile.objects.get(campus_class=class_id, campus=teacher_campus_profile.campus.id, user=teacher_campus_profile.user, is_deleted=False)
-            serialized_class_profile = TeacherClassProfileSerializer(teacher_class_profile).data
-            serialized_campus_profile = TeacherCampusProfileSerializer(teacher_campus_profile).data
-            teacher_school_profile = TeacherSchoolProfile.objects.get(id=school_profile_id, user=teacher_campus_profile.user, is_deleted=False)
-            serialized_school_profile = TeacherSchoolProfileSerializer(teacher_school_profile).data
+                return Response({'status': 'success', 'profiles': {
+                    'class_profile': serialized_class_profile,
+                    'campus_profile': serialized_campus_profile,
+                    'school_profile': serialized_school_profile
+                }}, status=status.HTTP_200_OK)
+            else:
+                teacher_class_profiles = TeacherClassProfile.objects.filter( user=request.user, is_deleted=False)
+                serialized_class_profiles = TeacherClassProfileSerializer(teacher_class_profiles, many = True).data
+                teacher_class_profiles = []
+                for cp in serialized_class_profiles:
+                    try:
+                        cp['campus'] = CampusSerializer(Campus.objects.get(id=cp['campus'])).data
+                        cp['school'] = SchoolSerializer(School.objects.get(id=cp['school'])).data
+                        teacher_class_profiles.append(cp)
+                    except ObjectDoesNotExist:
+                        pass
+                return Response({'status': 'success', 'profiles': teacher_class_profiles}, status=status.HTTP_200_OK)
 
-            return Response({'status': 'success', 'profiles': {
-                'class_profile': serialized_class_profile,
-                'campus_profile': serialized_campus_profile,
-                'school_profile': serialized_school_profile
-            }}, status=status.HTTP_200_OK)
-        except ObjectDoesNotExist:
-            return Response({'status': 'error', 'error': 'Campus not found', 'profile': False}, status=status.HTTP_404_NOT_FOUND)
+        except Exception as e:
+            return Response({'status': 'error', 'error': 'Campus not found', 'profile': False}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class ClassProfileView(APIView):
