@@ -106,7 +106,13 @@ def get_all_students(request):
 def get_all_school_profiles(request):
     try:
         schools = School.objects.filter(
-            Q(user=request.user) | Q(teacherschoolprofile__user=request.user, teacherschoolprofile__is_deleted=False, teacherschoolprofile__is_admin = True)| Q(teachercampusprofile__user=request.user, teachercampusprofile__is_deleted=False, teachercampusprofile__is_admin = True),
+            Q(user=request.user)
+            | Q(teacher_school_profiles__user=request.user,
+                teacher_school_profiles__is_deleted=False,
+                teacher_school_profiles__is_admin=True)
+            | Q(teacher_campus_profiles__user=request.user,
+                teacher_campus_profiles__is_deleted=False,
+                teacher_campus_profiles__is_admin=True),
             is_deleted=False
         ).distinct()
         schools = SchoolSerializer(schools, many=True).data

@@ -54,7 +54,7 @@ class TeacherSchoolProfile(models.Model):
         editable=False,
     )
     user = models.ForeignKey(User, models.CASCADE, default=None, blank=True, null=True)
-    school = models.ForeignKey(School,models.SET_NULL,null=True, default='', blank=True,)
+    school = models.ForeignKey(School,models.SET_NULL,null=True, default='', blank=True,related_name='teacher_school_profiles')
     date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
     is_admin = models.BooleanField(default=False)
     campuses = models.ManyToManyField(Campus,blank=True, default='')
@@ -91,7 +91,7 @@ class TeacherCampusProfile(models.Model):
         editable=False,
     )    
     user = models.ForeignKey(User, models.CASCADE, default=None, blank=True, null=True)
-    school = models.ForeignKey(School,models.SET_NULL,null=True, default='', blank=True,)
+    school = models.ForeignKey(School,models.SET_NULL,null=True, default='', blank=True, related_name='teacher_campus_profiles')
     date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
     section = models.ForeignKey(Section, on_delete=models.SET_NULL,null=True, default=None)
     campus = models.ForeignKey(Campus,models.CASCADE,null=True, blank=True, default=None)
