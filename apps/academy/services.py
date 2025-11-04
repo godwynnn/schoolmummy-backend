@@ -143,7 +143,6 @@ class RankingService:
         """Rank students by average score descending."""
         reports = Report.objects.filter(
             student__current_class=classroom,
-            session=session,
             academic_cycle=academic_cycle
         ).order_by("-average_score")
 

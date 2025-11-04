@@ -1,24 +1,15 @@
-from datetime import datetime
-from email.mime.image import MIMEImage
 import smtplib  
 import email.utils
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 import ssl
+import threading
 from django.contrib.auth.models import User
 from django.core.mail import EmailMessage, get_connection
 from django.conf import settings
 
 
-
-def resend_sendmail(subject,recipient_list,message):
-
-    subject = subject
-    recipient_list = recipient_list
-    from_email = "team@schoolmummy.com"
-    message = message
-
-
+def send(subject, recipient_list, message, from_email):
     with get_connection(
         host=settings.RESEND_SMTP_HOST,
         port=settings.RESEND_SMTP_PORT,
@@ -36,6 +27,17 @@ def resend_sendmail(subject,recipient_list,message):
             r.send()
     print('Sent')
     return True
+
+def resend_sendmail(subject,recipient_list,message):
+
+    subject = subject
+    recipient_list = recipient_list
+    from_email = "team@schoolmummy.com"
+    message = message
+    threading.Thread(target=send,args=(subject,recipient_list, message,from_email)).start()   
+
+
+
 
 
 

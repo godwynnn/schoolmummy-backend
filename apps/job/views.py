@@ -1,10 +1,7 @@
-import threading
 from rest_framework.views import APIView,status
 from rest_framework.response import Response
-from django.shortcuts import render, redirect
 from django.core.exceptions import ObjectDoesNotExist
-from rest_framework.permissions import IsAuthenticated,AllowAny
-from apps.academy.models import Campus, School
+from rest_framework.permissions import IsAuthenticated
 from apps.instructor.models import Teacher, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
 from apps.job.models import Job, JobApplication
 from apps.job.serializer import JobApplicationSerializer, JobSerializer, TeacherSerializer
@@ -41,16 +38,17 @@ class TeacherView(APIView):
         except ObjectDoesNotExist:
             return Response({'status':'error','error':'Profile not found'},status=status.HTTP_404_NOT_FOUND)
     
-class AdminJob(APIView):
+class JobsView(APIView):
     def get(self, request):
         return Response({'status':'success','jobs':get_all_jobs(request)},status=status.HTTP_200_OK)
     
     def post(self, request):
-        job = JobSerializer(data=request.data)
+        print(request.data)
+        job = JobSerializer(data=request.data, partial = True)
         if job.is_valid():
-            job.save() 
+            job.save(user=request.user) 
         else:
-            return Response({'status':'error','error':str(job.errors)},status=status.HTTP_200_OK)
+            return Response({'status':'error','error':str(job.errors)},status=status.HTTP_400_BAD_REQUEST)
 
         return Response({'status':'success','jobs':get_all_jobs(request)},status=status.HTTP_200_OK)
     
@@ -82,14 +80,19 @@ class JobView(APIView):
     permission_classes=()
     authentication_classes=()
     def get(self, request):
-        job_id=request.GET.get('job_id')
-        job = JobSerializer(Job.objects.get(id=job_id,is_deleted=False),many=False).data
-        if request.user.is_authenticated:
-            try:
-                job['teacher_application'] = JobApplicationSerializer(JobApplication.objects.get(id=job_id,user=request.user),many=False).data
-            except Exception:
-                pass
-        return Response({'status':'success','job':job},status=status.HTTP_200_OK)
+        try:
+            job_id=request.GET.get('job_id')
+            job = JobSerializer(Job.objects.get(id=job_id,is_deleted=False),many=False).data
+            if request.user.is_authenticated:
+                try:
+                    job['teacher_application'] = JobApplicationSerializer(JobApplication.objects.get(id=job_id,user=request.user),many=False).data
+                except Exception:
+                    pass
+            return Response({'status':'success','job':job},status=status.HTTP_200_OK)
+        except Exception as e:
+            print("Job 500 error is " + e)
+            return Response({'status':'error','error':str(e)},status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+ 
     
 class TeacherJobApplicationsView(APIView):
 
@@ -117,10 +120,9 @@ class CreateJobView(APIView):
 
 class Apply(APIView):
     def post(self, request):
-        request.data['teacher'] =Teacher.objects.get(user = request.user).id
-        application = JobApplicationSerializer(data=request.data)
+        application = JobApplicationSerializer(data=request.data, partial = True)
         if application.is_valid():
-            application.save() 
+            application.save(user=request.user) 
         else:
             return Response({'status':'error','error':str(application.errors)},status=status.HTTP_200_OK)
 
@@ -144,52 +146,57 @@ class JobsList(APIView):
     
 
 
-class AdminRespondToJob(APIView):
+class RespondToJob(APIView):
     permission_classes=([IsAuthenticated])
 
     def post(self,request):
         action = request.data['action']
-        campus_id = request.data['campus_id']
-        teacher_id = request.data['teacher_id']
-        school_id = request.data['school_id']
         application_id = request.data['application_id']
         job_id = request.data['job_id']
-        application = JobApplication.objects.get(id=application_id, job=job_id,teacher=teacher_id)
-
-        school = School.objects.get(id=school_id)
-        teacher = Teacher.objects.get(id=teacher_id)
+        application = JobApplication.objects.get(id=application_id, job=job_id)
+        job = application.job
+        school = job.school
+        campus = job.campus
+        if not school:
+            job.delete()
+            return Response({'status':'error','error':'Application error'})
         if action == 'accept':
             try:
-                application.is_accepted = True
-                application.is_rejected = False
-                application.save()                
-                teacher_school_profile = TeacherSchoolProfile.objects.get_or_create(teacher = teacher, school= school,is_deleted=False )[0]           
-                TeacherClassProfile.objects.filter(campus=campus_id,teacher=teacher_school_profile.teacher).delete()
-                TeacherCampusProfile.objects.filter(campus=campus_id,teacher=teacher_school_profile.teacher).delete()
-                campus = Campus.objects.get(id=campus_id)
-                TeacherCampusProfile.objects.get_or_create(teacher=teacher_school_profile.teacher, campus=campus, school=teacher_school_profile.school,is_deleted=False )
+
+                try:              
+                    teacher_school_profile = TeacherSchoolProfile.objects.get(user = application.user, school= school,is_deleted=False )   
+                    return Response({'status':'error','error':'This teacher is already a member of your school'}, status=status.HTTP_400_BAD_REQUEST)
+                except ObjectDoesNotExist:
+                    pass
+                if campus:
+                    TeacherClassProfile.objects.filter(campus=campus,user=teacher_school_profile.user).delete()
+                    TeacherCampusProfile.objects.filter(campus=campus,user=teacher_school_profile.user).delete()
+                    TeacherCampusProfile.objects.get_or_create(user=teacher_school_profile.user, campus=campus, school=teacher_school_profile.school,is_deleted=False )
                 application_accepted_email_template = 'job/application_accepted_email.html'
                 context = {}
-                context['teacher'] = teacher.user        
+                context['teacher'] = application.user        
                 context['school'] = school        
-                context['url'] = f'{settings.HOST_URL}/teacher/school/{school.pk}'
+                context['url'] = f'{settings.HOST_URL}/schools/{school.pk}'
                 message = render_to_string(application_accepted_email_template,context)
                 subject= "Application Accepted - SchoolMummy"
-                threading.Thread(target=resend_sendmail,args=(subject, [teacher.user.email], message,)).start()   
+                application.is_accepted = True
+                application.is_rejected = False
+                application.save()  
+                resend_sendmail(subject, [application.user.email], message,) 
             except Exception as e:
                 return Response({'status':'error','error':str(e)})
         elif action == 'reject':
-            application = JobApplication.objects.get(id=application_id, job=job_id,teacher=teacher_id)
+            application = JobApplication.objects.get(id=application_id, job=job_id)
             application.is_rejected = True
             application.is_accepted = False
             application.save()
             application_accepted_email_template = 'job/application_rejected_email.html'
             context = {}
             context['school'] = school        
-            context['teacher'] = teacher.user        
-            context['url'] = f'{settings.HOST_URL}/teacher/school/{school.pk}'
+            context['teacher'] = application.user        
+            context['url'] = f'{settings.HOST_URL}/schools/{school.pk}'
             message = render_to_string(application_accepted_email_template,context)
             subject= "Application Update - SchoolMummy"
-            threading.Thread(target=resend_sendmail,args=(subject, [teacher.user.email], message,)).start()   
+            resend_sendmail(subject, [application.user.email], message)
         return Response({'status':'success','application':JobApplicationSerializer(application,many=False).data})
     

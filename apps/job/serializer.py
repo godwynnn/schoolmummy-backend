@@ -62,7 +62,8 @@ class JobApplicationSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-        representation['teacher'] = TeacherSerializer(instance.user,many=False).data
+        representation['user'] = UserSerializer(instance.user,many=False).data
+        # representation['job'] = JobSerializer(instance.job).data
         return representation
     
 class JobSerializer(serializers.ModelSerializer):

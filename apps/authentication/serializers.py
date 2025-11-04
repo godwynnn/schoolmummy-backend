@@ -74,6 +74,7 @@ class UserSerializer(serializers.ModelSerializer):
             serialized_profile.update(**representation)
             return serialized_profile
         except Exception as e:
+            print(e)
             print('New error')
         return {}
     
