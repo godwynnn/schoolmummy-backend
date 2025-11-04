@@ -38,6 +38,7 @@ ALLOWED_HOSTS = [
     'localhost',
     'ln7c3tgm-8000.uks1.devtunnels.ms'
 ]
+
 CSRF_TRUSTED_ORIGINS = [
    f'https://{config('ALLOWED_HOST')}',
      f'https://{config('ALLOWED_FRONTEND')}',
@@ -83,7 +84,20 @@ elif ENV == 'dev':
     CSRF_USE_SESSIONS = False  # Store CSRF token in cookie, not session
 
 CORS_ALLOW_CREDENTIALS = True
-
+CORS_ALLOW_HEADERS = [
+    "accept",
+    "accept-encoding",
+    "authorization",
+    "content-type",
+    "dnt",
+    "origin",
+    "user-agent",
+    "x-csrftoken",
+    "x-requested-with",
+]
+CORS_ALLOWED_ORIGIN_REGEXES = [
+    r"^https://.*\.schoolmummy\.com$",
+]
 # Application definition
 
 INSTALLED_APPS = [
