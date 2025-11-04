@@ -98,6 +98,8 @@ CORS_ALLOW_HEADERS = [
 CORS_ALLOWED_ORIGIN_REGEXES = [
     r"^https://.*\.schoolmummy\.com$",
 ]
+
+CORS_EXPOSE_HEADERS = ["Content-Type", "Content-Disposition"]
 # Application definition
 
 INSTALLED_APPS = [
