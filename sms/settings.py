@@ -44,7 +44,7 @@ CSRF_TRUSTED_ORIGINS = [
      f'wss://{config('ALLOWED_FRONTEND')}',
    f'wss://{config('ALLOWED_HOST')}',
      'https://127.0.0.1:5173','https://localhost:5173',
-   'wss://ln7c3tgm-8000.uks1.devtunnels.ms','ws://127.0.0.1:8000'
+   'wss://ln7c3tgm-8000.uks1.devtunnels.ms','ws://127.0.0.1:8000',
 "https://test-app.schoolmummy.com",
 ]
 
