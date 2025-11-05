@@ -6,46 +6,6 @@ from apps.utils.uuid_generator import generate_custom_id
 # Create your models here.
 
 
-
-class Teacher(models.Model):
-    id = models.CharField(
-        primary_key=True,
-        max_length=50,
-        default=generate_custom_id,
-        editable=False,
-    )
-    user = models.ForeignKey(User, models.CASCADE, default=None,)
-    is_employed = models.BooleanField(default=False)
-    date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
-    cv = models.FileField(default='',blank=True)
-    intro_video = models.FileField(default='',blank=True)
-    cover_photo = models.ImageField(blank=True)
-    appraisal_video_link = models.TextField(default='',max_length=1000,blank=True)
-    instagram_page = models.TextField(default='',max_length=1000,blank=True)
-    facebook_page = models.TextField(default='',max_length=1000,blank=True)
-    linkedin_page = models.TextField(default='',max_length=1000,blank=True)
-    subjects = models.ManyToManyField(Subject,default='',blank=True)
-    about = models.TextField(max_length=1000,default='',blank=True)
-    username = models.CharField(max_length=100,default='',blank=True)
-    is_deleted = models.BooleanField(default=False)
-    class Meta:
-        
-        db_table = 'teachers'
-
-
-    def __str__(self):
-        try:
-            return f"{self.user.first_name} {self.user.last_name}"
-        except Exception:
-            return str(self.id)
-
-    # def save(self,*args,**kwargs):
-    #     subjects = self.subjects
-    #     self.subjects.set(subjects.all())
-    #     super(Teacher,self).save()
-
-
-
 class TeacherSchoolProfile(models.Model):
     id = models.CharField(
         primary_key=True,

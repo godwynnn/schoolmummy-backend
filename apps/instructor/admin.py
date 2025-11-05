@@ -1,8 +1,8 @@
 from django.contrib import admin
 
-from .models import Teacher, JoinRequest, TeacherSchoolProfile, TeacherCampusProfile, TeacherClassProfile
+from .models import JoinRequest, TeacherSchoolProfile, TeacherCampusProfile, TeacherClassProfile
 
 # Register your models here.
 
 
-admin.site.register([Teacher,JoinRequest, TeacherSchoolProfile, TeacherCampusProfile, TeacherClassProfile])
+admin.site.register([JoinRequest, TeacherSchoolProfile, TeacherCampusProfile, TeacherClassProfile])

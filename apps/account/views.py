@@ -3,7 +3,7 @@ from django.contrib.auth.models import User
 from rest_framework.response import Response
 from rest_framework.views import APIView,status
 from django.contrib.auth.mixins import LoginRequiredMixin
-from apps.account.serializers import PlanSerializer
+from apps.account.serializers import PlanSerializer, ProfessionalProfileSerializer
 from apps.pay.models import Invoice
 from apps.pay.serializers import InvoiceSerializer
 from .models import *
@@ -56,3 +56,35 @@ class InovicesView(APIView):
         invoices = InvoiceSerializer(invoices,many=True).data
         return Response({'invoices':invoices,'status':'success'},status=status.HTTP_200_OK)
 
+
+
+class ProfessionalProfileView(APIView):
+    permission_classes=()
+    authentication_classes =()
+    def get(self, request):
+        username=request.GET.get('username').lower()
+        try:
+            profile = ProfessionalProfileSerializer(ProfessionalProfile.objects.get(user__username=username),many=False).data
+            return Response({'status':'success','profile':profile},status=status.HTTP_200_OK)
+        except ObjectDoesNotExist:
+            return Response({'status':'error','error':'Profile not found'},status=status.HTTP_404_NOT_FOUND)
+        
+
+
+class UserProfessionalProfileView(APIView):
+    permission_classes=([IsAuthenticated])
+    def get(self, request):
+        try:
+            profile = ProfessionalProfileSerializer(ProfessionalProfile.objects.get_or_create(user=request.user)[0],many=False).data
+            return Response({'status':'success','profile':profile},status=status.HTTP_200_OK)
+        except ObjectDoesNotExist:
+            return Response({'status':'error','error':'Profile not found',},status=status.HTTP_404_NOT_FOUND)
+        
+    def put(self, request):
+        profile = ProfessionalProfile.objects.get(user=request.user)
+        profile = ProfessionalProfileSerializer(instance = profile, data=request.data)
+        if profile.is_valid():
+            profile = profile.save()
+            profile = ProfessionalProfileSerializer(ProfessionalProfile.objects.get_or_create(user=request.user)[0],many=False).data
+            return Response({'status':'success','profile':profile},status=status.HTTP_200_OK)
+        return Response({'status':'error','error':'Invalid data',},status=status.HTTP_400_BAD_REQUEST)

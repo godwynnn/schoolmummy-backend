@@ -1,17 +1,16 @@
 import calendar
 import io
-from rest_framework.permissions import IsAuthenticated,AllowAny
+from rest_framework.permissions import IsAuthenticated
 from django.shortcuts import render, redirect
 from django.core.exceptions import ObjectDoesNotExist
 from django.urls import reverse
 from django.template.loader import render_to_string
 from django.contrib import messages
-from django.http import FileResponse, HttpResponse, JsonResponse
+from django.http import FileResponse, JsonResponse
 from django.views.generic.base import TemplateView
 from apps.academy.models import School, Section, Topics
 from apps.academy.serializers import SchoolSerializer
 from apps.classrooms.models import Assignment, AssignmentSubmission
-from apps.instructor.models import Teacher
 from apps.pay.models import PartnerCommisions
 from apps.student.serializers import (
     ApplicationSerializer,
@@ -26,7 +25,6 @@ from apps.authentication.models import User
 from rest_framework.response import Response
 from rest_framework.views import APIView, status
 from django.db.models import Q
-from django.http import HttpResponse
 import base64
 
 

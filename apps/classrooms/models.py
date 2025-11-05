@@ -2,8 +2,6 @@ import os
 from django.db import models
 from apps.academy.models import  AcademicCycle, Campus, SchoolClass, School, Session, Subject
 from apps.authentication.models import User
-
-from apps.instructor.models import Teacher
 from apps.student.models import Student
 from apps.utils.uuid_generator import generate_custom_id
 
@@ -119,7 +117,7 @@ class Assignment(models.Model):
     week = models.PositiveIntegerField(blank=True, null=True)
     due_date = models.DateTimeField()
     date_time_added = models.DateTimeField(auto_now=True)
-    teacher = models.ForeignKey(Teacher, models.CASCADE, default=None, blank=True, null=True)
+    user = models.ForeignKey(User, models.CASCADE, default=None, blank=True, null=True)
     school = models.ForeignKey(School,models.SET_NULL,null=True, default=None, blank=True,)
     campus = models.ForeignKey(Campus,models.SET_NULL,null=True, blank=True, default=None)
     subject = models.ForeignKey(Subject,models.SET_NULL,null=True, blank=True, default=None)

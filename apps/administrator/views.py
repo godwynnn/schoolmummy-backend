@@ -13,7 +13,7 @@ from apps.academy.models import Campus, SchoolClass, Subject
 from apps.academy.serializers import CampusSerializer, StudentSchoolProfileSerializer
 from apps.administrator.serializers import ReportPinSerializer, ReportSerializer, SchoolSerializer, TeacherSchoolProfileSerializer
 from apps.authentication.serializers import UserSerializer
-from apps.instructor.models import JoinRequest, Teacher, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
+from apps.instructor.models import JoinRequest, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
 from apps.instructor.serializer import JoinRequestSerializer
 from apps.student.models import Report, ReportPin, Score, Student, StudentSchoolProfile
 from apps.student.serializers import StudentSerializer
@@ -706,7 +706,6 @@ class Dashboard(APIView):
 
 class InviteTeacherView(APIView):
 
-    queryset = Teacher.objects.all()
     permission_classes = ([IsAuthenticated])
 
     def get(self, request):

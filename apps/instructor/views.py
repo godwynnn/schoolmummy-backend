@@ -13,8 +13,8 @@ from apps.account.threads import EmailThread
 from rest_framework.response import Response
 from apps.administrator.models import Administrator
 from apps.authentication.serializers import UserSerializer
-from apps.instructor.models import JoinRequest, Teacher, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
-from apps.instructor.serializer import JoinRequestSerializer, ProfessionalProfileSerializer, ReportSerializer, ScoreSerializer, StudentSchoolProfileSerializer, TeacherCampusProfileSerializer, TeacherClassProfileSerializer, TeacherInviteSerializer, TeacherSchoolProfileSerializer, TeacherSerializer
+from apps.instructor.models import JoinRequest, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
+from apps.instructor.serializer import JoinRequestSerializer, ProfessionalProfileSerializer, ReportSerializer, ScoreSerializer, StudentSchoolProfileSerializer, TeacherCampusProfileSerializer, TeacherClassProfileSerializer, TeacherInviteSerializer, TeacherSchoolProfileSerializer
 from apps.student.models import *
 from apps.student.serializers import StudentSerializer
 from apps.utils.email_sender import resend_sendmail
@@ -407,7 +407,6 @@ class StudentReport(APIView):
 
 class TeacherInviteView(APIView):
 
-    queryset = Teacher.objects.all()
     permission_classes = ([IsAuthenticated])
 
     def get(self, request):
@@ -459,7 +458,6 @@ class TeacherInviteView(APIView):
 
 class InviteTeacherView(APIView):
 
-    queryset = Teacher.objects.all()
     permission_classes = ([IsAuthenticated])
 
     def get(self, request):

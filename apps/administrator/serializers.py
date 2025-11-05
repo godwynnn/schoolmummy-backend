@@ -4,22 +4,10 @@ from apps.academy.models import Campus, SchoolClass, School, Section, Session, S
 from apps.account.models import Plan
 from apps.authentication.models import User
 from apps.authentication.serializers import UserSerializer
-from apps.instructor.models import JoinRequest, Teacher, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
+from apps.instructor.models import JoinRequest, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
 from apps.student.models import Report, ReportPin, Score, Student, StudentSchoolProfile
-from django.core.exceptions import ObjectDoesNotExist
 
 
-
-class TeacherSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Teacher
-        fields = '__all__'
-
-    def to_representation(self, instance):
-        representation = super().to_representation(instance)
-        representation['user'] = UserSerializer(instance.user,many=False).data
-        return representation
-    
 
 class TeacherSchoolProfileSerializer(serializers.ModelSerializer):
     class Meta:
@@ -72,17 +60,6 @@ class SchoolSerializer(serializers.ModelSerializer):
 
         return representation
     
-
-class TeacherInviteSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Teacher
-        fields = '__all__'
-
-    def to_representation(self, instance):
-        representation = super().to_representation(instance)
-        representation['user'] = UserSerializer(instance.user,many=False).data
-        representation['school'] = SchoolSerializer(instance.school,many=False).data
-        return representation
     
 class SectionSerializer(serializers.ModelSerializer):
     class Meta:
@@ -285,21 +262,6 @@ class ReportSerializer(serializers.ModelSerializer):
         representation['str'] = f'{instance.student_class.name}  {instance.academic_cycle.name}'
         return representation
     
-    
-class TeacherSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Teacher
-        fields = '__all__'
-
-
-    def to_representation(self, instance):
-        representation = super().to_representation(instance)
-        try:
-            representation['user'] = UserSerializer(instance.user,many=False).data
-        except ObjectDoesNotExist:
-            pass
-        representation['subjects'] = SubjectSerializer(instance.subjects,many=True).data
-        return representation
     
 
 class JoinRequestSerializer(serializers.ModelSerializer):

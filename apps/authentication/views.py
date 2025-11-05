@@ -4,7 +4,6 @@ from django.http import JsonResponse
 from rest_framework.views import APIView,status
 from rest_framework.response import Response
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
-from apps.instructor.models import Teacher
 from apps.administrator.models import Administrator
 from apps.student.models import Student
 from apps.utils.email_sender import resend_sendmail
@@ -631,7 +630,6 @@ class SetProfileView(APIView):
             user_profile.is_teacher = True
             user_profile.is_admin = False
             user_profile.is_student = False
-            Teacher.objects.get_or_create(user=user)
         elif profile_type == 'student':
             user_profile.is_admin = False
             user_profile.is_teacher = False

@@ -32,7 +32,7 @@ from apps.instructor.serializer import JoinRequestSerializer
 from apps.administrator.models import Administrator
 from apps.administrator.models import Administrator
 from apps.authentication.models import Profile, User
-from apps.instructor.models import JoinRequest, Teacher, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
+from apps.instructor.models import JoinRequest, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
 from apps.student.models import Report, ReportPin, Score, Student, StudentSchoolProfile
 from apps.utils.email_sender import resend_sendmail
 

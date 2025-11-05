@@ -1,24 +1,19 @@
 
-import io
 import threading
 from django.shortcuts import render, redirect
 from django.http import FileResponse, JsonResponse
-from django.urls import reverse
 from django.core.exceptions import ObjectDoesNotExist
 from django.db.models import Q
 from django.template.loader import render_to_string
-from django.shortcuts import get_object_or_404
 from django.contrib import messages
 from django.views.generic.base import TemplateView
 from django.contrib.auth.mixins import LoginRequiredMixin
-from apps.academy.models import School
-from apps.academy.serializers import SchoolSerializer
 from apps.account.email_sender import EmailSender
 from apps.account.threads import EmailThread
 from rest_framework.response import Response
 from apps.administrator.models import Administrator, TeacherInvite
-from apps.instructor.models import JoinRequest, Teacher, TeacherCampusProfile, TeacherSchoolProfile
-from apps.instructor.serializer import CampusSerializer, JoinRequestSerializer, ResultSerializer, ScoreSerializer, TeacherCampusProfileSerializer, TeacherInviteSerializer, TeacherSchoolProfileSerializer
+from apps.instructor.models import JoinRequest, TeacherCampusProfile, TeacherSchoolProfile
+from apps.instructor.serializer import JoinRequestSerializer, ResultSerializer, ScoreSerializer, TeacherCampusProfileSerializer, TeacherInviteSerializer, TeacherSchoolProfileSerializer
 from apps.student.models import *
 from apps.student.serializers import StudentSerializer
 from apps.utils.email_sender import resend_sendmail
@@ -27,8 +22,7 @@ from apps.authentication.models import User
 from django.db.utils import IntegrityError
 from rest_framework.views import APIView, status
 import openpyxl
-from rest_framework.permissions import IsAuthenticated,AllowAny
-import pandas as pd
+from rest_framework.permissions import IsAuthenticated
 from django.conf import settings
 
 

@@ -1,6 +1,8 @@
 from rest_framework import serializers
 
-from apps.account.models import Plan
+from apps.academy.serializers import SubjectSerializer
+from apps.account.models import Plan, ProfessionalProfile
+from apps.authentication.serializers import UserSerializer
 
 
 
@@ -8,3 +10,17 @@ class PlanSerializer(serializers.ModelSerializer):
     class Meta:
         model = Plan
         fields = '__all__'
+
+
+class ProfessionalProfileSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ProfessionalProfile
+        fields = '__all__'
+
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        representation['user'] = UserSerializer(instance.user,many=False).data
+        representation['subjects'] = SubjectSerializer(instance.subjects,many=True).data
+        return representation
+    

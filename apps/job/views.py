@@ -2,9 +2,9 @@ from rest_framework.views import APIView,status
 from rest_framework.response import Response
 from django.core.exceptions import ObjectDoesNotExist
 from rest_framework.permissions import IsAuthenticated
-from apps.instructor.models import Teacher, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
+from apps.instructor.models import TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
 from apps.job.models import Job, JobApplication
-from apps.job.serializer import JobApplicationSerializer, JobSerializer, TeacherSerializer
+from apps.job.serializer import JobApplicationSerializer, JobSerializer
 from django.conf import settings
 from django.template.loader import render_to_string
 

@@ -1,15 +1,9 @@
-import threading
 from rest_framework.views import APIView,status
 from rest_framework.response import Response
-from django.shortcuts import render, redirect
 from django.core.exceptions import ObjectDoesNotExist
-from rest_framework.permissions import IsAuthenticated,AllowAny
 
 from apps.community.serializer import CommentSerializer, ReplySerializer, StatusSerializer
 from .models import *
-from apps.job.serializer import JobApplicationSerializer, JobSerializer, TeacherSerializer
-from django.conf import settings
-from django.template.loader import render_to_string
 
 
 def getAllComments(status_id):

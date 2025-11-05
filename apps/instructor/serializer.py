@@ -7,7 +7,7 @@ from apps.authentication.models import User
 from apps.authentication.serializers import UserSerializer
 from apps.pay.models import Invoice
 from apps.student.models import Report, Score, Student, StudentSchoolProfile
-from .models import Teacher,JoinRequest, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
+from .models import JoinRequest, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
 from django.core.exceptions import ObjectDoesNotExist
 
 
@@ -218,22 +218,6 @@ class ReportSerializer(serializers.ModelSerializer):
         representation['str'] = f'{instance.student_class.section.name} {instance.student_class.index}  {instance.term.name}'
         return representation
     
-    
-class TeacherSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Teacher
-        fields = '__all__'
-
-
-    def to_representation(self, instance):
-        representation = super().to_representation(instance)
-        try:
-            representation['user'] = UserSerializer(instance.user,many=False).data
-        except ObjectDoesNotExist:
-            pass
-        representation['subjects'] = SubjectSerializer(instance.subjects,many=True).data
-        return representation
-
 
 class ProfessionalProfileSerializer(serializers.ModelSerializer):
     class Meta:

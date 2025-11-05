@@ -6,7 +6,7 @@ from apps.account.models import Plan
 from apps.administrator.serializers import PlanSerializer
 from apps.authentication.models import User
 from apps.authentication.serializers import UserSerializer
-from apps.instructor.models import Teacher, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
+from apps.instructor.models import TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
 from apps.pay.models import Invoice
 from apps.student.models import PromotionHistory, Report, Score, Student, StudentSchoolProfile
 from  .models import AcademicCycle, TeacherInvite, TestType, Topics,Organization
@@ -39,16 +39,7 @@ class StudentSerializer(serializers.ModelSerializer):
         return representation
     
     
-class TeacherSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Teacher
-        fields = '__all__'
 
-    def to_representation(self, instance):
-        representation = super().to_representation(instance)
-        representation['user'] = UserSerializer(instance.user,many=False).data
-        return representation
-    
 
 class StudentSerializer(serializers.ModelSerializer):
     class Meta:

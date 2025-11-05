@@ -12,7 +12,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from apps.academy.models import Topics
 from apps.academy.serializers import CampusSerializer, SchoolSerializer, TeacherClassProfileSerializer
 from apps.classrooms.serializers import AssignmentSerializer, AssignmentSubmissionSerializer, ClassroomSerializer, MessageSerializer
-from apps.instructor.models import Teacher, TeacherClassProfile
+from apps.instructor.models import TeacherClassProfile
 from apps.student.models import StudentCourses, StudentSchoolProfile
 from apps.utils.email_sender import resend_sendmail
 from .models import *
@@ -266,7 +266,7 @@ class AssignmentDetailAPIView(APIView):
         assignment_id = request.GET.get('assignment_id')
         try:
             assignment = Assignment.objects.get(
-                id=assignment_id, teacher=Teacher.objects.get(user=request.user))
+                id=assignment_id, user=request.user)
             serializer = AssignmentSerializer(assignment)
         except ObjectDoesNotExist:
             return Response({"status": "errpr", "error": "Assignment does not exist"})
@@ -284,7 +284,7 @@ class AssignmentDetailAPIView(APIView):
         try:
             assignment = Assignment.objects.get(
                 id=assignment_id,
-                teacher=Teacher.objects.get(user=request.user)
+                user=request.user
             )
         except Assignment.DoesNotExist:
             return Response(
