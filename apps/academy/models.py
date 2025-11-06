@@ -107,7 +107,8 @@ class School(models.Model):
     country = models.CharField(default='', max_length=200, blank=True)
     academic_cycles_per_year = models.PositiveIntegerField(default=3)
     academic_cycle_type = models.CharField(max_length=10, default='term')
-    # Promotion settings
+    academic_level_name = models.CharField(max_length=10, default='class')
+    # Promotion settings9
     auto_promote_all = models.BooleanField(default=True)
     promotion_pass_mark = models.PositiveIntegerField(default=40)  # used if auto_promote_all=False
     session_start_month = models.PositiveIntegerField(default=9)  # used if auto_promote_all=False
@@ -222,6 +223,41 @@ class TestType(models.Model):
 
     def __str__(self):
         return f"{self.name}"
+    
+
+class Faculty(models.Model):
+    id = models.CharField(primary_key=True, max_length=50, default=generate_custom_id, editable=False)
+    name = models.CharField(default='', max_length=200, blank=True)
+    code = models.CharField(max_length=20, default='', blank=True)
+    school = models.ForeignKey(School, on_delete=models.CASCADE, null=True)
+    created_by = models.ForeignKey(User,on_delete=models.SET_NULL,null=True, default=None)
+
+    def __str__(self):
+        return f"{self.name}"
+    
+class Department(models.Model):
+    id = models.CharField(primary_key=True, max_length=50, default=generate_custom_id, editable=False)
+    name = models.CharField(default='', max_length=200, blank=True)
+    code = models.CharField(max_length=20, default='', blank=True)
+    school = models.ForeignKey(School, on_delete=models.CASCADE, null=True)
+    created_by = models.ForeignKey(User,on_delete=models.SET_NULL,null=True, default=None)
+
+    def __str__(self):
+        return f"{self.name}"
+
+
+class Level(models.Model):
+    id = models.CharField(primary_key=True, max_length=50, default=generate_custom_id, editable=False)
+    index = models.IntegerField(default=0)
+    name = models.CharField(max_length=100)   # e.g. "Primary 1"
+    next_class = models.ForeignKey("self", on_delete=models.SET_NULL, null=True, blank=True, related_name="previous_class")
+
+    class Meta:
+        ordering = ["index"]
+
+    def __str__(self):
+        return f"{self.name}"
+    
 
 class AcademicCycle(models.Model):
     id = models.CharField(primary_key=True, max_length=50, default=generate_custom_id, editable=False)
@@ -384,3 +420,44 @@ class Organization(models.Model):
 
     def save(self, *args, **kwargs):
         super(Organization, self).save(*args, **kwargs)
+
+
+
+class StudentLevelProfile(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    user = models.ForeignKey(User, models.CASCADE, default='',)
+    school = models.ForeignKey(School,models.SET_NULL,null=True, default='', blank=True,)
+    level = models.ForeignKey(Level,models.SET_NULL,null=True, default='', blank=True,)
+    date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
+    campus = models.ForeignKey(Campus,on_delete=models.CASCADE,  blank=True, default=None)
+    is_current = models.BooleanField(default=False)
+    is_deleted = models.BooleanField(default=False)
+    is_current = models.BooleanField(default=True)
+
+    class Meta:
+        
+        db_table = 'student_level_profiles'
+
+
+    def __str__(self):
+        try:
+            return f"{self.user.first_name} {self.school.name}"
+        except Exception:
+            return str(self.id)
+
+    # def save(self,*args,**kwargs):
+    #     try:
+    #         self.payment_ref=self.payment.payment_ref
+    #     except Exception:
+    #         pass
+
+    #     super(Applications,self).save()
+    def delete(self,*args,**kwargs):
+        self.is_deleted = True
+        super(StudentLevelProfile,self).save()
+

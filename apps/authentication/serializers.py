@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from apps.academy.models import SchoolClass, Section
+from apps.account.models import ProfessionalProfile
 from apps.authentication.models import DeletedUser, Profile, Security, User
 
 from apps.student.models import Student
@@ -38,6 +39,7 @@ class StudentSerializer(serializers.ModelSerializer):
         return representation
 
     # def create(self, validated_data):
+    
 
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
@@ -59,6 +61,7 @@ class UserSerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         try:
             representation = super().to_representation(instance)
+            representation['username'] = ProfessionalProfile.objects.get_or_create(user = instance)[0].username
             try:
                 profile = Profile.objects.get(user=instance, is_deleted = False)
             except Exception as e:
