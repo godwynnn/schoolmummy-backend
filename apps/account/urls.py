@@ -8,6 +8,7 @@ urlpatterns = [
     path('plan', account_views.PlanView.as_view()),
     path('professional-profile', account_views.ProfessionalProfileView.as_view()),
     path('professional', account_views.UserProfessionalProfileView.as_view()),
+    path('professional/check-username', account_views.CheckUsername.as_view()),
     path('invoices',account_views.InovicesView.as_view(),name='invoices'),
 
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

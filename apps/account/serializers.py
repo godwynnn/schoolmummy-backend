@@ -1,11 +1,14 @@
 from rest_framework import serializers
 
-from apps.academy.serializers import SubjectSerializer
+from apps.academy.models import Subject
 from apps.account.models import Plan, ProfessionalProfile
 from apps.authentication.serializers import UserSerializer
 
 
-
+class SubjectSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Subject
+        fields = '__all__'
 class PlanSerializer(serializers.ModelSerializer):
     class Meta:
         model = Plan

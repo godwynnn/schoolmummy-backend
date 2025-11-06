@@ -1,8 +1,10 @@
+import random
 from django.db import models
 from django.db import models
 from apps.academy.models import Subject
 from apps.authentication.models import User
 from apps.utils.uuid_generator import generate_custom_id
+from django.core.exceptions import ObjectDoesNotExist
 
 
 
@@ -63,3 +65,14 @@ class ProfessionalProfile(models.Model):
             return f"{self.user.first_name} {self.user.last_name}" 
         except Exception: return str(self.id) 
         # def save(self,*args,**kwargs): # subjects = self.subjects # self.subjects.set(subjects.all()) # super(Teacher,self).save()
+
+    def save(self,*args, **kwargs):
+        if not self.username:
+            while True:
+                username = f'{self.user.first_name+self.user.last_name }{round(random.random()*9999)}'.lower()
+                try:
+                    ProfessionalProfile.objects.get(username= username)
+                except ObjectDoesNotExist:
+                    self.username = username
+                    break
+        super(ProfessionalProfile,self).save(*args, **kwargs)

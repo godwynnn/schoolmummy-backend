@@ -59,12 +59,11 @@ class InovicesView(APIView):
 
 
 class ProfessionalProfileView(APIView):
-    permission_classes=()
-    authentication_classes =()
+    permission_classes=([IsAuthenticated])
     def get(self, request):
         username=request.GET.get('username').lower()
         try:
-            profile = ProfessionalProfileSerializer(ProfessionalProfile.objects.get(user__username=username),many=False).data
+            profile = ProfessionalProfileSerializer(ProfessionalProfile.objects.get(username=username),many=False).data
             return Response({'status':'success','profile':profile},status=status.HTTP_200_OK)
         except ObjectDoesNotExist:
             return Response({'status':'error','error':'Profile not found'},status=status.HTTP_404_NOT_FOUND)
@@ -88,3 +87,18 @@ class UserProfessionalProfileView(APIView):
             profile = ProfessionalProfileSerializer(ProfessionalProfile.objects.get_or_create(user=request.user)[0],many=False).data
             return Response({'status':'success','profile':profile},status=status.HTTP_200_OK)
         return Response({'status':'error','error':'Invalid data',},status=status.HTTP_400_BAD_REQUEST)
+
+
+class CheckUsername(APIView):
+
+    queryset = User.objects.all()
+    serializer_class = ProfessionalProfileSerializer
+
+
+    def post(self,request):
+        username =str(request.data['username']).lower()
+        try:
+            user= ProfessionalProfile.objects.get(username=username)
+            return Response({'status':'success','exist':True},status=status.HTTP_202_ACCEPTED)
+        except ObjectDoesNotExist:
+            return Response({'status':'success','exist':False},status=status.HTTP_202_ACCEPTED)
