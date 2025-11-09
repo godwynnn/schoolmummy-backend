@@ -41,30 +41,6 @@ class Subject(models.Model):
         return f"{self.name}"
 
 
-class Topics(models.Model):
-    id = models.CharField(
-        primary_key=True,
-        max_length=50,
-        default=generate_custom_id,
-        editable=False,
-    )
-    subject = models.ForeignKey(Subject, on_delete=models.SET_NULL,null=True,blank=True)
-    topic_class = models.ForeignKey(SchoolClass, on_delete=models.SET_NULL,null=True,blank=True)
-    title = models.CharField(max_length=50, default='',)
-    country = models.CharField(max_length=50, default='',)
-    duration = models.IntegerField(blank=True, null=True)
-    index = models.IntegerField(default=0)
-    term_level =  models.IntegerField(default=0)
-    class Meta:
-        
-        db_table = 'topics'
-
-    def __str__(self):
-        return f"{self.title}"
-        # return f"{self.subject.name} {self.title}"
-
-
-
 
 class School(models.Model):
 
@@ -73,7 +49,6 @@ class School(models.Model):
     curriculum = models.CharField(max_length=200, default='', blank=True)
     category = models.CharField(max_length=200, default='', blank=True)
     subjects = models.ManyToManyField(Subject, default=None, blank=True)
-    topics = models.ManyToManyField(Topics, default=None, blank=True)
     name = models.CharField(default='', max_length=200, blank=True)
     location = models.CharField(default='', max_length=500, blank=True)
     slug = models.SlugField(max_length=500, blank=True, unique=False)
@@ -132,6 +107,32 @@ class SchoolClass(models.Model):
 
     def __str__(self):
         return f"{self.name}"
+
+
+
+class Topics(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    subject = models.ForeignKey(Subject, on_delete=models.SET_NULL,null=True,blank=True)
+    topic_class = models.ForeignKey(SchoolClass, on_delete=models.SET_NULL,null=True,blank=True)
+    title = models.CharField(max_length=50, default='',)
+    country = models.CharField(max_length=50, default='',)
+    duration = models.IntegerField(blank=True, null=True)
+    index = models.IntegerField(default=0)
+    term_level =  models.IntegerField(default=0)
+    class Meta:
+        
+        db_table = 'topics'
+
+    def __str__(self):
+        return f"{self.title}"
+        # return f"{self.subject.name} {self.title}"
+
+
 
 # ---------- Campus / Class / Subject ----------
 class Campus(models.Model):

@@ -357,7 +357,6 @@ class StudentView(APIView):
             return Response({'status': 'error', 'error': str(user_serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
 
         user = user_serializer.save()
-        print(user)
         request.data['user'] = user.pk
         request.data['created_by'] = request.user.pk
         request.data['is_admin_created'] = True
@@ -376,8 +375,6 @@ class StudentView(APIView):
                 if profile_serializer.is_valid():
                     profile = profile_serializer.save(user = user, is_student= True)
                 else:
-                    print(profile_serializer.errors)
-                    print('got here')
                     return Response({'status': 'error', 'error': "An error occurred. Try again later."}, status=status.HTTP_400_BAD_REQUEST)
 
                 student_school_profile,_ = StudentSchoolProfile.objects.get_or_create(
@@ -390,7 +387,6 @@ class StudentView(APIView):
                 )
                 return Response({'status': 'success', 'student_school_profile':StudentSchoolProfileSerializer(student_school_profile).data, 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
             except Exception as e:
-                print(e)
                 user.delete()
                 return Response({'status': 'error', 'error': "An error occurred. Try again later."}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -665,7 +661,6 @@ class StudentReportsView(APIView):
             reports = ReportSerializer(Report.objects.filter(student_school_profile=ssp.id, student_school_profile__school=request.GET.get('school_id')), many=True).data
             return Response({'status': 'success', 'reports': reports}, status=status.HTTP_200_OK)
         except ObjectDoesNotExist:
-            print('Not found really')
             return Response({'status': 'error', 'error': 'student not found'}, status=status.HTTP_400_BAD_REQUEST)
 
 
@@ -1219,7 +1214,6 @@ class SchoolsView(APIView):
         school = get_object_or_404(School, id=request.data['school_id'])
         serializer = SchoolSerializer(instance=school, data=request.data, partial=True)
         serializer = SchoolSerializer(instance=school, data=request.data, partial=True)
-        print(request.data)
         if serializer.is_valid():
             serializer.save()
             return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
