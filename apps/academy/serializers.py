@@ -275,7 +275,7 @@ class SchoolSerializer(serializers.ModelSerializer):
             TeacherCampusProfile.objects.filter(school=instance, is_deleted=False), many=True).data
         # representation['teacher_class_profiles'] = TeacherClassProfileSerializer(TeacherClassProfile.objects.filter(school = instance,is_deleted = False), many=True).data
         representation['classes'] = ClassSerializer(
-            instance.classes, many=True).data
+            SchoolClass.objects.filter(school = instance), many=True).data
         representation['subjects'] = SubjectSerializer(
             instance.subjects, many=True).data
         representation['test_types'] = TestTypeSerializer(

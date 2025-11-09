@@ -27,22 +27,6 @@ class Curriculum(models.Model):
         return self.name
 
 
-
-class SchoolClass(models.Model):
-    id = models.CharField(primary_key=True, max_length=50, default=generate_custom_id, editable=False)
-    index = models.IntegerField(default=0)
-    section = models.ForeignKey(Section, on_delete=models.SET_NULL, null=True, blank=True)
-    name = models.CharField(max_length=100)   # e.g. "Primary 1"
-    level = models.PositiveIntegerField()     # numeric ordering
-    next_class = models.ForeignKey("self", on_delete=models.SET_NULL, null=True, blank=True, related_name="previous_class")
-
-    class Meta:
-        ordering = ["level"]
-
-    def __str__(self):
-        return f"{self.name}"
-
-
 class Subject(models.Model):
     id = models.CharField(primary_key=True, max_length=50, default=generate_custom_id, editable=False)
     name = models.CharField(default='', max_length=200, blank=True)
@@ -89,7 +73,6 @@ class School(models.Model):
     curriculum = models.CharField(max_length=200, default='', blank=True)
     category = models.CharField(max_length=200, default='', blank=True)
     subjects = models.ManyToManyField(Subject, default=None, blank=True)
-    classes = models.ManyToManyField(SchoolClass, default=None, blank=True)
     topics = models.ManyToManyField(Topics, default=None, blank=True)
     name = models.CharField(default='', max_length=200, blank=True)
     location = models.CharField(default='', max_length=500, blank=True)
@@ -107,7 +90,7 @@ class School(models.Model):
     country = models.CharField(default='', max_length=200, blank=True)
     academic_cycles_per_year = models.PositiveIntegerField(default=3)
     academic_cycle_type = models.CharField(max_length=10, default='term')
-    academic_level_name = models.CharField(max_length=10, default='class')
+    academic_class_name = models.CharField(max_length=10, default='class')
     # Promotion settings9
     auto_promote_all = models.BooleanField(default=True)
     promotion_pass_mark = models.PositiveIntegerField(default=40)  # used if auto_promote_all=False
@@ -135,6 +118,20 @@ class School(models.Model):
             self.slug = slug_candidate
         super(School, self).save(*args, **kwargs)
     
+
+class SchoolClass(models.Model):
+    id = models.CharField(primary_key=True, max_length=50, default=generate_custom_id, editable=False)
+    school = models.ForeignKey(School, on_delete=models.CASCADE, null=True)
+    index = models.IntegerField(default=0)
+    name = models.CharField(max_length=100)   # e.g. "Primary 1"
+    level = models.PositiveIntegerField()     # numeric ordering
+    next_class = models.ForeignKey("self", on_delete=models.SET_NULL, null=True, blank=True, related_name="previous_class")
+
+    class Meta:
+        ordering = ["level"]
+
+    def __str__(self):
+        return f"{self.name}"
 
 # ---------- Campus / Class / Subject ----------
 class Campus(models.Model):
@@ -240,6 +237,7 @@ class Department(models.Model):
     name = models.CharField(default='', max_length=200, blank=True)
     code = models.CharField(max_length=20, default='', blank=True)
     school = models.ForeignKey(School, on_delete=models.CASCADE, null=True)
+    faculty = models.ForeignKey(Faculty, on_delete=models.CASCADE, null=True)
     created_by = models.ForeignKey(User,on_delete=models.SET_NULL,null=True, default=None)
 
     def __str__(self):
@@ -423,7 +421,7 @@ class Organization(models.Model):
 
 
 
-class StudentLevelProfile(models.Model):
+class StudentClassProfile(models.Model):
     id = models.CharField(
         primary_key=True,
         max_length=50,
@@ -432,16 +430,15 @@ class StudentLevelProfile(models.Model):
     )
     user = models.ForeignKey(User, models.CASCADE, default='',)
     school = models.ForeignKey(School,models.SET_NULL,null=True, default='', blank=True,)
-    level = models.ForeignKey(Level,models.SET_NULL,null=True, default='', blank=True,)
+    student_class = models.ForeignKey(SchoolClass,models.SET_NULL,null=True, default='', blank=True,)
     date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
     campus = models.ForeignKey(Campus,on_delete=models.CASCADE,  blank=True, default=None)
     is_current = models.BooleanField(default=False)
     is_deleted = models.BooleanField(default=False)
-    is_current = models.BooleanField(default=True)
 
     class Meta:
         
-        db_table = 'student_level_profiles'
+        db_table = 'student_class_profiles'
 
 
     def __str__(self):
@@ -459,5 +456,5 @@ class StudentLevelProfile(models.Model):
     #     super(Applications,self).save()
     def delete(self,*args,**kwargs):
         self.is_deleted = True
-        super(StudentLevelProfile,self).save()
+        super(StudentClassProfile,self).save()
 

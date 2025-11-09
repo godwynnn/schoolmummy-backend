@@ -137,16 +137,10 @@ INSTALLED_APPS = [
     'rest_framework.authtoken',
     'rest_framework_simplejwt',
     'django_extensions',
-
-
     'channels',
-
     'oauth2_provider',
     'social_django',
     'drf_social_oauth2',
-
- 
-
 ]
 
 MIDDLEWARE = [
