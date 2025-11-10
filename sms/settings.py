@@ -242,7 +242,7 @@ TEMPLATES = [
     },
 ]
 
-WSGI_APPLICATION = 'sms.wsgi.application'
+# WSGI_APPLICATION = 'sms.wsgi.application'
 
 ASGI_APPLICATION = "sms.asgi.application"
 REDIS_URL = os.environ.get("REDIS_URL", "redis://127.0.0.1:6379")
