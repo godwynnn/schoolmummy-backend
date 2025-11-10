@@ -19,7 +19,7 @@ aichat = client.chats.create(model='gemini-2.5-flash')
 class ChatConsumer(AsyncWebsocketConsumer):
     async def connect(self):
         query_string = parse_qs(self.scope['query_string'].decode())
-        chat_history = query_string.get('chat_history', False)[0]
+        # chat_history = query_string.get('chat_history', False)[0]
         self.room_name = self.scope["url_route"]["kwargs"]["room_name"]
         self.room_group_name = f"chat_{self.room_name}"
         user = None
@@ -31,15 +31,16 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
         await self.accept()
 
-        if chat_history in ['true', True]:
-            data = await self.get_chat_log(id=self.room_name,user=user)
-            await self.send(text_data=json.dumps(data))
+        # if chat_history in ['true', True]:
+        data = await self.get_chat_log(id=self.room_name,user=user)
+        await self.send(text_data=json.dumps({'message':data,'type':'chat_history'}))
 
     async def disconnect(self, close_code):
         # Leave room group
         await self.channel_layer.group_discard(self.room_group_name, self.channel_name)
 
 
+        
 
     # Receive message from WebSocket
     async def receive(self, text_data):
@@ -50,7 +51,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
         message = text_data_json["message"]
         # user = self.scope['user']
 
-        await self.send(text_data=json.dumps({'prompt': message, 'type': 'chat_message'}))
+        
 
         # Send message to room group
         await self.channel_layer.group_send(
@@ -70,11 +71,9 @@ class ChatConsumer(AsyncWebsocketConsumer):
         room_name = event["room_name"]
         user=None
         
-
         response = aichat.send_message(f'{message}')
-        # http = response.sdk_http_response
-        # print(http.body)
-        # print("Available attributes:", dir(http))
+        http = response.sdk_http_response
+        
 
 
         chat = await sync_to_async(AIChat.objects.create)(
@@ -87,11 +86,14 @@ class ChatConsumer(AsyncWebsocketConsumer):
             id=room_name
         )
         await sync_to_async(all_chats.chats.add)(chat)
+        await self.save_chat_answer(chat=chat, response_text=response.text)
         # Send message to WebSocket
 
-        await self.send(text_data=json.dumps({"message": response.text, 'prompt': message}))
+        await self.send(text_data=json.dumps({"message":response.text ,
+                                               'type': 'chat_message',
+                                               'sender':'ai'}))
 
-        await self.save_chat_answer(chat=chat, response_text=response.text)
+        
 
 
 
