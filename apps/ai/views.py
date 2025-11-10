@@ -5,6 +5,7 @@ from django.core.exceptions import ObjectDoesNotExist
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import AllowAny
+from .serializers import *
 
 def generate_id():
     generate_id = uuid.uuid4()
@@ -20,4 +21,18 @@ def generate_id():
 class IndexView(APIView):
     permission_classes=[AllowAny]
     def get(self,request):
-        return Response({'room_name':generate_id()},status=status.HTTP_200_OK)
+        try:
+
+            return Response({'room_name':generate_id(),'status':'success'},status=status.HTTP_200_OK)
+        except Exception as e:
+            return Response({'room_name':generate_id(),'status':'failed'},status=status.HTTP_400_BAD_REQUEST)
+        
+
+class ChatsView(APIView):
+    def get(self,request):
+        try:
+            chats=AllAiChats.objects.all()
+            return Response({'data':AllChatSerializer(chats,many=True).data,'status':'success'},status=status.HTTP_200_OK)
+        except Exception as e:
+            return Response({'room_name':generate_id(),'status':'failed'},status=status.HTTP_400_BAD_REQUEST)
+        

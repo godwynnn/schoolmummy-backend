@@ -4,6 +4,7 @@ from .views import *
 
 
 urlpatterns=[
-    path("", IndexView.as_view(), name="ai_index"),
+    path("room-name", IndexView.as_view(), name="ai_index"),
+    path("chats", ChatsView.as_view(), name="chats"),
     
 ]
