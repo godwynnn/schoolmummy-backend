@@ -2,9 +2,10 @@ from rest_framework.views import APIView,status
 from rest_framework.response import Response
 from django.core.exceptions import ObjectDoesNotExist
 from rest_framework.permissions import IsAuthenticated
+from apps.account.models import ProfessionalProfile
 from apps.instructor.models import TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
 from apps.job.models import Job, JobApplication
-from apps.job.serializer import JobApplicationSerializer, JobSerializer
+from apps.job.serializer import JobApplicationSerializer, JobSerializer, ProfessionalProfileSerializer
 from django.conf import settings
 from django.template.loader import render_to_string
 
@@ -12,7 +13,7 @@ from apps.utils.email_sender import resend_sendmail
 
 
 def get_all_teachers():
-    teachers =TeacherSerializer(Teacher.objects.filter(is_deleted=False), many=True).data
+    teachers =ProfessionalProfileSerializer(ProfessionalProfile.objects.filter(is_deleted=False, is_visible=True), many=True).data
     return teachers
 
 def get_all_jobs(request):
@@ -33,7 +34,7 @@ class TeacherView(APIView):
     def get(self, request):
         username=request.GET.get('username').lower()
         try:
-            teacher = TeacherSerializer(Teacher.objects.get(user__username=username),many=False).data
+            teacher = ProfessionalProfileSerializer(ProfessionalProfile.objects.get(username=username),many=False).data
             return Response({'status':'success','teacher':teacher},status=status.HTTP_200_OK)
         except ObjectDoesNotExist:
             return Response({'status':'error','error':'Profile not found'},status=status.HTTP_404_NOT_FOUND)

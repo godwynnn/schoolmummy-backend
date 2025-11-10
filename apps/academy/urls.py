@@ -1,7 +1,7 @@
 # academy/urls.py
 
 from .views import (
-    AcademicCycleView, AllSessionsView, CampusesView, ClassProfileView, ClassesView, CreateSubjectView, RemoveClassFromSchoolView, 
+    AcademicCycleView, AddClassView, AllSessionsView, CampusesView, ClassProfileView, ClassesView, CreateSubjectView, RemoveClassFromSchoolView, 
     RemoveSubjectFromSchoolView, SchoolSlugCheckView, SchoolTestTypeView, SectionsView, AllSessionsView, CampusesView, ClassProfileView, ClassesView, CreateSubjectView, RemoveClassFromSchoolView, RemoveSubjectFromSchoolView, SectionsView, 
     SessionView, SubjectsView, ScoresView, JoinRequestView, StudentView, RemoveTeacherFromSchool,
     AssignTeacherToSchool, AssignTeacherToCampus, MakeAdminCampus, AssignTeacherToClass,
@@ -24,6 +24,7 @@ from django.conf.urls.static import static
 
 urlpatterns = [
     path('classes',ClassesView.as_view(), name="classes"),
+    path('add-class',AddClassView.as_view(), name="classes"),
     path('sections',SectionsView.as_view(), name="sections"),
     path('subjects',SubjectsView.as_view()),
     path('test-types',TestTypesView.as_view()),

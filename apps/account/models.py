@@ -56,6 +56,7 @@ class ProfessionalProfile(models.Model):
     about = models.TextField(max_length=1000,default='',blank=True) 
     username = models.CharField(max_length=100,default='',blank=True) 
     is_deleted = models.BooleanField(default=False) 
+    is_visible = models.BooleanField(default=False) 
     
     class Meta: 
         db_table = 'professional_profile' 

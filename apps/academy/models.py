@@ -99,11 +99,12 @@ class SchoolClass(models.Model):
     school = models.ForeignKey(School, on_delete=models.CASCADE, null=True)
     index = models.IntegerField(default=0)
     name = models.CharField(max_length=100)   # e.g. "Primary 1"
-    level = models.PositiveIntegerField()     # numeric ordering
     next_class = models.ForeignKey("self", on_delete=models.SET_NULL, null=True, blank=True, related_name="previous_class")
+    created_at = models.DateTimeField(auto_now=True)
+    created_by = models.ForeignKey(User,on_delete=models.SET_NULL,null=True, default=None)
 
     class Meta:
-        ordering = ["level"]
+        ordering = ["index"]
 
     def __str__(self):
         return f"{self.name}"

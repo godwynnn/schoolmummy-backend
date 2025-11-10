@@ -984,6 +984,17 @@ class SessionView(APIView):
 #             return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
 #         return Response({'status': 'error', 'error': str(serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
     
+class AddClassView(APIView):
+    permission_classes = ([IsAuthenticated])
+
+    def post(self, request):
+        serializer = ClassSerializer(data=request.data, partial = True)
+        if serializer.is_valid():
+            serializer.save(created_by=request.user)
+            return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
+        return Response({'status': 'error', 'error': str(serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
+    
+    
 class AcademicCycleView(APIView):
     permission_classes = ([IsAuthenticated])
 

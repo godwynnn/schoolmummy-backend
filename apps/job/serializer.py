@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from apps.academy.models import Campus, School, Subject
+from apps.account.models import ProfessionalProfile
 from apps.authentication.serializers import UserSerializer
 from apps.job.models import Job, JobApplication
 from django.core.exceptions import ObjectDoesNotExist
@@ -82,3 +83,19 @@ class JobSerializer(serializers.ModelSerializer):
         representation['applications'] = JobApplicationSerializer(JobApplication.objects.filter(job=instance),many=True).data
         return representation
 
+
+class ProfessionalProfileSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ProfessionalProfile
+        fields = '__all__'
+
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        try:
+            representation['user'] = UserSerializer(instance.user,many=False).data
+        except ObjectDoesNotExist:
+            pass
+        representation['subjects'] = SubjectSerializer(instance.subjects,many=True).data
+        return representation
+    
