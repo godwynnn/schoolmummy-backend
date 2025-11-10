@@ -994,7 +994,7 @@ class AddClassView(APIView):
             return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
         return Response({'status': 'error', 'error': str(serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
     
-    
+
 class AcademicCycleView(APIView):
     permission_classes = ([IsAuthenticated])
 
@@ -1251,7 +1251,7 @@ class RemoveClassFromSchoolView(APIView):
         except ObjectDoesNotExist:
             return Response({'status': 'error', 'error':'School not found'}, status=status.HTTP_400_BAD_REQUEST)
         try:
-            school.classes.remove(SchoolClass.objects.get(id=request.data['class_id']))
+            SchoolClass.objects.get(id=request.data['class_id'], school = school).delete()
             return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
         except ObjectDoesNotExist:
             return Response({'status': 'error', 'error':'Class not found'}, status=status.HTTP_400_BAD_REQUEST)
