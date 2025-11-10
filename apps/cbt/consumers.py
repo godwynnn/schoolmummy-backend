@@ -72,7 +72,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
         user=None
         
         response = aichat.send_message(f'{message}')
-        http = response.sdk_http_response
+        # http = response.sdk_http_response
         
 
 
