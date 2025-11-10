@@ -264,10 +264,11 @@ class CreateQuestionsByAiView(APIView):
                             )
 
                             test.topics.add(new_topic)                                
-                        test.topics.add(Topics.objects.get(title=topic))
+                        test.topics.add(Topics.objects.get(title__icontains=topic))
                         i+=1
                 test.save()
-        
+
+            print(test.topics.all())
             if len(test.topics.all())>0:
                 ques_per_each=math.ceil(test.no_of_questions/len(test.topics.all()))
 
@@ -448,8 +449,11 @@ class TakeTestView(APIView):
             elif submit.is_user_submitted and submit.countdown > 0:
                 pass
             else:
-                submit.countdown=test.duration
-                submit.save()
+                if submit.is_auto_submitted:
+                    pass
+                else:
+                    submit.countdown=test.duration
+                    submit.save()
             serializer=TestSerializer(test,many=False).data
             # questions=[]
             # for item in serializer['questions']:
@@ -480,6 +484,7 @@ class TakeTestView(APIView):
             auto_saved=request.data.get('auto_save',True)
             response=request.data.get('response',None)
             countdown=int(request.data.get('countdown'))
+            score=int(request.data.get('score',0))
 
             try:
                 submit,_=Submission.objects.get_or_create(test__id=id,user=request.user)
@@ -487,10 +492,12 @@ class TakeTestView(APIView):
                 data=[]
                 message=''
                 if auto_saved in ['true', True] :
-                    print('ok')
+                    print(request.data)
                     if countdown>0:
                         submit.countdown=countdown
                         submit.response=response
+                        submit.is_auto_submitted=True
+                        # submit.score=score
                         submit.save()
                         data=SubmissionSerializer(submit).data
                         message='auto saved'
@@ -499,6 +506,7 @@ class TakeTestView(APIView):
                     else:
                         submit.countdown=countdown
                         submit.response=response
+                        submit.score=score
                         submit.mark_submitted()
                         submit.save()
                         data=SubmissionSerializer(submit).data
@@ -513,6 +521,7 @@ class TakeTestView(APIView):
                 else:
                     submit.countdown=0
                     submit.response=response
+                    submit.score=score
                     submit.mark_submitted()
                     submit.save()
                     data=SubmissionSerializer(submit).data
