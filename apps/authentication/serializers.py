@@ -73,7 +73,7 @@ class UserSerializer(serializers.ModelSerializer):
                     student = StudentSerializer(Student.objects.get(user=instance),many=False).data
                     serialized_profile.update(**student)
                 except Exception as e:
-                    print('More errors')
+                    print('More errors',e)
             serialized_profile.update(**representation)
             return serialized_profile
         except Exception as e:
