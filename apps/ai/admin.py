@@ -1,5 +1,4 @@
 from django.contrib import admin
 from .models import *
 
-admin.site.register([AllAiChats])
-admin.site.register(AIChat)
+admin.site.register([ChatInstance,Chat,Message])

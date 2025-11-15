@@ -11,6 +11,8 @@ from google import genai
 from django.conf import settings
 from apps.ai.utils import generate_from_prompt
 from apps.ai.models import *
+import time
+
 
 client = genai.Client(api_key=settings.GEMINI_SECRET_KEY)
 aichat = client.chats.create(model='gemini-2.5-flash')
@@ -19,7 +21,7 @@ aichat = client.chats.create(model='gemini-2.5-flash')
 class ChatConsumer(AsyncWebsocketConsumer):
     async def connect(self):
         query_string = parse_qs(self.scope['query_string'].decode())
-        # chat_history = query_string.get('chat_history', False)[0]
+        chat_id = query_string.get('chat_id',[None])[0]
         self.room_name = self.scope["url_route"]["kwargs"]["room_name"]
         self.room_group_name = f"chat_{self.room_name}"
         user = None
@@ -29,94 +31,84 @@ class ChatConsumer(AsyncWebsocketConsumer):
             self.room_group_name, self.channel_name
         )
 
+        self.scope['chat_id'] = chat_id
+
         await self.accept()
 
-        # if chat_history in ['true', True]:
-        data = await self.get_chat_log(id=self.room_name,user=user)
-        await self.send(text_data=json.dumps({'message':data,'type':'chat_history'}))
+        
+
+            # Receive message from WebSocket
+
+    async def receive(self, text_data):
+        self.room_name = self.scope["url_route"]["kwargs"]["room_name"]
+        text_data_json = json.loads(text_data)
+        chat_id = text_data_json["chat_id"]
+        message = text_data_json["message"]
+        # print(message)
+        user = None
+
+
+        # Send message to room group
+        await self.channel_layer.group_send(
+            self.room_group_name, {"type": "chat_message",
+                                    'chat_id': chat_id,
+                                    'message': message,
+
+                                    }
+        )
+
+    # Receive message from room group
+
+    async def chat_message(self, event):
+        message = event["message"]
+        chat_id = event["chat_id"]
+        user = None
+        print(chat_id)
+        print(message)
+
+        conversation = await sync_to_async(Chat.objects.get)(id=chat_id)
+        chat_instance = await sync_to_async(ChatInstance.objects.create)(chat=conversation)
+
+        chat = await sync_to_async(Message.objects.create)(
+            role='user',
+            content=message,
+            chat_instance=chat_instance
+        )
+
+        # await self.send(text_data=json.dumps({"message": message, 'type': 'chat_message', 'sender': 'user'}))
+
+        response = aichat.send_message(f'{chat.content}')
+
+        await self.create_chat_answer(chat_instance=chat_instance, response_text=response.text,)
+        # Send message to WebSocket
+
+        await self.send(text_data=json.dumps({"message": response.text,
+                                              'type': 'chat_message',
+                                              'sender': 'ai'}))
 
     async def disconnect(self, close_code):
         # Leave room group
         await self.channel_layer.group_discard(self.room_group_name, self.channel_name)
 
+    # @sync_to_async
+    # def get_chat_log(self, id, user):
+    #     try:
+    #         chats = Chat.objects.get(user=user, id=id)
+    #         messages = []
 
+    #         for message in Message.objects.filter(chat_instance__chat=chats):
+            
+    #             messages.append({'message': message.content,
+    #                             'sender': message.role, 'type': 'chat_message'})
+    #         return messages
+    #     except Chat.DoesNotExist:
+    #         return []
         
-
-    # Receive message from WebSocket
-    async def receive(self, text_data):
-        self.room_name = self.scope["url_route"]["kwargs"]["room_name"]
-
-        text_data_json = json.loads(text_data)
-
-        message = text_data_json["message"]
-        # user = self.scope['user']
-
-        
-
-        # Send message to room group
-        await self.channel_layer.group_send(
-            self.room_group_name, {"type": "chat_message",
-                                   "message": message,
-                                   'room_name':self.room_name
-
-                                   }
-        )
-
-
-
-
-    # Receive message from room group
-    async def chat_message(self, event):
-        message = event["message"]
-        room_name = event["room_name"]
-        user=None
-        
-        response = aichat.send_message(f'{message}')
-        # http = response.sdk_http_response
-        
-
-
-        chat = await sync_to_async(AIChat.objects.create)(
-            user=user,
-            prompt=message,
-        )
-
-        all_chats, _ = await sync_to_async(AllAiChats.objects.get_or_create)(
-            user=user,
-            id=room_name
-        )
-        await sync_to_async(all_chats.chats.add)(chat)
-        await self.save_chat_answer(chat=chat, response_text=response.text)
-        # Send message to WebSocket
-
-        await self.send(text_data=json.dumps({"message":response.text ,
-                                               'type': 'chat_message',
-                                               'sender':'ai'}))
-
-        
-
-
-
-
-
+    #     except AttributeError:
+    #         return []
 
     @sync_to_async
-    def get_chat_log(self, id,user):
-        try:
-            allchats = AllAiChats.objects.get(user=user,id=id)
-            messages = []
-
-            for chat in allchats.chats.all():
-                messages.append({'message': chat.raw_response,
-                                'prompt': chat.prompt, 'type': 'chat_history'})
-            return messages
-        except AllAiChats.DoesNotExist:
-            return []
-
-    @sync_to_async
-    def save_chat_answer(self, chat, response_text):
+    def create_chat_answer(self, response_text, chat_instance):
         cleaned_json = re.sub(r"```(?:json)?", "", str(response_text)).strip()
-        chat.raw_response = response_text
-        chat.answer = cleaned_json
-        
-        chat.save()
+        Message.objects.create(
+            role='ai', content=cleaned_json, chat_instance=chat_instance)
