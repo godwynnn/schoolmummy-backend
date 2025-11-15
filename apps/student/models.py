@@ -2,7 +2,7 @@ from datetime import datetime
 import random
 from django.core.exceptions import ObjectDoesNotExist
 from django.db import models
-from apps.academy.models import AcademicCycle, School, Session, SchoolClass, Subject,Campus
+from apps.academy.models import AcademicCycle, Department, School, Session, SchoolClass, Subject,Campus
 from apps.authentication.models import Profile, User
 from apps.pay.models import Payment
 from apps.utils.files import upload_student_files
@@ -85,11 +85,12 @@ class StudentSchoolProfile(models.Model):
         default=generate_custom_id,
         editable=False,
     )
-    student = models.ForeignKey(Student, models.CASCADE, default='', blank=True, null=True)
+    student = models.ForeignKey(Student, models.CASCADE, default=None, blank=True, null=True)
     user = models.ForeignKey(User, models.CASCADE, default='',)
     school = models.ForeignKey(School,models.SET_NULL,null=True, default='', blank=True,)
     date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
-    campus = models.ForeignKey(Campus,on_delete=models.CASCADE,  blank=True, default=None)
+    campus = models.ForeignKey(Campus,on_delete=models.CASCADE,null=True,  blank=True, default=None)
+    department = models.ForeignKey(Department,on_delete=models.CASCADE,null=True,  blank=True, default=None)
     current_class = models.ForeignKey(SchoolClass,on_delete=models.SET_NULL,null=True, default=None,)
     is_deleted = models.BooleanField(default=False)
     is_current = models.BooleanField(default=True)

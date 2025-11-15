@@ -63,6 +63,8 @@ class User(AbstractUser, PermissionsMixin):
         default=generate_custom_id,
         editable=False,
     )
+    avatar = models.ImageField(upload_to=upload_user_avatar, blank=True, null=True)
+    address = models.TextField(max_length=500,blank=True,default='')
     first_name = models.CharField(max_length=200,default='',blank=False,)    
     last_name = models.CharField(max_length=200,default='',blank=False)
     phone_number = models.CharField(max_length=200,default='',blank=True)
@@ -139,8 +141,8 @@ class Security(models.Model):
         default=generate_custom_id,
         editable=False,
     )
-    
-    user = models.ForeignKey(User, on_delete=models.CASCADE,blank=True,null= True,)
+    user = models.OneToOneField(User,on_delete=models.CASCADE,null=True,blank=True,default=None)
+
     secret_question = models.CharField(max_length=225,blank=True,default='')
     secret_answer = models.CharField(max_length=225,blank=True,default='')
     previous_email = models.CharField(max_length=225,blank=True,default='')

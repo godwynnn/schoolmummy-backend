@@ -691,7 +691,7 @@ class Signup(APIView):
     def post(self,request):
         try:
             user = User.objects.get(email =str(request.data['email']).lower().strip(),is_deleted=False)
-            return Response({'status':'error','error':'User with email already exist'},status=status.HTTP_200_OK)
+            return Response({'status':'error','error':'User with email already exist'},status=status.HTTP_400_BAD_REQUEST)
         except ObjectDoesNotExist:
             pass
         serializer = UserSerializer(data=request.data)

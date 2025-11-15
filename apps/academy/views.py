@@ -13,7 +13,7 @@ from rest_framework import status
 
 # serializers & models used across your 3 parts
 from apps.academy.serializers import (
-    AcademicCyleSerializer, CampusSerializer, ClassSerializer, ReportSerializer, SchoolClassSerializer, SchoolSerializer,
+    AcademicCyleSerializer, CampusSerializer, ClassSerializer, DepartmentSerializer, FacultySerializer, ReportSerializer, SchoolClassSerializer, SchoolSerializer,
     SectionSerializer, SessionSerializer, StudentSchoolProfileSerializer, SubjectSerializer, TeacherCampusProfileSerializer, TeacherClassProfileSerializer,
     TeacherInviteSerializer, TeacherSchoolProfileSerializer,
     TeacherInviteSerializer, TeacherSchoolProfileSerializer,
@@ -26,7 +26,7 @@ from apps.academy.serializers import (
 from apps.administrator.serializers import (
     ReportPinSerializer, ReportSerializer as AdminReportSerializer, ScoreSerializer as AdminScoreSerializer
 )
-from apps.authentication.serializers import ProfileSerializer, UserSerializer
+from apps.authentication.serializers import UserSerializer
 from apps.instructor.serializer import JoinRequestSerializer
 
 from apps.administrator.models import Administrator
@@ -337,14 +337,23 @@ class StudentView(APIView):
     def post(self, request):
         # create user + student, similar to your code
         # build unique sidn and email
-        try:
+        campus = None
+        school = None
+        student_class = None
+        
+        if request.POST.get('campus'):
             campus = Campus.objects.get(id=request.data['campus'])
-            current_class = SchoolClass.objects.get(id=request.data['current_class'])
-        except Exception as e:
-            return Response({'status': 'error', 'error': 'Campus or SchoolClass not found'}, status=status.HTTP_400_BAD_REQUEST)
+        if request.POST.get('school'):
+            school = School.objects.get(id=request.data['school'])
+        if request.POST.get('student_class'):
+            try:
 
-        school_initials = ''.join([w[0] for w in campus.school.name.strip().split(' ') if w]).upper()
-        sidn = f'{school_initials}{current_class.index}{str(round(random.random() * 9999999999999999))[:5]}'.lower()
+                student_class = SchoolClass.objects.get(id=request.data['student_class'])
+            except Exception as e:
+                return Response({'status': 'error', 'error': 'Campus or SchoolClass not found'}, status=status.HTTP_400_BAD_REQUEST)
+
+        school_initials = ''.join([w[0] for w in school.name.strip().split(' ') if w]).upper()
+        sidn = f'{school_initials}{str(round(random.random() * 9999999999999999))[:10]}'.lower()
         password = str(round(random.random() * 9999999999999999))[:6]
         request.data['email'] = f'{sidn}@schoolmummy.com'
         request.data['username'] = sidn
@@ -361,62 +370,64 @@ class StudentView(APIView):
         request.data['created_by'] = request.user.pk
         request.data['is_admin_created'] = True
 
-        student_serializer = StudentSerializer(data=request.data)
-        if student_serializer.is_valid():
-            try:
-                student = student_serializer.save(campus=campus)
-            except Exception as e:
-                user.delete()
-                return Response({'status': 'error', 'error': "An error occurred. Try again later."}, status=status.HTTP_400_BAD_REQUEST)
+        # student_serializer = StudentSerializer(data=request.data, partial= True)
+        # if student_serializer.is_valid():
+        #     try:
+        #         student = student_serializer.save(campus=campus)
+        #     except Exception as e:
+        #         user.delete()
+        #         return Response({'status': 'error', 'error': "An error occurred. Try again later."}, status=status.HTTP_400_BAD_REQUEST)
 
-            # update profile flags
-            try:
-                profile_serializer= ProfileSerializer(data = request.data, partial = True)
-                if profile_serializer.is_valid():
-                    profile = profile_serializer.save(user = user, is_student= True)
-                else:
-                    return Response({'status': 'error', 'error': "An error occurred. Try again later."}, status=status.HTTP_400_BAD_REQUEST)
-
-                student_school_profile,_ = StudentSchoolProfile.objects.get_or_create(
-                    student=student,
+        #     # update profile flags
+        try:
+            # profile_serializer= ProfileSerializer(data = request.data, partial = True)
+            # if profile_serializer.is_valid():
+            #     profile = profile_serializer.save(user = user, is_student= True)
+            # else:
+            #     return Response({'status': 'error', 'error': "An error occurred. Try again later."}, status=status.HTTP_400_BAD_REQUEST)
+            if student_class:
+                student_class_profile,_ = StudentClassProfile.objects.get_or_create(
                     user=user,
-                    school=campus.school,
+                    school=school,
                     is_deleted=False,
                     campus=campus,
-                    current_class=current_class
+                    is_current = True,
+                    student_class=student_class
                 )
-                return Response({'status': 'success', 'student_school_profile':StudentSchoolProfileSerializer(student_school_profile).data, 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
-            except Exception as e:
-                user.delete()
-                return Response({'status': 'error', 'error': "An error occurred. Try again later."}, status=status.HTTP_400_BAD_REQUEST)
-
-        else:
+            student_school_profile,_ = StudentSchoolProfile.objects.get_or_create(
+                user=user,
+                school=school,
+                is_deleted=False,
+                campus=campus,
+            )
+            return Response({'status': 'success', 'student_school_profile':StudentSchoolProfileSerializer(student_school_profile).data, 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
+        except Exception as e:
+            print(e)
             user.delete()
-            return Response({'status': 'error', 'error': str(student_serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'status': 'error', 'error': "An error occurred. Try again later."}, status=status.HTTP_400_BAD_REQUEST)
+
+        # else:
+        #     user.delete()
+        #     return Response({'status': 'error', 'error': str(student_serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
 
     def put(self, request):
         # update student & profile
         try:
-            student_school_profile = StudentSchoolProfile.objects.get(id=request.data['student_id'], school=request.data['school_id'], is_deleted =False)
+            student_school_profile = StudentSchoolProfile.objects.get(user=request.data['user'], school=request.data['school_id'], is_deleted =False)
         except ObjectDoesNotExist:
             return Response({'status': 'error', 'error': 'Student school profile not found'}, status=status.HTTP_404_NOT_FOUND)
 
-        student = student_school_profile.student
-        user = student.user
+        user =student_school_profile.user
 
-        serialized_student = StudentSerializer(instance=student, data=request.data, partial=True)
         serialized_profile = StudentSchoolProfileSerializer(instance=student_school_profile, data=request.data, partial=True)
         serialized_user = UserSerializer(instance=user, data=request.data, partial=True)
 
-        if not serialized_student.is_valid():
-            return Response({'status': 'error', 'error': str(serialized_student.errors)}, status=status.HTTP_400_BAD_REQUEST)
         if not serialized_user.is_valid():
             return Response({'status': 'error', 'error': str(serialized_user.errors)}, status=status.HTTP_400_BAD_REQUEST)
         if not serialized_profile.is_valid():
             return Response({'status': 'error', 'error': str(serialized_profile.errors)}, status=status.HTTP_400_BAD_REQUEST)
 
         serialized_profile.save()
-        serialized_student.save()
         serialized_user.save()
 
         return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
@@ -984,7 +995,7 @@ class SessionView(APIView):
 #             return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
 #         return Response({'status': 'error', 'error': str(serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
     
-class AddClassView(APIView):
+class ClassView(APIView):
     permission_classes = ([IsAuthenticated])
 
     def post(self, request):
@@ -993,7 +1004,63 @@ class AddClassView(APIView):
             serializer.save(created_by=request.user)
             return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
         return Response({'status': 'error', 'error': str(serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
+
+    def delete(self, request):
+        try:
+            school = School.objects.get(id=request.data['school_id'])
+        except ObjectDoesNotExist:
+            return Response({'status': 'error', 'error':'School not found'}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            SchoolClass.objects.get(id=request.data['class_id'], school = school).delete()
+            return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
+        except ObjectDoesNotExist:
+            return Response({'status': 'error', 'error':'Class not found'}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class FacultyView(APIView):
+    permission_classes = ([IsAuthenticated])
+
+    def post(self, request):
+        serializer = FacultySerializer(data=request.data, partial = True)
+        if serializer.is_valid():
+            serializer.save(created_by=request.user)
+            return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
+        return Response({'status': 'error', 'error': str(serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
     
+    def delete(self, request):
+        try:
+            school = School.objects.get(id=request.data['school_id'])
+        except ObjectDoesNotExist:
+            return Response({'status': 'error', 'error':'School not found'}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            Faculty.objects.get(id=request.data['faculty_id'], school = school).delete()
+            return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
+        except ObjectDoesNotExist:
+            return Response({'status': 'error', 'error':'Class not found'}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class DepartmentView(APIView):
+    permission_classes = ([IsAuthenticated])
+
+    def post(self, request):
+        serializer = DepartmentSerializer(data=request.data, partial = True)
+        if serializer.is_valid():
+            serializer.save(created_by=request.user)
+            return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
+        return Response({'status': 'error', 'error': str(serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
+    
+    def delete(self, request):
+        try:
+            school = School.objects.get(id=request.data['school_id'])
+        except ObjectDoesNotExist:
+            return Response({'status': 'error', 'error':'School not found'}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            Department.objects.get(id=request.data['department_id'], school = school).delete()
+            return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
+        except ObjectDoesNotExist:
+            return Response({'status': 'error', 'error':'Class not found'}, status=status.HTTP_400_BAD_REQUEST)
+
+
 
 class AcademicCycleView(APIView):
     permission_classes = ([IsAuthenticated])

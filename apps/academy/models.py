@@ -435,6 +435,7 @@ class StudentClassProfile(models.Model):
     student_class = models.ForeignKey(SchoolClass,models.SET_NULL,null=True, default='', blank=True,)
     date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
     campus = models.ForeignKey(Campus,on_delete=models.CASCADE,  blank=True, default=None)
+    department = models.ForeignKey(Department,on_delete=models.CASCADE,  blank=True, default=None)
     is_current = models.BooleanField(default=False)
     is_deleted = models.BooleanField(default=False)
 

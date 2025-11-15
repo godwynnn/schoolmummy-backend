@@ -38,7 +38,7 @@ def upload_resources(instance, filename):
 
 def upload_user_avatar(instance, filename):
     """ this function has to return the location to upload the file """
-    return os.path.join('user\\files\\'+ instance.user.first_name + ' ' +instance.user.last_name+'\\avatar', filename)
+    return os.path.join('user\\files\\'+ instance.first_name + ' ' +instance.last_name+'\\avatar', filename)
 
 
 def upload_school_file(instance, filename):
