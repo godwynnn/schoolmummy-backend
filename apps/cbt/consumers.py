@@ -1,17 +1,11 @@
 import json
-from asgiref.sync import async_to_sync
-from channels.generic.websocket import WebsocketConsumer, AsyncWebsocketConsumer
+from channels.generic.websocket import AsyncWebsocketConsumer
 import re
-import typing_extensions as typing
 from asgiref.sync import sync_to_async
-import pandas as pd
 from urllib.parse import parse_qs
-from pydantic import BaseModel
 from google import genai
 from django.conf import settings
-from apps.ai.utils import generate_from_prompt
 from apps.ai.models import *
-import time
 
 
 client = genai.Client(api_key=settings.GEMINI_SECRET_KEY)
@@ -76,7 +70,6 @@ class ChatConsumer(AsyncWebsocketConsumer):
         )
 
         # await self.send(text_data=json.dumps({"message": message, 'type': 'chat_message', 'sender': 'user'}))
-
         response = aichat.send_message(f'{chat.content}')
 
         await self.create_chat_answer(chat_instance=chat_instance, response_text=response.text,)
