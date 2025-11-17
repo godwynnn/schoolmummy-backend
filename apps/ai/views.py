@@ -4,8 +4,9 @@ from .models import *
 from django.core.exceptions import ObjectDoesNotExist
 from rest_framework.response import Response
 from rest_framework import status
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny,IsAuthenticated
 from .serializers import *
+from .paginator import CustomPagination
 
 def generate_id():
     generate_id = uuid.uuid4()
@@ -33,12 +34,27 @@ class IndexView(APIView):
         
 
 class ChatsView(APIView):
+    permission_classes=[AllowAny]
     def get(self,request):
+        q=request.GET.get('q',None)
+
+        paginator = CustomPagination()
         try:
+            
+            
             chats=Chat.objects.all()
-            return Response({'data':ChatSerializer(chats,many=True).data,'status':'success'},status=status.HTTP_200_OK)
+            if q is not None:
+                chats=Chat.objects.filter(title__icontains=q)
+
+            result = paginator.paginate_queryset(queryset=chats, request=request)
+
+            return Response({'data':ChatSerializer(result,many=True).data,'status':'success'},status=status.HTTP_200_OK)
+        
+        except ObjectDoesNotExist:
+            return Response({'status':'failed','error':'No Data'},status=status.HTTP_204_NO_CONTENT)
+        
         except Exception as e:
-            return Response({'room_name':generate_id(),'status':'failed'},status=status.HTTP_400_BAD_REQUEST)
+            return Response({'status':'failed','error':f'error occured at {e}'},status=status.HTTP_400_BAD_REQUEST)
         
 
 
