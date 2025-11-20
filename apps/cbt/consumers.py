@@ -6,6 +6,8 @@ from urllib.parse import parse_qs
 from google import genai
 from django.conf import settings
 from apps.ai.models import *
+# from google.api_core.exceptions import GoogleAPIError, InvalidArgument, ResourceExhausted
+
 
 
 client = genai.Client(api_key=settings.GEMINI_SECRET_KEY)
@@ -70,14 +72,25 @@ class ChatConsumer(AsyncWebsocketConsumer):
         )
 
         # await self.send(text_data=json.dumps({"message": message, 'type': 'chat_message', 'sender': 'user'}))
-        response = aichat.send_message(f'{chat.content}')
+        try:
+            response = aichat.send_message(f'{chat.content}')
 
-        await self.create_chat_answer(chat_instance=chat_instance, response_text=response.text,)
-        # Send message to WebSocket
+            await self.create_chat_answer(chat_instance=chat_instance, response_text=response.text,)
+            # Send message to WebSocket
 
-        await self.send(text_data=json.dumps({"message": response.text,
-                                              'type': 'chat_message',
-                                              'sender': 'ai'}))
+            await self.send(text_data=json.dumps({"message": response.text,
+                                                'type': 'chat_message',
+                                                'status': 'success',
+                                                'sender': 'ai'}))
+        
+        except Exception as e:
+            # Log error
+            print("Gemini API error:", str(e))
+
+            await self.send(text_data=json.dumps({"message": "⚠️ Sorry, I couldn't process that request. Please try again.",
+                                                'status': 'error',
+                                                'sender': 'ai'}))
+
 
     async def disconnect(self, close_code):
         # Leave room group

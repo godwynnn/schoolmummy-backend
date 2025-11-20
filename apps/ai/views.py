@@ -28,7 +28,7 @@ class IndexView(APIView):
             chat=Chat.objects.create(id=generated_id,
                                      title=title
                                      )
-            return Response({'room_name':chat.id,'title':chat.title,'status':'success'},status=status.HTTP_200_OK)
+            return Response({'id':chat.id,'title':chat.title,'status':'success'},status=status.HTTP_200_OK)
         except Exception as e:
             return Response({'status':'failed'},status=status.HTTP_400_BAD_REQUEST)
         
