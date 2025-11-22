@@ -2,7 +2,6 @@ import os
 from django.db import models
 from apps.academy.models import  AcademicCycle, Campus, SchoolClass, School, Session, Subject
 from apps.authentication.models import User
-from apps.student.models import Student
 from apps.utils.uuid_generator import generate_custom_id
 
 
@@ -14,6 +13,11 @@ def upload_class_message_files(instance, filename):
                         '\\'+instance.campus.name+ 
                         '\\' +str(instance.classroom_class.section.name) + '-' +str(instance.classroom_class.index) + '\\', filename)
 
+def upload_classroom_files(instance, filename):
+    """ this function has to return the location to upload the file """
+ 
+    return os.path.join('classroom\\attachments\\'+instance.classroom.name+'\\', filename)
+
 
 
 
@@ -24,7 +28,7 @@ class Classroom(models.Model):
         default=generate_custom_id,
         editable=False,
     )
-    name = models.CharField(max_length=100, default='',blank=False)
+    name = models.CharField(max_length=100, default=None,blank=False)
     school = models.ForeignKey(School, models.DO_NOTHING, default=None, blank=True, null=True)
     campus = models.ForeignKey(Campus, models.DO_NOTHING, default=None, blank=True, null=True)
     classroom_class = models.ForeignKey(SchoolClass, models.DO_NOTHING, default=None, blank=True, null=True,related_name='classroom_class')
@@ -33,7 +37,7 @@ class Classroom(models.Model):
     user = models.ForeignKey(User, models.SET_NULL, default=None,null=True)
     participants = models.ManyToManyField(User, default=None, blank=True,related_name='participants')
     date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
-    link = models.TextField(default='',max_length=1000,blank=True)
+    link = models.TextField(default=None,max_length=1000,blank=True)
     is_deleted = models.BooleanField(default=False)
 
 
@@ -77,7 +81,7 @@ class Messages(models.Model):
     academic_cycle = models.ForeignKey(AcademicCycle, models.DO_NOTHING, default=None, blank=True, null=True)
     classroom = models.ForeignKey(Classroom, models.DO_NOTHING, default=None, blank=True, null=True)
     text = models.TextField(max_length=2000, default=None,blank=False,)
-    file = models.FileField(default=None,upload_to=upload_class_message_files,blank=True,null=True)
+    file = models.FileField(default=None,upload_to=upload_classroom_files,blank=True,null=True)
     is_sent = models.BooleanField(default=True)
     is_delivered = models.BooleanField(default=False)
     date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
@@ -107,7 +111,7 @@ class Assignment(models.Model):
         editable=False,
     )
     classroom_class = models.ForeignKey(
-        SchoolClass, on_delete=models.CASCADE, related_name="assignments"
+        SchoolClass, on_delete=models.CASCADE, null=True,default=None, related_name="assignments"
     )
     classroom = models.ForeignKey(
         Classroom, on_delete=models.CASCADE, null=True, default=None
@@ -122,7 +126,7 @@ class Assignment(models.Model):
     campus = models.ForeignKey(Campus,models.SET_NULL,null=True, blank=True, default=None)
     subject = models.ForeignKey(Subject,models.SET_NULL,null=True, blank=True, default=None)
     academic_cycle = models.ForeignKey(AcademicCycle, models.DO_NOTHING, default=None, blank=True, null=True)
-    attachment = models.FileField(default=None,upload_to=upload_class_message_files,blank=True,null=True)
+    attachment = models.FileField(default=None,upload_to=upload_classroom_files,blank=True,null=True)
     
     def __str__(self):
         return f"{self.title} (Week {self.week})"
@@ -138,21 +142,25 @@ class AssignmentSubmission(models.Model):
     assignment = models.ForeignKey(
         Assignment, on_delete=models.CASCADE, related_name="submissions"
     )
-    student = models.ForeignKey(
-        Student, on_delete=models.CASCADE, default=None, null=True, related_name="assignment_submissions"
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, default=None, null=True, related_name="assignment_submissions"
     )
     attempt_number = models.PositiveIntegerField(default=1)
     text = models.TextField(blank=True)
-    attachment = models.FileField(upload_to=upload_class_message_files, blank=True, null=True)
+    attachment = models.FileField(upload_to=upload_classroom_files, blank=True, null=True)
     date_time_added = models.DateTimeField(auto_now=True)
     classroom_class = models.ForeignKey(
-        SchoolClass, on_delete=models.CASCADE, related_name="classroom", default=None, null=True,
+        SchoolClass, on_delete=models.CASCADE, related_name="school_assignment_submissions", default=None, null=True,
     )
-    school = models.ForeignKey(School,models.SET_NULL,null=True, default='', blank=True,)
-    campus = models.ForeignKey(Campus,models.SET_NULL,null=True, blank=True, default='')
+    classroom = models.ForeignKey(
+        Classroom, on_delete=models.CASCADE, related_name="classroom", default=None, null=True,
+    )
+    school = models.ForeignKey(School,models.SET_NULL,null=True, default=None, blank=True,)
+    campus = models.ForeignKey(Campus,models.SET_NULL,null=True, blank=True, default=None)
     # grading
     score = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
     feedback = models.TextField(blank=True)
+    is_graded = models.BooleanField(default = False)
     graded_by = models.ForeignKey(
         User,
         on_delete=models.SET_NULL,
@@ -163,13 +171,13 @@ class AssignmentSubmission(models.Model):
     graded_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
-        ordering = ["student", "attempt_number"]
+        ordering = ["user", "attempt_number"]
 
     def save(self, *args, **kwargs):
         # auto-increment attempt number
         if not self.pk:
             last = AssignmentSubmission.objects.filter(
-                assignment=self.assignment, student=self.student
+                assignment=self.assignment, user=self.user
             ).order_by("-attempt_number").first()
             if last:
                 self.attempt_number = last.attempt_number + 1
@@ -179,7 +187,7 @@ class AssignmentSubmission(models.Model):
 
     def is_latest(self):
         latest = AssignmentSubmission.objects.filter(
-            assignment=self.assignment, student=self.student
+            assignment=self.assignment, user=self.user
         ).order_by("-attempt_number").first()
         return latest and latest.id == self.id
 
@@ -194,7 +202,7 @@ class ParticipantInvite(models.Model):
     )
     
     # user=models.ForeignKey(User,on_delete=models.CASCADE,null=True,blank=False)
-    email = models.EmailField(max_length=254, default='', blank=False)
+    email = models.EmailField(max_length=254, default=None, blank=False)
     classroom=models.ForeignKey(Classroom,on_delete=models.CASCADE,null=True,blank=False)
     date_time_added = models.DateTimeField(auto_now=True)
     is_accepted = models.BooleanField(default=False)
