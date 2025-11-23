@@ -20,7 +20,7 @@ def generate_id():
 
 
 class IndexView(APIView):
-    permission_classes=[AllowAny]
+    permission_classes = ([IsAuthenticated])
     def post(self,request):
         title=request.data.get('title')
         try:
@@ -34,7 +34,7 @@ class IndexView(APIView):
         
 
 class ChatsView(APIView):
-    permission_classes=[AllowAny]
+
     def get(self,request):
         q=request.GET.get('q',None)
 
@@ -71,5 +71,12 @@ class RoomChatsView(APIView):
             return Response({'data':serializer,'status':'success'},status=status.HTTP_200_OK)
         except Exception as e:
             return Response({'status':'failed','error':'No data'},status=status.HTTP_404_NOT_FOUND)
+        
+
+
+class AIPerformanceReportView(APIView):
+    def post(self,request):
+        caption=request.data.get('caption')
+        result=request.data.get('result')
         
         
