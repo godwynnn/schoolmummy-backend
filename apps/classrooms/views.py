@@ -203,17 +203,17 @@ class AssignmentListCreateAPIView(APIView):
 
     def post(self, request):
         user = request.user
-        serializer = AssignmentSerializer(data=request.data)
+        serializer = AssignmentSerializer(data=request.data, partial = True)
 
         if serializer.is_valid():
-            serializer.save()
+            serializer.save(user = request.user)
             return Response(
                 {"status": "success", "assignment": serializer.data},
                 status=status.HTTP_201_CREATED
             )
         else:
             return Response(
-                {"status": "error", "errors": serializer.errors},
+                {"status": "error", "error": str(serializer.errors)},
                 status=status.HTTP_400_BAD_REQUEST
             )
 
@@ -344,7 +344,7 @@ class AllSubmissionsAPIView(APIView):
 
         submissions = AssignmentSubmission.objects.filter(
             assignment_id=pk
-        ).select_related("student").order_by("student", "attempt_number")
+        ).select_related("student").order_by("student", "attedmpt_number")
         serializer = AssignmentSubmissionSerializer(submissions, many=True)
         return Response({"status": "success", "submissions": serializer.data})
 
@@ -352,29 +352,42 @@ class AllSubmissionsAPIView(APIView):
 class GradeSubmissionAPIView(APIView):
     permission_classes = [IsAuthenticated]
 
-    def post(self, request, assignment_pk, submission_pk):
-        assignment = get_object_or_404(Assignment, pk=assignment_pk)
-        if request.user not in assignment.classroom.teachers.all():
-            return Response({"status": "error", "error": "Not authorized"}, status=status.HTTP_403_FORBIDDEN)
 
-        submission = get_object_or_404(
-            AssignmentSubmission, assignment_id=assignment_pk, pk=submission_pk)
+    def put(self, request):
+        try:
+            assignment_pk = request.data['assignment']
+            submission_pk = request.data['id']
+            assignment = get_object_or_404(Assignment, pk=assignment_pk)
+            # if request.user not in assignment.classroom.teachers.all():
+            #     return Response({"status": "error", "error": "Not authorized"}, status=status.HTTP_403_FORBIDDEN)
 
-        if not submission.is_latest():
-            return Response(
-                {"status": "error", "error": "Only latest attempt can be graded"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+            submission = get_object_or_404(
+                AssignmentSubmission, assignment_id=assignment_pk, pk=submission_pk)
 
-        submission.score = request.data.get("score")
-        submission.feedback = request.data.get("feedback", "")
-        submission.graded_by = request.user
-        submission.graded_at = timezone.now()
-        submission.save()
+            if assignment.submissions.filter(is_graded=True).exclude(id=submission_pk).exists():
+                return Response(
+                    {"status": "error", "error": "Only one submission can be graded"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            # if not submission.is_latest():
+            #     return Response(
+            #         {"status": "error", "error": "Only latest attempt can be graded"},
+            #         status=status.HTTP_400_BAD_REQUEST,
+            #     )
 
-        serializer = AssignmentSubmissionSerializer(submission)
-        return Response({"status": "success", "submission": serializer.data})
-    permission_classes = [IsAuthenticated]
+            submission.score = request.data.get("score")
+            submission.feedback = request.data.get("feedback", "")
+            submission.graded_by = request.user
+            submission.is_graded = True
+            submission.graded_at = timezone.now()
+            submission.save()
+
+            serializer = AssignmentSubmissionSerializer(submission)
+            return Response({"status": "success", "submission": serializer.data})
+        except Exception as e:
+            print(e)
+            return Response({"status": "error", "error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
 
     def get(self, request, pk=None):
         """
@@ -546,7 +559,7 @@ class InviteParticipantView(APIView):
             context = {}
             # context['participant'] = participant
             context['classroom'] = classroom
-            context['url'] = f'{settings.HOST_URL}/e-classrooms/{classroom.id}'
+            context['url'] = f'{settings.HOST_URL}/classroom/{classroom.id}'
             message = render_to_string(invite_email_template, context)
             subject = "Classroom Invitation - SchoolMummy"
             threading.Thread(target=resend_sendmail, args=(

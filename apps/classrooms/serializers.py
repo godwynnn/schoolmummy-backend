@@ -123,7 +123,7 @@ class AssignmentSubmissionSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-        representation['student'] = StudentSerializer(instance.student).data
+        representation['user'] = UserSerializer(instance.user).data
         representation['class'] = ClassSerializer(instance.classroom_class,many=False).data
         representation['campus'] = CampusSerializer(instance.campus,many=False).data
         representation['school'] = SchoolSerializer(instance.school,many=False).data
@@ -143,6 +143,6 @@ class AssignmentSerializer(serializers.ModelSerializer):
         if instance.school:
             representation['school'] = SchoolSerializer(instance.school,many=False).data
         representation['subject'] = SubjectSerializer(instance.subject,many=False).data
-        representation['submissions'] = AssignmentSubmissionSerializer(AssignmentSubmission.objects.filter(assignment = instance.id).order_by('-date_time_added'),many=True).data
+        representation['submissions'] = AssignmentSubmissionSerializer(AssignmentSubmission.objects.filter(assignment = instance).order_by('-date_time_added'),many=True).data
         return representation
   

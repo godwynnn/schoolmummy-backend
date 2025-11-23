@@ -160,11 +160,16 @@ class AssignmentSerializer(serializers.ModelSerializer):
 
         
     def to_representation(self, instance):
+        request = self.context.get("request")
+        # print(request.user)
         representation = super().to_representation(instance)
         representation['class'] = ClassSerializer(instance.classroom_class,many=False).data
         representation['campus'] = CampusSerializer(instance.campus,many=False).data
         representation['school'] = SchoolSerializer(instance.school,many=False).data
         representation['subject'] = SubjectSerializer(instance.subject,many=False).data
+        representation['submitted'] = AssignmentSubmission.objects.filter(assignment=instance, user = request.user).exists()
+        representation['submissions'] = AssignmentSubmissionSerializer(AssignmentSubmission.objects.filter(assignment=instance,user=request.user).order_by('-date_time_added'), many=True).data
+
         return representation
     
 
@@ -175,7 +180,7 @@ class AssignmentSubmissionSerializer(serializers.ModelSerializer):
         fields = "__all__"
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-        representation['student'] = StudentSerializer(instance.student).data
+        representation['user'] = UserSerializer(instance.user).data
         return representation
   
 

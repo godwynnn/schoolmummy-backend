@@ -664,14 +664,14 @@ class EditUserView(APIView):
 
 class UploadAvatarView(APIView):
     permission_classes = ([IsAuthenticated])
-    queryset = Profile.objects.all()
+    queryset = User.objects.all()
     serializer_class = ProfileSerializer
 
     def put(self,request):
         try:
-            profile = Profile.objects.get(user=request.user)
-            profile.avatar = request.FILES['avatar']
-            profile.save()
+            
+            request.user.avatar = request.FILES['avatar']
+            request.user.save()
             return Response({'user':getUserData(request),'status':'success'},status=status.HTTP_202_ACCEPTED)
         except Exception as e:
             return Response({'status':'error', 'error':str(e)},status=status.HTTP_400_BAD_REQUEST)

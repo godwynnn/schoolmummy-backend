@@ -336,6 +336,12 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 
+
+#PLUG-N-MEET
+PLUG_N_MEET_API_KEY =config('PLUG_N_MEET_API_KEY')
+PLUG_N_MEET_API_SECRET = config('PLUG_N_MEET_API_SECRET')
+PLUG_N_MEET_SERVER = config('PLUG_N_MEET_SERVER')
+
 # Internationalization
 # https://docs.djangoproject.com/en/4.1/topics/i18n/
 
