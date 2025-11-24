@@ -110,5 +110,6 @@ class AIPerformanceReportView(APIView):
                 'status':'success'
             }, status=status.HTTP_200_OK)
 
+
         except Exception as e:
             return Response({'status': 'failed', 'error': f'error occured at {e}'}, status=status.HTTP_400_BAD_REQUEST)
