@@ -27,7 +27,9 @@ class IndexView(APIView):
         title = request.data.get('title')
         try:
             generated_id = generate_id()
-            chat = Chat.objects.create(id=generated_id,
+            chat = Chat.objects.create(
+                                        user=request.user,
+                                        id=generated_id,
                                        title=title
                                        )
             return Response({'id': chat.id, 'title': chat.title, 'status': 'success'}, status=status.HTTP_200_OK)
