@@ -76,32 +76,23 @@ class RoomChatsView(APIView):
 
 class AIPerformanceReportView(APIView):
     def post(self, request):
-        caption = request.data.get('caption')
+        # caption = request.data.get('caption')
         data = request.data.get('data')
 
         try:
             prompt = f"""
-                    {caption}: {data}
-                    AnalyticsResponse(
-                        comment=str,
-                        metrics=Metrics(
-                            breakdown=dict,
-                            derived=DerivedMetrics(
-                                top_performer=Insight,
-                                lowest_share=Insight,
-                                average_share=Insight,
-                                spread=Insight,
-                                concentration=Insight,
-                                dominance=Insight
-                            )
-                        )
-                    )
+                    You are an elite analytics engine.
 
-                    Rules:
-                    - Detect the domain automatically (student, revenue, fitness, etc.).
-                    - Generate context-aware keys and labels for derived metrics.
-                    - Include numbers and % in values where relevant.
-                    - Only produce JSON; do NOT add extra fields like highlights or summaries.
+                        Analyze this data {data}
+
+                        Rules:
+                        - For comment use one natural, encouraging, context-perfect sentence
+                        - Choose smart, context-aware keys and labels
+                        - Value must include the number + % where relevant
+                        - Detect domain automatically (student, revenue, fitness, etc.)
+                        - Never add extra fields like "highlight"
+
+                        Return only the JSON. Nothing else.
                     """
             res, raw_reponse = generate_Analytics_report(prompt)
 

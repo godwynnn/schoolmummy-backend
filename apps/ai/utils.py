@@ -46,11 +46,13 @@ class DerivedMetrics(BaseModel):
     concentration: Insight
     dominance: Insight
     
-
+class BreakdownItem(BaseModel):
+    key: str
+    value: str  # or Any if all values are strings/numbers
 
 
 class Metrics(BaseModel):
-    breakdown: str  # JSON string instead of dynamic dict
+    breakdown: list[BreakdownItem]  # JSON string instead of dynamic dict
     derived: DerivedMetrics
 
 
