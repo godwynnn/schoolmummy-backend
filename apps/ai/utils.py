@@ -45,15 +45,12 @@ class DerivedMetrics(BaseModel):
     spread: Insight
     concentration: Insight
     dominance: Insight
-    # === Allow 1–3 additional insight keys ===
-    model_config = {
-        "extra": "allow"     # lets Gemini add more keys with the same structure
-    }
+    
 
 
 
 class Metrics(BaseModel):
-    breakdown: Dict[str, Any]   # because breakdown is dynamic JSON
+    breakdown: str  # JSON string instead of dynamic dict
     derived: DerivedMetrics
 
 
