@@ -39,12 +39,8 @@ class Insight(BaseModel):
 
 
 class DerivedMetrics(BaseModel):
-    top_performer: Insight
-    lowest_share: Insight
-    average_share: Insight
-    spread: Insight
-    concentration: Insight
-    dominance: Insight
+    title: str            # dynamic key
+    insight: Insight    # its value
     
 class BreakdownItem(BaseModel):
     key: str
@@ -53,7 +49,7 @@ class BreakdownItem(BaseModel):
 
 class Metrics(BaseModel):
     breakdown: list[BreakdownItem]  # JSON string instead of dynamic dict
-    derived: DerivedMetrics
+    derived: list[DerivedMetrics]
 
 
 class AnalyticsResponse(BaseModel):
