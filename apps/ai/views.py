@@ -86,9 +86,10 @@ class AIPerformanceReportView(APIView):
                         Analyze this data {data}
 
                         Rules:
-                        - For comment use one natural, encouraging, context-perfect sentence
+                        - For comment use one natural, encouraging, context-perfect sentence and also make recommendation where necessary
                         - Choose smart, context-aware keys and labels
-                        - Value must include the number + % where relevant
+                        - breakdown Value must be in percentages (%)
+                        - Insight Value must include the number + % where relevant
                         - Detect domain automatically (student, revenue, fitness, etc.)
                         - Never add extra fields like "highlight"
 
