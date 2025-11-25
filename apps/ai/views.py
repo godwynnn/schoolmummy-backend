@@ -78,16 +78,20 @@ class RoomChatsView(APIView):
 
 class AIPerformanceReportView(APIView):
     def post(self, request):
-        # caption = request.data.get('caption')
+        sender = str(request.data.get('sender'))
         data = request.data.get('data')
 
         try:
+            condition='write the comment as if you\'re  speaking to a student or participant'
+            if sender.lower() in ['teacher','supervisor','manager']:
+                condition = 'write the comment as if you\'re  speaking to a Supervisor (e.g teacher,manager)'
             prompt = f"""
                     You are an elite analytics engine.
 
                         Analyze this data {data}
 
                         Rules:
+                        - {condition}
                         - For comment use one natural, encouraging, context-perfect sentence and also make recommendation where necessary
                         - Choose smart, context-aware keys and labels
                         - breakdown Value must be in percentages (%)
@@ -107,3 +111,4 @@ class AIPerformanceReportView(APIView):
 
         except Exception as e:
             return Response({'status': 'failed', 'error': f'error occured at {e}'}, status=status.HTTP_400_BAD_REQUEST)
+            
