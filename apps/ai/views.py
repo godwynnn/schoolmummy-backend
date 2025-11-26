@@ -82,9 +82,9 @@ class AIPerformanceReportView(APIView):
         data = request.data.get('data')
 
         try:
-            condition='write the comment as if you\'re  speaking to a student or participant'
-            if sender.lower() in ['teacher','supervisor','manager']:
-                condition = 'write the comment as if you\'re  speaking to a Supervisor (e.g teacher,manager)'
+            condition= f'write the comment as if you\'re  speaking to a {sender}'
+            # if sender.lower() in ['teacher','supervisor','manager']:
+            #     condition = 'write the comment as if you\'re  speaking to a supervisor,teacher or manager'
             prompt = f"""
                     You are an elite analytics engine.
 
