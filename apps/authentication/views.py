@@ -65,6 +65,7 @@ class CustomTokenObtainPairView(TokenObtainPairView, APIView):
                 res.data['user'] = UserSerializer(user,many=False).data
                 res.data['access_token']=access_token
                 res.data['refresh_token']=refresh_token
+                res.data['tokens']={'access_token':access_token,'refresh_token':refresh_token}
                 res.set_cookie(
                     key='access_token',
                     value=str(access_token),

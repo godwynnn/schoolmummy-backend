@@ -10,8 +10,8 @@ from django.shortcuts import get_object_or_404
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from apps.academy.models import Topics
-from apps.academy.serializers import CampusSerializer, SchoolSerializer, TeacherClassProfileSerializer
-from apps.classrooms.serializers import AssignmentSerializer, AssignmentSubmissionSerializer, ClassroomSerializer, MessageSerializer
+from apps.academy.serializers import CampusSerializer, SchoolSerializer, TeacherClassProfileSerializer, TopicSerializer
+from apps.classrooms.serializers import AssignmentSerializer, AssignmentSubmissionSerializer, ClassroomProfileSerializer, ClassroomSerializer, LessonSerializer, MessageSerializer
 from apps.instructor.models import TeacherClassProfile
 from apps.student.models import StudentCourses, StudentSchoolProfile
 from apps.utils.email_sender import resend_sendmail
@@ -39,7 +39,7 @@ class ClassRoom(APIView):
         context = contextObj(request)
         try:
             classroom_id = request.GET.get('id')
-            classroom = ClassRooms.objects.get(id=classroom_id)
+            classroom = Classroom.objects.get(id=classroom_id)
             if classroom.instructor == request.user:
                 html = 'classrooms/instructors/classroom.html'
             else:
@@ -250,6 +250,133 @@ class AssignmentListCreateAPIView(APIView):
             serializer.save()
             return Response(
                 {"status": "success", "assignment": serializer.data},
+                status=status.HTTP_200_OK,
+            )
+        return Response(
+            {"status": "error", "error": str(serializer.errors)},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+class LessonListCreateAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        classroom_id = request.GET.get('classroom_id')
+        Lessons = Lesson.objects.filter(
+            classroom=classroom_id).order_by('due_date')
+        serializer = LessonSerializer(Lessons, many=True).data
+        classroom = ClassroomSerializer(
+            Classroom.objects.get(id=classroom_id)).data
+        return Response({"status": "success", "Lessons": serializer, 'classroom': classroom}, status=status.HTTP_200_OK)
+
+    def post(self, request):
+        serializer = LessonSerializer(data=request.data, partial = True)
+        if serializer.is_valid():
+            lesson = serializer.save(created_by = request.user)
+            classroom = Classroom.objects.get(id=request.data['classroom_id'])
+            classroom.lesson = lesson
+            classroom.save()    
+            return Response(
+                {"status": "success", "lesson": serializer.data},
+                status=status.HTTP_201_CREATED
+            )
+        else:
+            return Response(
+                {"status": "error", "error": str(serializer.errors)},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+    def put(self, request, *args, **kwargs):
+        lesson_id = request.data["id"]
+    
+        if not lesson_id:
+            return Response(
+                {"status": "error", "error": "lesson_id is required"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            lesson = Lesson.objects.get(
+                id=lesson_id,
+            )
+        except Lesson.DoesNotExist:
+            return Response(
+                {"status": "error", "error": "Lesson not found"},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        serializer = LessonSerializer(
+            lesson, data=request.data, partial=True
+        )
+
+        if serializer.is_valid():
+            serializer.save()
+            return Response(
+                {"status": "success", "lesson": serializer.data},
+                status=status.HTTP_200_OK,
+            )
+        return Response(
+            {"status": "error", "error": str(serializer.errors)},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+
+
+class TopicListCreateAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        classroom_id = request.GET.get('classroom_id')
+        Lessons = Lesson.objects.filter(
+            classroom=classroom_id).order_by('due_date')
+        serializer = LessonSerializer(Lessons, many=True).data
+        classroom = ClassroomSerializer(
+            Classroom.objects.get(id=classroom_id)).data
+        return Response({"status": "success", "Lessons": serializer, 'classroom': classroom}, status=status.HTTP_200_OK)
+
+    def post(self, request):
+        serializer = TopicSerializer(data=request.data, partial = True)
+        if serializer.is_valid():
+            topic = serializer.save(created_by = request.user)
+            # classroom = Classroom.objects.get(id=request.data['classroom_id'])
+            # classroom.save()    
+            return Response(
+                {"status": "success", "topic": serializer.data},
+                status=status.HTTP_201_CREATED
+            )
+        else:
+            return Response(
+                {"status": "error", "error": str(serializer.errors)},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+    def put(self, request, *args, **kwargs):
+        Topic_id = request.data["id"]
+    
+        if not Topic_id:
+            return Response(
+                {"status": "error", "error": "Topic_id is required"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            Topic = Topic.objects.get(
+                id=Topic_id,
+            )
+        except Topic.DoesNotExist:
+            return Response(
+                {"status": "error", "error": "Topic not found"},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        serializer = TopicSerializer(
+            Topic, data=request.data, partial=True
+        )
+
+        if serializer.is_valid():
+            serializer.save()
+            return Response(
+                {"status": "success", "Topic": serializer.data},
                 status=status.HTTP_200_OK,
             )
         return Response(
@@ -567,3 +694,92 @@ class InviteParticipantView(APIView):
             return Response({'status': 'success', }, status=status.HTTP_202_ACCEPTED)
         except Exception as e:
             return Response({'status': 'error', 'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class StudentClassroomProfileView(APIView):
+    permission_classes = ([IsAuthenticated])
+
+    def get(self, request):
+        try:
+            classroom_id = request.query_params.get("classroom_id")
+            classroom = Classroom.objects.get(id=classroom_id)
+            if not classroom_id:
+                return Response(
+                    {"status": "error", "error": "classroom_id is required"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            # Get (or auto-create) student profile
+            profile, _ = StudentClassroomProfile.objects.get_or_create(
+                user=request.user,
+                classroom=classroom
+            )
+
+            serialized_profile = ClassroomProfileSerializer(profile).data
+
+            return Response(
+                {"status": "success", "profile": serialized_profile},
+                status=status.HTTP_200_OK
+            )
+
+        except Exception as e:
+            return Response(
+                {"status": "error", "error": str(e)},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+class MarkModuleCompletedView(APIView):
+    permission_classes = ([IsAuthenticated])
+
+    def post(self, request):
+        try:
+            classroom_id = request.data.get("classroom_id")
+            module_id = request.data.get("module_id")
+            classroom = Classroom.objects.get(id=classroom_id)
+
+            if not classroom_id or not module_id:
+                return Response(
+                    {"status": "error", "error": "classroom_id and module_id are required"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            profile, _ = StudentClassroomProfile.objects.get_or_create(
+                user=request.user,
+                classroom=classroom
+            )
+
+            module = Module.objects.get(id=module_id)
+
+            # Add module to profile if not already completed
+            if module not in profile.completed_modules.all():
+                profile.completed_modules.add(module)
+
+                # Auto-increase points (optional logic)
+                if profile.score is None:
+                    profile.score = 0
+
+                profile.score += module.points  # increment by 1 point
+                profile.save()
+
+            serialized_profile = ClassroomProfileSerializer(profile).data
+
+            return Response(
+                {
+                    "status": "success",
+                    "message": "Module marked as completed",
+                    "profile": serialized_profile
+                },
+                status=status.HTTP_200_OK
+            )
+
+        except Module.DoesNotExist:
+            return Response(
+                {"status": "error", "error": "Module not found"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        except Exception as e:
+            return Response(
+                {"status": "error", "error": str(e)},
+                status=status.HTTP_400_BAD_REQUEST
+            )

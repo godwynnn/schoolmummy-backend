@@ -18,6 +18,45 @@ class SchoolSerializer(serializers.ModelSerializer):
         model = School
         fields = '__all__'
 
+
+class ModuleSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Module
+        fields = '__all__'
+
+
+class LessonSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Lesson
+        fields = '__all__'
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        representation['topics'] = TopicSerializer(instance.topics,many=True).data        
+        return representation
+    
+
+class TopicSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Topics
+        fields = '__all__'
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        representation['modules'] = ModuleSerializer(instance.modules,many=True).data        
+        return representation
+    
+class ClassroomProfileSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = StudentClassroomProfile
+        fields = '__all__'
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        representation['modules_completed'] = ModuleSerializer(instance.modules_completed,many=True).data        
+        return representation
+    
+
 class CampusSerializer(serializers.ModelSerializer):
     class Meta:
         model = Campus
@@ -96,17 +135,13 @@ class ClassroomSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-        if instance.classroom_class:
-            representation['class'] = ClassSerializer(instance.classroom_class,many=False).data
-        if instance.campus:
-            representation['campus'] = CampusSerializer(instance.campus,many=False).data
-        if instance.school:
-            representation['school'] = SchoolSerializer(instance.school,many=False).data
+        representation['class'] = ClassSerializer(instance.classroom_class,many=False).data if instance.classroom_class else None
+        representation['campus'] = CampusSerializer(instance.campus,many=False).data if instance.campus else None
+        representation['school'] = SchoolSerializer(instance.school,many=False).data
         representation['participants']  = UserSerializer(instance.participants,many=True).data       
-        try:
-            representation['user']  = UserSerializer(instance.user,many=False).data
-        except Exception:
-            pass
+        representation['lesson']  = LessonSerializer(instance.lesson).data if instance.lesson else None
+        representation['user']  = UserSerializer(instance.user,many=False).data if instance.user else None
+
         return representation
     
   
@@ -137,12 +172,13 @@ class AssignmentSerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         representation = super().to_representation(instance)
         if instance.classroom_class:
-            representation['class'] = ClassSerializer(instance.classroom_class,many=False).data
+            representation['class'] = ClassSerializer(instance.classroom_class).data
         if instance.campus:
-            representation['campus'] = CampusSerializer(instance.campus,many=False).data
+            representation['campus'] = CampusSerializer(instance.campus).data
         if instance.school:
-            representation['school'] = SchoolSerializer(instance.school,many=False).data
-        representation['subject'] = SubjectSerializer(instance.subject,many=False).data
+            representation['school'] = SchoolSerializer(instance.school).data
+        representation['subject'] = SubjectSerializer(instance.subject,).data
+        representation['classroom'] = ClassroomSerializer(instance.classroom,).data
         representation['submissions'] = AssignmentSubmissionSerializer(AssignmentSubmission.objects.filter(assignment = instance).order_by('-date_time_added'),many=True).data
         return representation
   

@@ -19,7 +19,9 @@ urlpatterns = [
     # path('classroom-assigments', cviews.ClassroomAssignmentsView.as_view(),
     #      name='classroom_assignments'),
   path("assignments", cviews.AssignmentListCreateAPIView.as_view(), name="assignment-list-create"),
-#   path("student/assignments", cviews.AssignmentListCreateAPIView.as_view(), name="assignment-list-create"),
+  path("lessons", cviews.LessonListCreateAPIView.as_view(),),
+  path("topics", cviews.TopicListCreateAPIView.as_view(),),
+#   path("student/assignments", cviews.AssignmentListCreateAPIView.as_view(),),
     path("assignment", cviews.AssignmentDetailAPIView.as_view(), name="assignment-detail"),
 
     # Submissions
@@ -33,6 +35,8 @@ urlpatterns = [
         cviews.GradeSubmissionAPIView.as_view(),
         name="grade-submission",
     ),
+    path("profile", cviews.StudentClassroomProfileView.as_view()),
+    path("mark-module-completed", cviews.MarkModuleCompletedView.as_view()),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 
 urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
