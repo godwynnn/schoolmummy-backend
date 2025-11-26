@@ -1,6 +1,6 @@
 import os
 from django.db import models
-from apps.academy.models import  AcademicCycle, Campus, SchoolClass, School, Session, Subject
+from apps.academy.models import  AcademicCycle, Campus, Lesson, Module, SchoolClass, School, Session, Subject, Topics
 from apps.authentication.models import User
 from apps.utils.uuid_generator import generate_custom_id
 
@@ -39,7 +39,8 @@ class Classroom(models.Model):
     date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
     link = models.TextField(default=None,max_length=1000,blank=True)
     is_deleted = models.BooleanField(default=False)
-
+    topics = models.ManyToManyField(Topics, default=None,blank=True)
+    lesson = models.ForeignKey(Lesson, models.DO_NOTHING, default=None, blank=True, null=True, related_name='classrooms')
 
     class Meta:
         
@@ -190,6 +191,47 @@ class AssignmentSubmission(models.Model):
             assignment=self.assignment, user=self.user
         ).order_by("-attempt_number").first()
         return latest and latest.id == self.id
+    
+
+class StudentClassroomProfile(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, default=None, null=True, related_name="clasroom_profiles"
+    )
+    created_at = models.DateTimeField(auto_now=True)
+    classroom = models.ForeignKey(
+        Classroom, on_delete=models.CASCADE, related_name="profiles", default=None, null=True,
+    )
+    feedback = models.TextField(blank=True)
+    modules_completed = models.ManyToManyField(Module, default=None, blank=True)
+    score = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    percentage_progress = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["score"]
+
+    # def save(self, *args, **kwargs):
+    #     # auto-increment attempt number
+    #     if not self.pk:
+    #         last = AssignmentSubmission.objects.filter(
+    #             assignment=self.assignment, user=self.user
+    #         ).order_by("-attempt_number").first()
+    #         if last:
+    #             self.attempt_number = last.attempt_number + 1
+    #         else:
+    #             self.attempt_number = 1
+    #     super().save(*args, **kwargs)
+
+    # def is_latest(self):
+    #     latest = AssignmentSubmission.objects.filter(
+    #         assignment=self.assignment, user=self.user
+    #     ).order_by("-attempt_number").first()
+    #     return latest and latest.id == self.id
 
 
 

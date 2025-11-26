@@ -2,7 +2,7 @@ from rest_framework import serializers
 
 from apps.academy.models import School, Section, TestType
 from apps.authentication.serializers import UserSerializer
-from apps.classrooms.models import Assignment, AssignmentSubmission
+from apps.classrooms.models import Assignment, AssignmentSubmission, Classroom
 from .models import *
 
 
@@ -116,6 +116,11 @@ class SectionSerializer(serializers.ModelSerializer):
         model = Section
         fields = '__all__'
 
+class ClassroomSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Classroom
+        fields = '__all__'
+
 
 class ClassSerializer(serializers.ModelSerializer):
     class Meta:
@@ -169,6 +174,7 @@ class AssignmentSerializer(serializers.ModelSerializer):
         representation['subject'] = SubjectSerializer(instance.subject,many=False).data
         representation['submitted'] = AssignmentSubmission.objects.filter(assignment=instance, user = request.user).exists()
         representation['submissions'] = AssignmentSubmissionSerializer(AssignmentSubmission.objects.filter(assignment=instance,user=request.user).order_by('-date_time_added'), many=True).data
+        representation['classroom'] = ClassroomSerializer(instance.classroom,).data
 
         return representation
     
