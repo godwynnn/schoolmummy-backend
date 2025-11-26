@@ -27,7 +27,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
             self.room_group_name, self.channel_name
         )
 
-        self.scope['chat_id'] = chat_id
+        # self.scope['chat_id'] = chat_id
 
         await self.accept()
 
@@ -38,9 +38,10 @@ class ChatConsumer(AsyncWebsocketConsumer):
     async def receive(self, text_data):
         self.room_name = self.scope["url_route"]["kwargs"]["room_name"]
         text_data_json = json.loads(text_data)
+        print(text_data_json)
         chat_id = text_data_json["chat_id"]
         message = text_data_json["message"]
-        # print(message)
+        
         user = None
 
 
