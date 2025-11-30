@@ -5,30 +5,50 @@ import json
 from typing import List, Literal, Dict, Any
 from statistics import mean
 from django.http import JsonResponse
+import requests
 
 client = genai.Client(api_key=settings.GEMINI_SECRET_KEY)
+API_URL = "https://router.huggingface.co/v1/chat/completions"
+headers = {
+    "Authorization": f"Bearer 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",
+}
 
 class Quiz(BaseModel):
     question: str
     options: list[str]
     answer:str
 
-def generate_from_prompt(prompt):
+# def generate_from_prompt(prompt):
      
-        response = client.models.generate_content(
-            model="gemini-2.5-flash",
-            contents=prompt,
-            config={
-                "response_mime_type": "application/json",
-                "response_schema": list[Quiz]
-            },
-        )
+#         response = client.models.generate_content(
+#             model="gemini-2.5-flash",
+#             contents=prompt,
+#             config={
+#                 "response_mime_type": "application/json",
+#                 "response_schema": list[Quiz]
+#             },
+#         )
 
-        data = json.loads(response.text)
+#         data = json.loads(response.text)
 
-        return data,response.text
+#         return data,response.text
         
 
+
+def generate_from_prompt(prompt):
+     
+        payload={
+                "messages": [
+                    {
+                        "role": "user",
+                        "content": prompt,
+                    }
+                ],
+                "model": "moonshotai/Kimi-K2-Thinking:novita"
+            }
+        response = requests.post(API_URL, headers=headers, json=payload)
+
+        return response
 
 
 

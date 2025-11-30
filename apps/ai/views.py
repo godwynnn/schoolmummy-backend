@@ -8,7 +8,20 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from .serializers import *
 from .paginator import CustomPagination
 from .utils import *
+import os
+from huggingface_hub import InferenceClient
+import requests
 
+# client = InferenceClient(
+#     # api_key=os.environ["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"],
+
+#     api_key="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",
+# )
+
+API_URL = "https://router.huggingface.co/v1/chat/completions"
+headers = {
+    "Authorization": f"Bearer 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",
+}
 
 def generate_id():
     generate_id = uuid.uuid4()
@@ -112,3 +125,20 @@ class AIPerformanceReportView(APIView):
         except Exception as e:
             return Response({'status': 'failed', 'error': f'error occured at {e}'}, status=status.HTTP_400_BAD_REQUEST)
             
+
+
+class GenerateWithAI(APIView):
+    permission_classes=[AllowAny]
+    def get(self,request):
+        payload={
+                "messages": [
+                    {
+                        "role": "user",
+                        "content": "What is the capital of France?"
+                    }
+                ],
+                "model": "moonshotai/Kimi-K2-Thinking:novita"
+            }
+        response = requests.post(API_URL, headers=headers, json=payload)
+
+        return Response({'data':response.json()})

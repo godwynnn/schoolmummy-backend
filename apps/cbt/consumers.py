@@ -75,11 +75,12 @@ class ChatConsumer(AsyncWebsocketConsumer):
         # await self.send(text_data=json.dumps({"message": message, 'type': 'chat_message', 'sender': 'user'}))
         try:
             response = aichat.send_message(f'{chat.content}')
+            print(response["choices"][0]["message"])
 
             await self.create_chat_answer(chat_instance=chat_instance, response_text=response.text,)
             # Send message to WebSocket
 
-            await self.send(text_data=json.dumps({"message": response.text,
+            await self.send(text_data=json.dumps({"message": response["choices"][0]["message"],
                                                 'type': 'chat_message',
                                                 'status': 'success',
                                                 'sender': 'ai'}))
