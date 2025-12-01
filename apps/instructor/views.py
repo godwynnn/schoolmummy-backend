@@ -653,8 +653,8 @@ class AssignTeacherToClass(APIView):
             if existing_class_profile.id not in class_ids:
                 existing_class_profile.delete()
         for class_id in class_ids:
-            campus_class = SchoolClass.objects.get(id=class_id)
-            TeacherClassProfile.objects.get_or_create(school=teacher_campus_profile.school, campus=teacher_campus_profile.campus,user=teacher_campus_profile.user,campus_class=campus_class,is_deleted=False)
+            school_class = SchoolClass.objects.get(id=class_id)
+            TeacherClassProfile.objects.get_or_create(school=teacher_campus_profile.school, campus=teacher_campus_profile.campus,user=teacher_campus_profile.user,school_class=school_class,is_deleted=False)
         return Response({'status':'success'})
 
 
@@ -685,7 +685,7 @@ class AssignSubjectToTeacher(APIView):
                 return Response({'status':'error','error':'Campus Profile not found for this teacher'}, status=status.HTTP_404_NOT_FOUND)
         except Exception as e:
             return Response({'status':'error','error':str(e)})
-        teacher_class = TeacherClassProfile.objects.get(campus=campus_id, campus_class=class_id, user=teacher_campus_profile.user,is_deleted=False)
+        teacher_class = TeacherClassProfile.objects.get(campus=campus_id, school_class=class_id, user=teacher_campus_profile.user,is_deleted=False)
 
         try:
             teacher_class.subjects.clear()
@@ -806,7 +806,7 @@ class TeacherClassProfileView(APIView):
             campus_profile_id = request.GET.get('campus_profile_id')
             class_id = request.GET.get('class_id')
             teacher_campus_profile = TeacherCampusProfile.objects.get(id=campus_profile_id, is_deleted=False,user=request.user)
-            teacher_class_profile = TeacherClassProfile.objects.get(campus_class = class_id,campus=teacher_campus_profile.campus.id, user = teacher_campus_profile.user, is_deleted = False)
+            teacher_class_profile = TeacherClassProfile.objects.get(school_class = class_id,campus=teacher_campus_profile.campus.id, user = teacher_campus_profile.user, is_deleted = False)
             serialized_teacher_class_profile = TeacherClassProfileSerializer(teacher_class_profile).data
             serialized_teacher_campus_profile = TeacherCampusProfileSerializer(teacher_campus_profile).data
             teacher_school_profile = TeacherSchoolProfile.objects.get(id=school_profile_id, user=teacher_campus_profile.user,is_deleted=False)

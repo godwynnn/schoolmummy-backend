@@ -28,7 +28,7 @@ class Classroom(models.Model):
         default=generate_custom_id,
         editable=False,
     )
-    name = models.CharField(max_length=100, default=None,blank=False)
+    name = models.CharField(max_length=100, default='',blank=True)
     school = models.ForeignKey(School, models.DO_NOTHING, default=None, blank=True, null=True)
     campus = models.ForeignKey(Campus, models.DO_NOTHING, default=None, blank=True, null=True)
     classroom_class = models.ForeignKey(SchoolClass, models.DO_NOTHING, default=None, blank=True, null=True,related_name='classroom_class')
@@ -36,8 +36,9 @@ class Classroom(models.Model):
     academic_cycle = models.ForeignKey(AcademicCycle, models.DO_NOTHING, default=None, blank=True, null=True)
     user = models.ForeignKey(User, models.SET_NULL, default=None,null=True)
     participants = models.ManyToManyField(User, default=None, blank=True,related_name='participants')
+    admins = models.ManyToManyField(User, default=None, blank=True,related_name='classrooms')
     date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
-    link = models.TextField(default=None,max_length=1000,blank=True)
+    link = models.TextField(default=None,max_length=1000,blank=True, null=True)
     is_deleted = models.BooleanField(default=False)
     topics = models.ManyToManyField(Topics, default=None,blank=True)
     lesson = models.ForeignKey(Lesson, models.DO_NOTHING, default=None, blank=True, null=True, related_name='classrooms')
@@ -245,19 +246,19 @@ class ParticipantInvite(models.Model):
     
     # user=models.ForeignKey(User,on_delete=models.CASCADE,null=True,blank=False)
     email = models.EmailField(max_length=254, default=None, blank=False)
-    classroom=models.ForeignKey(Classroom,on_delete=models.CASCADE,null=True,blank=False)
+    classroom=models.ForeignKey(Classroom,on_delete=models.CASCADE,null=True,blank=True, default=None)
     date_time_added = models.DateTimeField(auto_now=True)
     is_accepted = models.BooleanField(default=False)
     is_rejected = models.BooleanField(default=False)
     is_deleted = models.BooleanField(default=False)
-    invited_by = models.ForeignKey(User,on_delete=models.CASCADE,null=True,blank=False,related_name='participant_invited_by')
+    invited_by = models.ForeignKey(User,on_delete=models.CASCADE,null=True,blank=True, default=None,related_name='participant_invited_by')
     class Meta:
         
         db_table = 'participantinvites'
 
 
     def __str__(self):
-        return self.email + ' '+ str(self.classrom.name)
+        return self.email + ' '+ str(self.classroom.name)
 
     # def save(self,*args,**kwargs):
     #     if self.name == 'Premium':

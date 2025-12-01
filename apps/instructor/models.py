@@ -95,7 +95,7 @@ class TeacherClassProfile(models.Model):
     date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
     campus = models.ForeignKey(Campus,models.SET_NULL,null=True, blank=True, default='')
     subjects = models.ManyToManyField(Subject, default='',blank=True)
-    campus_class = models.ForeignKey(SchoolClass,models.SET_NULL,null=True, default='',blank=True)
+    school_class = models.ForeignKey(SchoolClass,models.SET_NULL,null=True, default='',blank=True)
     is_deleted = models.BooleanField(default=False)
 
     class Meta:

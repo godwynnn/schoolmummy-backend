@@ -623,8 +623,8 @@ class AssignTeacherToClass(APIView):
         TeacherClassProfile.objects.filter(campus=campus_id,user=teacher_campus_profile.user).delete()
         
         for class_id in class_ids:
-            campus_class = SchoolClass.objects.get(id=class_id)
-            TeacherClassProfile.objects.create(school=teacher_campus_profile.school, campus=teacher_campus_profile.campus,user=teacher_campus_profile.user,campus_class=campus_class)
+            school_class = SchoolClass.objects.get(id=class_id)
+            TeacherClassProfile.objects.create(school=teacher_campus_profile.school, campus=teacher_campus_profile.campus,user=teacher_campus_profile.user,school_class=school_class)
         return Response({'status':'success','schools':get_all_schools(request)})
 
 
@@ -650,7 +650,7 @@ class AssignSubjectToTeacher(APIView):
                 return Response({'status':'error','error':'Campus Profile not found for this teacher'})
         except Exception as e:
             return Response({'status':'error','error':str(e)})
-        teacher_class = TeacherClassProfile.objects.get(campus=campus_id, campus_class=class_id, user=teacher_campus_profile.user,is_deleted=False)
+        teacher_class = TeacherClassProfile.objects.get(campus=campus_id, school_class=class_id, user=teacher_campus_profile.user,is_deleted=False)
 
         try:
             teacher_class.subjects.clear()

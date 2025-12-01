@@ -1,5 +1,7 @@
 # academic/models.py
-from datetime import datetime, timezone
+from datetime import datetime
+from django.utils import timezone
+
 from django.db import models
 from django.utils.text import slugify
 from apps.authentication.models import User
@@ -10,6 +12,31 @@ from apps.utils.files import upload_school_file
 import secrets, string
 
 
+
+class BaseModel(models.Model):
+    id = models.CharField(primary_key=True, max_length=50, default=generate_custom_id, editable=False)
+    created_at = models.DateTimeField(default=timezone.now, editable=False)
+    updated_at = models.DateTimeField(auto_now=True)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        abstract = True
+        ordering = ['-created_at']
+
+class MediaAsset(BaseModel):
+    class MediaType(models.TextChoices):
+        IMAGE = "image"
+        VIDEO = "video"
+        DOCUMENT = "document"
+
+    file = models.FileField(upload_to="uploads/%Y/%m/%d/")
+    media_type = models.CharField(max_length=20, choices=MediaType.choices, default=MediaType.IMAGE)
+    alt_text = models.CharField(max_length=255, blank=True, null=True)
+    caption = models.TextField(blank=True, null=True)
+
+    def __str__(self):
+        return self.alt_text or str(self.file)
+    
 # ---------- School / Section ----------
 class Section(models.Model):
     id = models.CharField(primary_key=True, max_length=50, default=generate_custom_id, editable=False)
@@ -140,9 +167,10 @@ class Topics(models.Model):
     subject = models.ForeignKey(Subject, on_delete=models.SET_NULL,null=True,blank=True)
     topic_class = models.ForeignKey(SchoolClass, on_delete=models.SET_NULL,null=True,blank=True)
     title = models.CharField(max_length=50, default='',)
-    country = models.CharField(max_length=50, default='',)
+    description = models.TextField(max_length=5000, default='',)
     duration = models.IntegerField(blank=True, null=True)
     file = models.FileField(default='')
+    media = models.ManyToManyField(MediaAsset, blank=True, related_name='topic')
     index = models.IntegerField(default=0)
     term_level =  models.IntegerField(default=0)
     created_by = models.ForeignKey(User,on_delete=models.SET_NULL,null=True, default=None)
@@ -165,13 +193,15 @@ class Module(models.Model):
     topic = models.ForeignKey(Topics, on_delete=models.SET_NULL,null=True,blank=True, related_name='modules')
     title = models.CharField(max_length=50, default='',)
     content_type = models.CharField(max_length=50, default='',)
-    description = models.TextField(max_length=1000, default='',)
+    description = models.TextField(max_length=5000, default='',)
     instruction = models.TextField(max_length=1000, default='',)
-    content = models.TextField(max_length=5000, default='',)
+    content = models.TextField(max_length=5000, default='',blank=True)
     index = models.PositiveIntegerField(default=0)
     points = models.PositiveIntegerField(default=0)
     is_graded = models.BooleanField(default=False)
-    file = models.FileField(default='')
+    file = models.FileField(default=None, blank=True)
+    media = models.ManyToManyField(MediaAsset, blank=True, related_name='module')
+    created_by = models.ForeignKey(User,on_delete=models.SET_NULL,null=True, default=None)
 
     class Meta:
         
