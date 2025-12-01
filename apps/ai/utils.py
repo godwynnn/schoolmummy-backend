@@ -18,26 +18,27 @@ class Quiz(BaseModel):
     options: list[str]
     answer:str
 
-# def generate_from_prompt(prompt):
+def generate_from_prompt(prompt):
      
-#         response = client.models.generate_content(
-#             model="gemini-2.5-flash",
-#             contents=prompt,
-#             config={
-#                 "response_mime_type": "application/json",
-#                 "response_schema": list[Quiz]
-#             },
-#         )
+        response = client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=prompt,
+            config={
+                "response_mime_type": "application/json",
+                "response_schema": list[Quiz]
+            },
+        )
 
-#         data = json.loads(response.text)
+        data = json.loads(response.text)
 
-#         return data,response.text
+        return data,response.text
         
 
 
-def generate_from_prompt(prompt):
+def send_chat_message(prompt,session_id):
      
         payload={
+                "session_id":session_id,
                 "messages": [
                     {
                         "role": "user",
@@ -48,7 +49,7 @@ def generate_from_prompt(prompt):
             }
         response = requests.post(API_URL, headers=headers, json=payload)
 
-        return response
+        return response.json()
 
 
 

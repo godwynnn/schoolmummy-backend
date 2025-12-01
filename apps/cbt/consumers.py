@@ -6,6 +6,7 @@ from urllib.parse import parse_qs
 from google import genai
 from django.conf import settings
 from apps.ai.models import *
+from apps.ai.utils import send_chat_message
 # from google.api_core.exceptions import GoogleAPIError, InvalidArgument, ResourceExhausted
 
 
@@ -74,13 +75,13 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
         # await self.send(text_data=json.dumps({"message": message, 'type': 'chat_message', 'sender': 'user'}))
         try:
-            response = aichat.send_message(f'{chat.content}')
-            print(response["choices"][0]["message"])
+            response = send_chat_message(f'{chat.content}',conversation.id)
+            print(response["choices"])
 
-            await self.create_chat_answer(chat_instance=chat_instance, response_text=response.text,)
+            await self.create_chat_answer(chat_instance=chat_instance, response_text=response["choices"][0]["message"]["reasoning_content"],)
             # Send message to WebSocket
 
-            await self.send(text_data=json.dumps({"message": response["choices"][0]["message"],
+            await self.send(text_data=json.dumps({"message": response["choices"][0]["message"]["reasoning_content"],
                                                 'type': 'chat_message',
                                                 'status': 'success',
                                                 'sender': 'ai'}))
