@@ -19,8 +19,10 @@ urlpatterns = [
     # path('classroom-assigments', cviews.ClassroomAssignmentsView.as_view(),
     #      name='classroom_assignments'),
   path("assignments", cviews.AssignmentListCreateAPIView.as_view(), name="assignment-list-create"),
-  path("lessons", cviews.LessonListCreateAPIView.as_view(),),
-  path("topics", cviews.TopicListCreateAPIView.as_view(),),
+  path("lessons", cviews.LessonListCreateAPIView.as_view()),
+  path("topics", cviews.TopicListCreateAPIView.as_view()),
+  path("modules", cviews.ModuleListCreateAPIView.as_view()),
+  path("media", cviews.GenericMediaView.as_view()),
 #   path("student/assignments", cviews.AssignmentListCreateAPIView.as_view(),),
     path("assignment", cviews.AssignmentDetailAPIView.as_view(), name="assignment-detail"),
 

@@ -9,10 +9,8 @@ from django.template.loader import render_to_string
 from django.shortcuts import get_object_or_404
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
-from apps.academy.models import Topics
-from apps.academy.serializers import CampusSerializer, SchoolSerializer, TeacherClassProfileSerializer, TopicSerializer
-from apps.classrooms.serializers import AssignmentSerializer, AssignmentSubmissionSerializer, ClassroomProfileSerializer, ClassroomSerializer, LessonSerializer, MessageSerializer
-from apps.instructor.models import TeacherClassProfile
+from apps.academy.models import MediaAsset, Topics
+from apps.classrooms.serializers import AssignmentSerializer, AssignmentSubmissionSerializer, ClassroomProfileSerializer,TopicSerializer, ClassroomSerializer, LessonSerializer, MediaAssetSerializer, MessageSerializer, ModuleSerializer
 from apps.student.models import StudentCourses, StudentSchoolProfile
 from apps.utils.email_sender import resend_sendmail
 from .models import *
@@ -351,7 +349,7 @@ class TopicListCreateAPIView(APIView):
             )
 
     def put(self, request, *args, **kwargs):
-        Topic_id = request.data["id"]
+        Topic_id = request.data["topic_id"]
     
         if not Topic_id:
             return Response(
@@ -360,25 +358,110 @@ class TopicListCreateAPIView(APIView):
             )
 
         try:
-            Topic = Topic.objects.get(
+            topic = Topics.objects.get(
                 id=Topic_id,
             )
-        except Topic.DoesNotExist:
+        except Topics.DoesNotExist:
             return Response(
                 {"status": "error", "error": "Topic not found"},
                 status=status.HTTP_404_NOT_FOUND,
             )
 
         serializer = TopicSerializer(
-            Topic, data=request.data, partial=True
+            topic, data=request.data, partial=True
         )
 
         if serializer.is_valid():
             serializer.save()
+            images = request.FILES.getlist("media[]")
+            print(images)
+            for img in images:
+                asset = MediaAsset.objects.create(
+                    file=img,
+                    media_type=MediaAsset.MediaType.IMAGE,
+                )
+                topic.media.add(asset)
             return Response(
-                {"status": "success", "Topic": serializer.data},
+                {"status": "success", "topic": serializer.data},
                 status=status.HTTP_200_OK,
             )
+        return Response(
+            {"status": "error", "error": str(serializer.errors)},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+class ModuleListCreateAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        serializer = ModuleSerializer(data=request.data, partial = True)
+        if serializer.is_valid():
+            module = serializer.save(created_by = request.user)
+            # classroom = Classroom.objects.get(id=request.data['classroom_id'])
+            # classroom.save()    
+            return Response(
+                {"status": "success", "module": serializer.data},
+                status=status.HTTP_201_CREATED
+            )
+        else:
+            return Response(
+                {"status": "error", "error": str(serializer.errors)},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+    def put(self, request, *args, **kwargs):
+        topic_id = request.data["topic"]
+        module_id = request.data["module"]
+    
+        if not topic_id:
+            return Response(
+                {"status": "error", "error": "Topic_id is required"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+    
+        if not module_id:
+            return Response(
+                {"status": "error", "error": "module id is required"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            topic = Topics.objects.get(
+                id=topic_id,
+            )
+        except Topics.DoesNotExist:
+            return Response(
+                {"status": "error", "error": "Topic not found"},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        try:
+            module = Module.objects.get(
+                id=module_id,
+            )
+            print('module found')
+        except Module.DoesNotExist:
+            return Response(
+                {"status": "error", "error": "module not found"},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        serializer = ModuleSerializer(
+            module, data=request.data, partial=True
+        )
+        if serializer.is_valid():
+            serializer.save()
+            # images = request.FILES.getlist("media[]")
+            # for img in images:
+            #     asset = MediaAsset.objects.create(
+            #         file=img,
+            #         media_type=MediaAsset.MediaType.IMAGE,
+            #     )
+            #     topic.media.add(asset)
+            return Response(
+                {"status": "success", "module": serializer.data},
+                status=status.HTTP_200_OK,
+            )
+        print(serializer.errors)
         return Response(
             {"status": "error", "error": str(serializer.errors)},
             status=status.HTTP_400_BAD_REQUEST,
@@ -567,20 +650,10 @@ class ClassroomsView(APIView):
         classrooms = Classroom.objects.filter(
             is_deleted=False
         ).filter(
-            Q(user=request.user) | Q(participants=request.user)
+            Q(user=request.user) | Q(participants=request.user) | Q(admins=request.user)
         )
-        serialized_e_classrooms = ClassroomSerializer(classrooms, many=True).data
-        school_class_profiles = TeacherClassProfile.objects.filter( user=request.user, is_deleted=False)
-        serialized_class_profiles = TeacherClassProfileSerializer(school_class_profiles, many = True).data
-        school_class_profiles = []
-        for cp in serialized_class_profiles:
-            try:
-                cp['campus'] = CampusSerializer(Campus.objects.get(id=cp['campus'])).data
-                cp['school'] = SchoolSerializer(School.objects.get(id=cp['school'])).data
-                school_class_profiles.append(cp)
-            except Exception:
-                pass
-        return Response({'status': 'success', 'e_classrooms': serialized_e_classrooms,'school_class_profiles':school_class_profiles }, status=status.HTTP_200_OK)
+        serialized_classrooms = ClassroomSerializer(classrooms, many=True).data
+        return Response({'status': 'success', 'classrooms': serialized_classrooms, }, status=status.HTTP_200_OK)
 
     def post(self, request):
         classroom = ClassroomSerializer(data=request.data)
@@ -732,6 +805,7 @@ class MarkModuleCompletedView(APIView):
     permission_classes = ([IsAuthenticated])
 
     def post(self, request):
+        print(request.data)
         try:
             classroom_id = request.data.get("classroom_id")
             module_id = request.data.get("module_id")
@@ -751,8 +825,8 @@ class MarkModuleCompletedView(APIView):
             module = Module.objects.get(id=module_id)
 
             # Add module to profile if not already completed
-            if module not in profile.completed_modules.all():
-                profile.completed_modules.add(module)
+            if module not in profile.modules_completed.all():
+                profile.modules_completed.add(module)
 
                 # Auto-increase points (optional logic)
                 if profile.score is None:
@@ -782,4 +856,114 @@ class MarkModuleCompletedView(APIView):
             return Response(
                 {"status": "error", "error": str(e)},
                 status=status.HTTP_400_BAD_REQUEST
+            )
+
+from django.apps import apps
+from rest_framework.views import APIView
+from rest_framework.parsers import MultiPartParser, FormParser
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework import status
+
+
+class GenericMediaView(APIView):
+    permission_classes = [IsAuthenticated]
+    parser_classes = (MultiPartParser, FormParser)
+
+    def get_model_instance(self, model_name, object_id):
+        """
+        Dynamically fetches a model and its instance using string model name.
+        It searches all installed apps to find the model.
+        """
+        try:
+            # Search all registered models for a matching model name (case-insensitive)
+            model = None
+            for m in apps.get_models():
+                if m.__name__.lower() == model_name.lower():
+                    model = m
+                    break
+
+            if not model:
+                raise ValueError(f"Model '{model_name}' not found in any app.")
+
+            return model.objects.get(id=object_id)
+
+        except model.DoesNotExist:
+            raise ValueError(f"{model_name} object with id {object_id} does not exist.")
+
+    def post(self, request):
+        try:
+            model_name = request.data["model"]
+            object_id = request.data["object_id"]
+            files = request.FILES.getlist("media[]")
+
+            instance = self.get_model_instance(model_name, object_id)
+
+            new_assets = []
+            for file in files:
+                asset = MediaAsset.objects.create(
+                    file=file,
+                    media_type=MediaAsset.MediaType.IMAGE,
+                )
+                instance.media.add(asset)
+                new_assets.append(asset)
+
+            return Response(
+                {
+                    "status": "success",
+                    "message": "Media uploaded.",
+                    "data": MediaAssetSerializer(new_assets, many=True).data,
+                },
+                status=status.HTTP_201_CREATED,
+            )
+
+        except ValueError as ve:
+            return Response(
+                {"status": "error", "message": str(ve)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        except Exception as e:
+            print(e)
+            return Response(
+                {"status": "error", "message": "Media upload failed."},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+    def delete(self, request):
+        try:
+            model_name = request.data["model"]
+            object_id = request.data["object_id"]
+            media_id = request.data["media_id"]
+
+            instance = self.get_model_instance(model_name, object_id)
+
+            # validate media belongs to instance
+            media = MediaAsset.objects.get(id=media_id)
+
+            if not instance.media.filter(id=media.id).exists():
+                return Response(
+                    {"status": "error", "message": "Media not associated with object."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            instance.media.remove(media)
+            media.delete()
+
+            return Response(
+                {"status": "success", "message": "Media deleted"},
+                status=status.HTTP_200_OK,
+            )
+
+        except ValueError as ve:
+            return Response(
+                {"status": "error", "message": str(ve)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        except Exception as e:
+            print(e)
+            return Response(
+                {"status": "error", "message": "Media deletion failed."},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )

@@ -13,11 +13,11 @@ from rest_framework import status
 
 # serializers & models used across your 3 parts
 from apps.academy.serializers import (
-    AcademicCyleSerializer, CampusSerializer, ClassSerializer, DepartmentSerializer, FacultySerializer, ReportSerializer, SchoolClassSerializer, SchoolSerializer,
+    AcademicCyleSerializer, CampusSerializer, SchoolClassSerializer, DepartmentSerializer, FacultySerializer, ReportSerializer, SchoolClassSerializer, SchoolSerializer,
     SectionSerializer, SessionSerializer, StudentSchoolProfileSerializer, SubjectSerializer, TeacherCampusProfileSerializer, TeacherClassProfileSerializer,
     TeacherInviteSerializer, TeacherSchoolProfileSerializer,
     TeacherInviteSerializer, TeacherSchoolProfileSerializer,
-    CampusSerializer, ClassSerializer, SchoolSerializer,
+    CampusSerializer, SchoolClassSerializer, SchoolSerializer,
     SectionSerializer, SessionSerializer, StudentSchoolProfileSerializer, SubjectSerializer,
     TeacherInviteSerializer, TeacherSchoolProfileSerializer,
     TeacherInviteSerializer, TeacherSchoolProfileSerializer,
@@ -27,6 +27,7 @@ from apps.administrator.serializers import (
     ReportPinSerializer, ReportSerializer as AdminReportSerializer, ScoreSerializer as AdminScoreSerializer
 )
 from apps.authentication.serializers import UserSerializer
+from apps.classrooms.models import Classroom
 from apps.instructor.serializer import JoinRequestSerializer
 
 from apps.administrator.models import Administrator
@@ -58,7 +59,12 @@ class InstructorCheck():
             messages.error(request, "You do not have teacher profile which is required to access the page you requested")
             return PermissionDenied().dispatch(request)
 
-
+def getUser(userId):
+    try:
+        return User.objects.get(id = userId)
+    except ObjectDoesNotExist:
+        return False
+    
 def campus_admin_teacher_or_school_owner_check_decorator(func):
     def wrapper(self, request, *args, **kwargs):
         # accept school_id/campus_id from GET or POST (body)
@@ -137,7 +143,7 @@ class ClassesView(APIView):
     permission_classes = [AllowAny]
 
     def get(self, request):
-        classes = ClassSerializer(SchoolClass.objects.all().order_by('level'), many=True).data
+        classes = SchoolClassSerializer(SchoolClass.objects.all().order_by('level'), many=True).data
         return Response({'status': 'success', 'classes': classes}, status=status.HTTP_200_OK)
 
 
@@ -522,7 +528,6 @@ class AssignTeacherToCampus(APIView):
         campus_ids = request.data['campus_ids']
         teacher_id = request.data['teacher_id']
         school_id = request.data['school_id']
-
         try:
             teacher_school_profile = TeacherSchoolProfile.objects.get(user=teacher_id, school=school_id, is_deleted=False)
         except ObjectDoesNotExist:
@@ -530,7 +535,8 @@ class AssignTeacherToCampus(APIView):
 
         existing = TeacherCampusProfile.objects.filter(user=teacher_school_profile.user, school=teacher_school_profile.school, is_deleted=False)
         # delete class assignments for campuses removed
-        TeacherClassProfile.objects.filter(campus__in=campus_ids, user=teacher_school_profile.user).delete()
+        # TeacherClassProfile.objects.filter(campus__in=campus_ids, user=teacher_school_profile.user).delete()
+        print(request.data)
         for campus in existing:
             if campus.id not in campus_ids:
                 campus.delete()
@@ -538,6 +544,7 @@ class AssignTeacherToCampus(APIView):
             try:
                 campus = Campus.objects.get(id=campus_id)
                 TeacherCampusProfile.objects.get_or_create(user=teacher_school_profile.user, campus=campus, school=teacher_school_profile.school, is_deleted=False)
+                print('Got here')
             except ObjectDoesNotExist:
                 pass
         return Response({'status': 'success', 'profiles': get_all_school_profiles(request)})
@@ -579,25 +586,37 @@ class MakeAdminCampus(APIView):
 
 class AssignTeacherToClass(APIView):
     permission_classes = ([IsAuthenticated])
-    permission_classes = ([IsAuthenticated])
 
     def post(self, request):
-        teacher_id = request.data['teacher_id']
-        class_ids = request.data['class_ids']
-        campus_id = request.data['campus_id']
-        school_id = request.data['school_id']
+        teacher_id = request.data.get('teacher_id')
+        class_ids = request.data.get('class_ids')
+        campus_id = request.data.get('campus_id')
+        school_id = request.data.get('school_id')
+        try:
+            if school_id:
+                school = School.objects.get(id = school_id)
+        except ObjectDoesNotExist:
+            return Response({'status': 'error', 'error': 'School or Campus not found'}, status=status.HTTP_404_NOT_FOUND)
+        if campus_id:
+            campus = Campus.objects.get(id= campus_id)
+        else:
+            campus = None
 
         try:
             teacher_school_profile = TeacherSchoolProfile.objects.get(user=teacher_id, school=school_id, is_deleted=False)
-            teacher_campus_profile = TeacherCampusProfile.objects.get(user=teacher_school_profile.user, school=school_id, campus=campus_id, is_deleted=False)
         except ObjectDoesNotExist:
             return Response({'status': 'error', 'error': 'Teacher Profile or Campus Profile not found'}, status=status.HTTP_404_NOT_FOUND)
-
-        TeacherClassProfile.objects.filter(campus=campus_id, user=teacher_campus_profile.user).delete()
+        teacher = getUser(teacher_id)
+        print(class_ids)
         for class_id in class_ids:
-            campus_class = SchoolClass.objects.get(id=class_id)
-            TeacherClassProfile.objects.create(school=teacher_campus_profile.school, campus=teacher_campus_profile.campus, user=teacher_campus_profile.user, campus_class=campus_class)
-
+            school_class = SchoolClass.objects.get(id=class_id)
+            TeacherClassProfile.objects.get_or_create(school=school if school else None, campus=campus if campus else None, 
+                                                      user=teacher, school_class=school_class, is_deleted = False)
+            classroom,_ = Classroom.objects.get_or_create(classroom_class = school_class,user = request.user,school = school,campus = campus, is_deleted = False)
+            classroom.name = f'{school_class.name} - {school.name or ''} {'(' + campus.name +')' if campus else ''}'
+            classroom.save()
+            if teacher not in classroom.admins.all():
+                classroom.admins.add(teacher_school_profile.user)
         return Response({'status': 'success', 'profiles': get_all_school_profiles(request)})
 
 
@@ -619,7 +638,7 @@ class AssignSubjectToTeacher(APIView):
             return Response({'status': 'error', 'error': 'Teacher profile or campus profile not found'}, status=status.HTTP_404_NOT_FOUND)
 
         try:
-            teacher_class = TeacherClassProfile.objects.get(campus=campus_id, campus_class=class_id, user=teacher_campus_profile.user, is_deleted=False)
+            teacher_class = TeacherClassProfile.objects.get(campus=campus_id, school_class=class_id, user=teacher_campus_profile.user, is_deleted=False)
         except ObjectDoesNotExist:
             return Response({'status': 'error', 'error': 'Teacher class profile not found'}, status=status.HTTP_404_NOT_FOUND)
 
@@ -999,10 +1018,12 @@ class ClassView(APIView):
     permission_classes = ([IsAuthenticated])
 
     def post(self, request):
-        serializer = ClassSerializer(data=request.data, partial = True)
+        print(request.data)
+        serializer = SchoolClassSerializer(data=request.data, partial = True)
         if serializer.is_valid():
             serializer.save(created_by=request.user)
             return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
+        print(serializer.errors)
         return Response({'status': 'error', 'error': str(serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
 
     def delete(self, request):
@@ -1496,7 +1517,7 @@ class TeacherClassProfileView(APIView):
             class_id = request.GET.get('class_id')
             if school_profile_id and campus_profile_id and class_id:
                 teacher_campus_profile = TeacherCampusProfile.objects.get(id=campus_profile_id, is_deleted=False, user=request.user)
-                teacher_class_profile = TeacherClassProfile.objects.get(campus_class=class_id, campus=teacher_campus_profile.campus.id, user=teacher_campus_profile.user, is_deleted=False)
+                teacher_class_profile = TeacherClassProfile.objects.get(school_class=class_id, campus=teacher_campus_profile.campus.id, user=teacher_campus_profile.user, is_deleted=False)
                 serialized_class_profile = TeacherClassProfileSerializer(teacher_class_profile).data
                 serialized_campus_profile = TeacherCampusProfileSerializer(teacher_campus_profile).data
                 teacher_school_profile = TeacherSchoolProfile.objects.get(id=school_profile_id, user=teacher_campus_profile.user, is_deleted=False)
