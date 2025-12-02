@@ -272,8 +272,7 @@ class LessonListCreateAPIView(APIView):
         if serializer.is_valid():
             lesson = serializer.save(created_by = request.user)
             classroom = Classroom.objects.get(id=request.data['classroom_id'])
-            classroom.lesson = lesson
-            classroom.save()    
+            classroom.lessons.add(lesson)   
             return Response(
                 {"status": "success", "lesson": serializer.data},
                 status=status.HTTP_201_CREATED

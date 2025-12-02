@@ -41,7 +41,7 @@ class Classroom(models.Model):
     link = models.TextField(default=None,max_length=1000,blank=True, null=True)
     is_deleted = models.BooleanField(default=False)
     topics = models.ManyToManyField(Topics, default=None,blank=True)
-    lesson = models.ForeignKey(Lesson, models.DO_NOTHING, default=None, blank=True, null=True, related_name='classrooms')
+    lessons = models.ManyToManyField(Lesson, default=None, blank=True, related_name='classrooms')
 
     class Meta:
         

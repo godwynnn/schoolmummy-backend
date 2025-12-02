@@ -37,7 +37,8 @@ class LessonSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-        representation['topics'] = TopicSerializer(instance.topics,many=True).data        
+        representation['topics'] = TopicSerializer(instance.topics,many=True).data     
+        representation['media'] = MediaAssetSerializer(instance.media, many=True).data
         return representation
     
 
@@ -151,7 +152,8 @@ class ClassroomSerializer(serializers.ModelSerializer):
         representation['campus'] = CampusSerializer(instance.campus,many=False).data if instance.campus else None
         representation['school'] = SchoolSerializer(instance.school,many=False).data
         representation['participants']  = UserSerializer(instance.participants,many=True).data       
-        representation['lesson']  = LessonSerializer(instance.lesson).data if instance.lesson else None
+        representation['admins']  = UserSerializer(instance.admins,many=True).data       
+        representation['lessons']  = LessonSerializer(instance.lessons, many=True).data
         representation['user']  = UserSerializer(instance.user,many=False).data if instance.user else None
 
         return representation
