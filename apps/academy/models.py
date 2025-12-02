@@ -174,6 +174,7 @@ class Topics(models.Model):
     index = models.IntegerField(default=0)
     term_level =  models.IntegerField(default=0)
     created_by = models.ForeignKey(User,on_delete=models.SET_NULL,null=True, default=None)
+    
     class Meta:
         
         db_table = 'topics'
