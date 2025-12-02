@@ -10,7 +10,7 @@ import requests
 client = genai.Client(api_key=settings.GEMINI_SECRET_KEY)
 API_URL = "https://router.huggingface.co/v1/chat/completions"
 headers = {
-    "Authorization": f"Bearer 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",
+    "Authorization": f"Bearer 0",
 }
 
 class Quiz(BaseModel):
