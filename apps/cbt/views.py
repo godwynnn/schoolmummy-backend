@@ -131,24 +131,30 @@ class TestData(APIView):
             class_name=None
             subject=None
             campus=None
+            classroom=None
             if school_id not in [' ',None]:
                 school=School.objects.get(id=school_id)
-                if None in [academic_cycle,test_type,class_id,subject_id]:
+                if None in [class_id,
+                            # academic_cycle,
+                            # test_type,
+                            subject_id
+                            ]:
                     return Response({
                         'message':'As a school, students  Subject, Academic cycle, Test Type and Class  fields can\'t be empty'
                     },status=status.HTTP_406_NOT_ACCEPTABLE)
                 else:
                     subject=Subject.objects.get(id=subject_id)
-                    class_name=SchoolClass.objects.get(id=class_id)
-                    students=list(map(lambda x: x.user,Student.objects.filter(current_class=class_name)))
-                    term=AcademicCycle.objects.get(id=academic_cycle)
-                    type_of_test=TestType.objects.get(id=test_type)
-                    campus=Campus.objects.get(id=campus_id)
+                    classroom=Classroom.objects.get(id=class_id)
+                    # class_name=SchoolClass.objects.get(id=class_id)
+                    # students=list(map(lambda x: x.user,Student.objects.filter(current_class=class_name)))
+                    # term=AcademicCycle.objects.get(id=academic_cycle)
+                    # type_of_test=TestType.objects.get(id=test_type)
+                    # campus=Campus.objects.get(id=campus_id)
                 
             test=Test.objects.create(
                 title=title,
                 user=request.user,
-                subject=subject,school_class=class_name,
+                subject=subject,school_class=class_name,classroom=classroom,
                 academic_cycle=term,test_type=type_of_test, 
                 duration=int(duration),
                 campus=campus,
@@ -158,7 +164,7 @@ class TestData(APIView):
                 application_deadline=application_deadline,
                 no_of_options_per_questions=no_of_options_per_questions
                 )
-            self.handle_school_students(students=students,test=test)
+            # self.handle_school_students(students=students,test=test)
             self.handle_organization_students(emails=emails,test=test,invites_only=invites_only)
             
             return Response({

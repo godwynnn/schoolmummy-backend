@@ -7,6 +7,7 @@ from django.utils import timezone
 from apps.academy.models import (Topics,School,Campus,SchoolClass,Subject,
                                  Organization,TestType,AcademicCycle)
 import datetime
+from apps.classrooms.models import Classroom
 from apps.utils.uuid_generator import generate_custom_id
 
 class Question(models.Model):
@@ -55,6 +56,7 @@ class Test(models.Model): #Please note that this models references both Test and
     school=models.ForeignKey(School,null=True,blank=True,on_delete=models.CASCADE)
     campus=models.ForeignKey(Campus,null=True,blank=True,on_delete=models.CASCADE)
     school_class = models.ForeignKey(SchoolClass,on_delete=models.CASCADE,null=True,blank=True)  # "Class" is reserved word in Python
+    classroom = models.ForeignKey(Classroom,on_delete=models.CASCADE,null=True,blank=True)  # "Class"
     academic_cycle = models.ForeignKey(AcademicCycle, null=True,blank=True,on_delete=models.CASCADE)
     test_type = models.ForeignKey(TestType, null=True,blank=True,on_delete=models.CASCADE)
     duration=models.IntegerField(null=True,blank=True,default=0)
