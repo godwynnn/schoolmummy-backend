@@ -667,8 +667,8 @@ class ClassroomsView(APIView):
         ).filter(
             Q(user=user)
             | Q(participants=user)
-            | Q(classroom_class__in=school_classes)
-            | Q(classroom_class__in=teacher_classes)
+            | Q(school_class__in=school_classes)
+            | Q(school_class__in=teacher_classes)
         ).distinct()
 
         data = ClassroomSerializer(classrooms, many=True).data

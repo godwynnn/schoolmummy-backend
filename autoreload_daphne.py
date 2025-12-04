@@ -13,14 +13,24 @@ DAPHNE_CMD = [
 IGNORE_FOLDERS = {"venv", "__pycache__", ".git", "node_modules",'media','templates'}
 IGNORE_FILES = {"db.sqlite3", "db.sqlite3-journal","127.0.0.1+1.pem", '127.0.0.1+1-key.pem'}
 
+
 class ReloadHandler(FileSystemEventHandler):
-    def on_any_event(self, event):
-        # Skip ignored folders
+    WATCH_EXTENSIONS = {".py", ".env", ".json"}  # adjust to your needs
+    def on_modified(self, event):
+        if event.event_type != "modified":
+            return
+        
         if any(part in IGNORE_FOLDERS for part in event.src_path.split(os.sep)):
             return
         # Skip ignored files
         if os.path.basename(event.src_path) in IGNORE_FILES:
             return
+
+
+        # Only trigger on specific extensions
+        if not any(event.src_path.endswith(ext) for ext in self.WATCH_EXTENSIONS):
+            return
+        
 
         global proc
         print(f"🔄 Detected changes in {event.src_path} — restarting Daphne...")
