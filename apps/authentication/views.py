@@ -44,12 +44,13 @@ class CustomTokenObtainPairView(TokenObtainPairView, APIView):
                 except ObjectDoesNotExist:
                     print('Here')
                     return Response({'status':'error','error':'Invalid credentials'},status=status.HTTP_404_NOT_FOUND)
-            # request_data = 
-            if not user.is_active: 
-                return Response({'status':'error','in_active':True,'user':UserSerializer(user,many=False).data},status=status.HTTP_200_OK)
-            # request.data['email'] = user.email
+         
             
             if check_password(password,user.password):
+                # request_data = 
+                if not user.is_active: 
+                    return Response({'status':'success','in_active':True,'user':UserSerializer(user,many=False).data},status=status.HTTP_200_OK)
+                # request.data['email'] = user.email
                 request.data['email'] = user.email
                 response = super().post(request, *args, **kwargs)
                 

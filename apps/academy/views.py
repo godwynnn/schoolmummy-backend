@@ -192,7 +192,7 @@ class ScoresView(APIView):
         if academic_cycle_id:
             qs = qs.filter(academic_cycle=academic_cycle_id)
         if class_id:
-            qs = qs.filter(student_class=class_id)
+            qs = qs.filter(school_class=class_id)
         if subject_id:
             qs = qs.filter(subject=subject_id)
 
@@ -221,11 +221,11 @@ class ScoresView(APIView):
                 return Response({'status': 'error', 'error': err_text}, status=status.HTTP_400_BAD_REQUEST)
 
             # ensure report links the score
-            report, _ = Report.objects.get_or_create(student_school_profile=ssp, academic_cycle=score.academic_cycle, student_class=score.student_class)
+            report, _ = Report.objects.get_or_create(student_school_profile=ssp, academic_cycle=score.academic_cycle, school_class=score.school_class)
             if score not in report.scores.all():
                 report.scores.add(score)
 
-            scores = AdminScoreSerializer(Score.objects.filter(student_class=score.student_class, academic_cycle=score.academic_cycle,subject=score.subject, student_school_profile__is_deleted=False), many=True).data
+            scores = AdminScoreSerializer(Score.objects.filter(school_class=score.school_class, academic_cycle=score.academic_cycle,subject=score.subject, student_school_profile__is_deleted=False), many=True).data
             return Response({'status': 'success', 'scores': scores}, status=status.HTTP_200_OK)
 
         return Response({'status': 'error', 'error': str(serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
@@ -243,17 +243,17 @@ class ScoresView(APIView):
             except Exception as e:
                 err_text = "Student's Score already added!" if 'unique' in str(e).lower() else str(e)
                 return Response({'status': 'error', 'error': err_text})
-            scores = AdminScoreSerializer(Score.objects.filter(student_class=score.student_class, academic_cycle=score.academic_cycle, subject=score.subject, student_school_profile__is_deleted=False), many=True).data
+            scores = AdminScoreSerializer(Score.objects.filter(school_class=score.school_class, academic_cycle=score.academic_cycle, subject=score.subject, student_school_profile__is_deleted=False), many=True).data
             return Response({'status': 'success', 'scores': scores})
         return Response({'status': 'error', 'error': serializer.errors})
 
     def delete(self, request):
         try:
             score = Score.objects.get(id=request.data['id'])
-            student_class = score.student_class
+            school_class = score.school_class
             academic_cycle = score.academic_cycle
             score.delete()
-            scores = AdminScoreSerializer(Score.objects.filter(student_class=student_class, academic_cycle=academic_cycle, subject=score.subject, student_school_profile__is_deleted=False), many=True).data
+            scores = AdminScoreSerializer(Score.objects.filter(school_class=school_class, academic_cycle=academic_cycle, subject=score.subject, student_school_profile__is_deleted=False), many=True).data
             return Response({'status': 'success', 'scores': scores})
         except ObjectDoesNotExist:
             return Response({'status': 'error', 'error': 'Score does not exist'})
@@ -334,7 +334,6 @@ class TeacherSchoolProfilesView(APIView):
 # ---------------------------------------------------------
 class StudentView(APIView):
     permission_classes = ([IsAuthenticated])
-    permission_classes = ([IsAuthenticated])
 
     def get(self, request):
         # list students (filter by campus or school)
@@ -345,18 +344,18 @@ class StudentView(APIView):
         # build unique sidn and email
         campus = None
         school = None
-        student_class = None
+        school_class = None
         
         if request.POST.get('campus'):
             campus = Campus.objects.get(id=request.data['campus'])
         if request.POST.get('school'):
             school = School.objects.get(id=request.data['school'])
-        if request.POST.get('student_class'):
+        if request.POST.get('school_class'):
             try:
 
-                student_class = SchoolClass.objects.get(id=request.data['student_class'])
+                school_class = SchoolClass.objects.get(id=request.data['school_class'])
             except Exception as e:
-                return Response({'status': 'error', 'error': 'Campus or SchoolClass not found'}, status=status.HTTP_400_BAD_REQUEST)
+                return Response({'status': 'error', 'error': 'Student class not found'}, status=status.HTTP_400_BAD_REQUEST)
 
         school_initials = ''.join([w[0] for w in school.name.strip().split(' ') if w]).upper()
         sidn = f'{school_initials}{str(round(random.random() * 9999999999999999))[:10]}'.lower()
@@ -391,14 +390,14 @@ class StudentView(APIView):
             #     profile = profile_serializer.save(user = user, is_student= True)
             # else:
             #     return Response({'status': 'error', 'error': "An error occurred. Try again later."}, status=status.HTTP_400_BAD_REQUEST)
-            if student_class:
-                student_class_profile,_ = StudentClassProfile.objects.get_or_create(
+            if school_class:
+                school_class_profile,_ = StudentClassProfile.objects.get_or_create(
                     user=user,
                     school=school,
                     is_deleted=False,
                     campus=campus,
                     is_current = True,
-                    student_class=student_class
+                    school_class=school_class
                 )
             student_school_profile,_ = StudentSchoolProfile.objects.get_or_create(
                 user=user,
@@ -435,7 +434,33 @@ class StudentView(APIView):
 
         serialized_profile.save()
         serialized_user.save()
+        school_class = None
+        
+        if request.POST.get('campus'):
+            campus = Campus.objects.get(id=request.data['campus'])
+        if request.POST.get('school'):
+            school = School.objects.get(id=request.data['school'])
+        if request.POST.get('school_class'):
+            try:
 
+                school_class = SchoolClass.objects.get(id=request.data['school_class'])
+            except Exception as e:
+                return Response({'status': 'error', 'error': 'Student class not found'}, status=status.HTTP_400_BAD_REQUEST)
+        if school_class and school:
+            StudentClassProfile.objects.filter(
+                user=student_school_profile.user,
+                school=school,
+                is_deleted=False,
+                is_current = True,
+            ).update(is_current=False)
+            StudentClassProfile.objects.get_or_create(
+                user=student_school_profile.user,
+                school=school,
+                is_deleted=False,
+                campus=campus,
+                is_current = True,
+                school_class=school_class
+            )
         return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
 
     def delete(self, request):
@@ -1018,7 +1043,7 @@ class ClassView(APIView):
         serializer = SchoolClassSerializer(data=request.data, partial = True)
         if serializer.is_valid():
             school_class = serializer.save(created_by=request.user)
-            classroom,_ = Classroom.objects.get_or_create(classroom_class = school_class,user = request.user,school = school_class.school, is_deleted = False)
+            classroom,_ = Classroom.objects.get_or_create(school_class = school_class,user = request.user,school = school_class.school, is_deleted = False)
             classroom.name = f'{school_class.name} - {school_class.school.name or ''} '
             classroom.save()
             return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
@@ -1031,7 +1056,7 @@ class ClassView(APIView):
             return Response({'status': 'error', 'error':'School not found'}, status=status.HTTP_400_BAD_REQUEST)
         try:
             school_class = SchoolClass.objects.get(id=request.data['class_id'], school = school)
-            # Classroom.objects.filter(classroom_class = school_class, is_deleted = False).delete()
+            # Classroom.objects.filter(school_class = school_class, is_deleted = False).delete()
             school_class.delete()
             return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
         except ObjectDoesNotExist:
@@ -1857,7 +1882,7 @@ class GenerateReportView(APIView):
             return Response({'status': 'error', 'error': 'Student profile or academic_cycle not found'}, status=status.HTTP_404_NOT_FOUND)
 
         scores = Score.objects.filter(student_school_profile=ssp, academic_cycle=academic_cycle)
-        report, _ = Report.objects.get_or_create(student_school_profile=ssp, academic_cycle=academic_cycle, defaults={'student_class': ssp.current_class})
+        report, _ = Report.objects.get_or_create(student_school_profile=ssp, academic_cycle=academic_cycle, defaults={'school_class': ssp.current_class})
         report.scores.set(scores)
         report.calculate_totals_and_average()
 
@@ -1897,7 +1922,7 @@ class GenerateReportsForTermView(APIView):
         ssp_qs = StudentSchoolProfile.objects.filter(school=academic_cycle.session.school, is_deleted=False)
         for ssp in ssp_qs:
             scores = Score.objects.filter(student_school_profile=ssp, academic_cycle=academic_cycle)
-            report, _ = Report.objects.get_or_create(student_school_profile=ssp, academic_cycle=academic_cycle, defaults={'student_class': ssp.current_class})
+            report, _ = Report.objects.get_or_create(student_school_profile=ssp, academic_cycle=academic_cycle, defaults={'school_class': ssp.current_class})
             report.scores.set(scores)
             report.calculate_totals_and_average()
             # basic grade mapping

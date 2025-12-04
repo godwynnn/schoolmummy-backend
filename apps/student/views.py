@@ -565,7 +565,7 @@ class Reports( APIView):
 #         report_class = Class.objects.get(id=class_id)
 #         term = Term.objects.get(id=term_id)
 #         scores = Score.objects.filter(
-#             term=term, student=student, student_class=class_id
+#             term=term, student=student, school_class=class_id
 #         )
 #         context["scores"] = scores
 #         context["term"] = term
@@ -581,7 +581,7 @@ class DownloadReport( StudentCheck, TemplateView):
         report_class = Class.objects.get(id=class_id)
         term = Term.objects.get(id=term_id)
         scores = Score.objects.filter(
-            term=term, student=student, student_class=class_id
+            term=term, student=student, school_class=class_id
         )
         context["scores"] = scores
         context["term"] = term

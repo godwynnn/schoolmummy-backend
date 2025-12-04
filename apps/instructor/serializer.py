@@ -211,11 +211,11 @@ class ReportSerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         representation = super().to_representation(instance)
         representation['scores'] = ScoreSerializer(instance.scores,many=True).data
-        representation['class'] = SchoolClassSerializer(instance.student_class,many=False).data
+        representation['class'] = SchoolClassSerializer(instance.school_class,many=False).data
         representation['campus'] = CampusSerializer(instance.student_school_profile.campus,many=False).data
         representation['student_school_profile'] = StudentSchoolProfileSerializer(instance.student_school_profile,many=False).data
         representation['school'] = SchoolSerializer(instance.student_school_profile.campus.school,many=False).data
-        representation['str'] = f'{instance.student_class.section.name} {instance.student_class.index}  {instance.term.name}'
+        representation['str'] = f'{instance.school_class.section.name} {instance.school_class.index}  {instance.term.name}'
         return representation
     
 

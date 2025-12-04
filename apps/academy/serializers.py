@@ -10,7 +10,7 @@ from apps.authentication.serializers import UserSerializer
 from apps.instructor.models import TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
 from apps.pay.models import Invoice
 from apps.student.models import PromotionHistory, Report, Score, Student, StudentSchoolProfile
-from .models import AcademicCycle, Department, Faculty, MediaAsset, TeacherInvite, TestType, Topics, Organization
+from .models import AcademicCycle, Department, Faculty, MediaAsset, StudentClassProfile, TeacherInvite, TestType, Topics, Organization
 
 
 class TeacherInviteSerializer(serializers.ModelSerializer):
@@ -98,8 +98,8 @@ class ScoreSerializer(serializers.ModelSerializer):
             instance.subject, many=False).data
         representation['student'] = StudentSchoolProfileSerializer(
             instance.student_school_profile, many=False).data if instance.student_school_profile else None
-        representation['student_class'] = SchoolClassSerializer(
-            instance.student_class, many=False).data if instance.student_class else None
+        representation['school_class'] = SchoolClassSerializer(
+            instance.school_class, many=False).data if instance.school_class else None
         user = User.objects.get(
             id=instance.student_school_profile.student.user.id) if instance.student_school_profile else None
         representation['first_name'] = user.first_name
@@ -118,15 +118,15 @@ class ReportSerializer(serializers.ModelSerializer):
             instance.scores, many=True).data
         representation['student_school_profile'] = StudentSchoolProfileSerializer(
             instance.student_school_profile, many=False).data
-        representation['class'] = SchoolClassSerializer(
-            instance.student_class, many=False).data
+        representation['school_class'] = SchoolClassSerializer(
+            instance.school_class, many=False).data
         representation['campus'] = CampusSerializer(
             instance.student_school_profile.campus, many=False).data
         representation['academic_cycle'] = AcademicCyleSerializer(
             instance.academic_cycle, many=False).data
         representation['school'] = SchoolSerializer(
             instance.student_school_profile.campus.school, many=False).data
-        representation['str'] = f'{instance.student_class.name}  {instance.academic_cycle.name}'
+        representation['str'] = f'{instance.school_class.name}  {instance.academic_cycle.name}'
         return representation
 
 
@@ -210,12 +210,25 @@ class TeacherClassProfileSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-        representation['class'] = SchoolClassSerializer(
+        representation['school_class'] = SchoolClassSerializer(
             instance.school_class, many=False).data
         representation['subjects'] = SubjectSerializer(
             instance.subjects, many=True).data
         representation['students'] = StudentSchoolProfileSerializer(StudentSchoolProfile.objects.filter(
             campus=instance.campus, current_class=instance.school_class, is_deleted=False), many=True).data
+
+        return representation
+
+class StudentClassProfileSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = StudentClassProfile
+        fields = '__all__'
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        representation['school_class'] = SchoolClassSerializer(
+            instance.school_class, many=False).data
+        representation['user'] = UserSerializer(instance.user).data
 
         return representation
 
@@ -261,6 +274,8 @@ class StudentSchoolProfileSerializer(serializers.ModelSerializer):
             instance.user, many=False).data
         representation['current_class'] = SchoolClassSerializer(
             instance.current_class, many=False).data if instance.current_class else None
+        representation['class_profiles'] = StudentClassProfileSerializer(
+            StudentClassProfile.objects.filter(school = instance.school), many=True).data
         return representation
 
 
