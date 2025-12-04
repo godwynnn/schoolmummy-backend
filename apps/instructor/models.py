@@ -91,11 +91,11 @@ class TeacherClassProfile(models.Model):
     
     
     user = models.ForeignKey(User, models.CASCADE, default=None, blank=True, null=True)
-    school = models.ForeignKey(School,models.SET_NULL,null=True, default='', blank=True,)
+    school = models.ForeignKey(School,models.CASCADE,null=True, default='', blank=True,)
     date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
-    campus = models.ForeignKey(Campus,models.SET_NULL,null=True, blank=True, default='')
+    campus = models.ForeignKey(Campus,models.CASCADE,null=True, blank=True, default='')
     subjects = models.ManyToManyField(Subject, default='',blank=True)
-    school_class = models.ForeignKey(SchoolClass,models.SET_NULL,null=True, default='',blank=True)
+    school_class = models.ForeignKey(SchoolClass,models.CASCADE,null=True, default='',blank=True)
     is_deleted = models.BooleanField(default=False)
 
     class Meta:

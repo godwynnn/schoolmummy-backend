@@ -10,8 +10,8 @@ DAPHNE_CMD = [
     "sms.asgi:application"
 ]
 
-IGNORE_FOLDERS = {"venv", "__pycache__", ".git", "node_modules"}
-IGNORE_FILES = {"db.sqlite3", "db.sqlite3-journal"}
+IGNORE_FOLDERS = {"venv", "__pycache__", ".git", "node_modules",'media','templates'}
+IGNORE_FILES = {"db.sqlite3", "db.sqlite3-journal","127.0.0.1+1.pem", '127.0.0.1+1-key.pem'}
 
 class ReloadHandler(FileSystemEventHandler):
     def on_any_event(self, event):

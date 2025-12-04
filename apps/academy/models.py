@@ -147,6 +147,7 @@ class Lesson(models.Model):
     created_at = models.DateTimeField(auto_now=True)
     created_by = models.ForeignKey(User,on_delete=models.SET_NULL,null=True, default=None)
     file = models.FileField(default='')
+    media = models.ManyToManyField(MediaAsset, blank=True, related_name='lessons')
 
     class Meta:
         ordering = ["index"]
@@ -510,11 +511,11 @@ class StudentClassProfile(models.Model):
         editable=False,
     )
     user = models.ForeignKey(User, models.CASCADE, default='',)
-    school = models.ForeignKey(School,models.SET_NULL,null=True, default='', blank=True,)
-    student_class = models.ForeignKey(SchoolClass,models.SET_NULL,null=True, default='', blank=True,)
+    school = models.ForeignKey(School,models.CASCADE,null=True, default='', blank=True,)
+    school_class = models.ForeignKey(SchoolClass,models.CASCADE,null=True, default='', blank=True,)
     date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
-    campus = models.ForeignKey(Campus,on_delete=models.CASCADE,  blank=True, default=None)
-    department = models.ForeignKey(Department,on_delete=models.CASCADE,  blank=True, default=None)
+    campus = models.ForeignKey(Campus,on_delete=models.CASCADE,  blank=True, null=True, default=None)
+    department = models.ForeignKey(Department,on_delete=models.CASCADE,null=True,  blank=True, default=None)
     is_current = models.BooleanField(default=False)
     is_deleted = models.BooleanField(default=False)
 

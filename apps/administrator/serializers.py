@@ -170,7 +170,7 @@ class ScoreSerializer(serializers.ModelSerializer):
         representation = super().to_representation(instance)
         representation['subject'] = SubjectSerializer(instance.subject,many=False).data
         representation['student'] = StudentSchoolProfileSerializer(instance.student_school_profile,many=False).data if instance.student_school_profile else None
-        representation['student_class'] = SchoolClassSerializer(instance.student_class,many=False).data if instance.student_class else None
+        representation['school_class'] = SchoolClassSerializer(instance.school_class,many=False).data if instance.school_class else None
         user = User.objects.get(id=instance.student_school_profile.student.user.id) if instance.student_school_profile else None
         representation['first_name']=user.first_name
         representation['last_name'] = user.last_name
@@ -256,10 +256,10 @@ class ReportSerializer(serializers.ModelSerializer):
         representation = super().to_representation(instance)
         representation['scores'] = ScoreSerializer(instance.scores,many=True).data
         representation['student_school_profile'] = StudentSchoolProfileSerializer(instance.student_school_profile,many=False).data
-        representation['class'] = SchoolClassSerializer(instance.student_class,many=False).data
+        representation['class'] = SchoolClassSerializer(instance.school_class,many=False).data
         representation['campus'] = CampusSerializer(instance.student_school_profile.campus,many=False).data
         representation['school'] = SchoolSerializer(instance.student_school_profile.campus.school,many=False).data
-        representation['str'] = f'{instance.student_class.name}  {instance.academic_cycle.name}'
+        representation['str'] = f'{instance.school_class.name}  {instance.academic_cycle.name}'
         return representation
     
     

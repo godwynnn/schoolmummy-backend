@@ -3,13 +3,14 @@ from django.shortcuts import render
 from django.utils import timezone
 from django.shortcuts import render
 from django.core.exceptions import ObjectDoesNotExist
+from apps.instructor.models import TeacherClassProfile
 from rest_framework.permissions import IsAuthenticated
 from django.db.models import Q
 from django.template.loader import render_to_string
 from django.shortcuts import get_object_or_404
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
-from apps.academy.models import MediaAsset, Topics
+from apps.academy.models import MediaAsset, StudentClassProfile, Topics
 from apps.classrooms.serializers import AssignmentSerializer, AssignmentSubmissionSerializer, ClassroomProfileSerializer,TopicSerializer, ClassroomSerializer, LessonSerializer, MediaAssetSerializer, MessageSerializer, ModuleSerializer
 from apps.student.models import StudentCourses, StudentSchoolProfile
 from apps.utils.email_sender import resend_sendmail
@@ -219,7 +220,7 @@ class AssignmentListCreateAPIView(APIView):
         assignment_id = request.data["id"]
         school_id = request.data["school"]
         campus_id = request.data["campus"]
-        class_id = request.data["classroom_class"]
+        class_id = request.data["school_class"]
 
         if not assignment_id:
             return Response(
@@ -232,7 +233,7 @@ class AssignmentListCreateAPIView(APIView):
                 id=assignment_id,
                 school=school_id,
                 campus=campus_id,
-                classroom_class=class_id,
+                school_class=class_id,
             )
         except Assignment.DoesNotExist:
             return Response(
@@ -272,8 +273,7 @@ class LessonListCreateAPIView(APIView):
         if serializer.is_valid():
             lesson = serializer.save(created_by = request.user)
             classroom = Classroom.objects.get(id=request.data['classroom_id'])
-            classroom.lesson = lesson
-            classroom.save()    
+            classroom.lessons.add(lesson)   
             return Response(
                 {"status": "success", "lesson": serializer.data},
                 status=status.HTTP_201_CREATED
@@ -647,13 +647,37 @@ class ClassroomsView(APIView):
     permission_classes = ([IsAuthenticated])
 
     def get(self, request):
+        user = request.user
+
+        # Get student classes for this user
+        school_classes = StudentClassProfile.objects.filter(
+            user=user,
+            is_deleted=False
+        ).values_list("school_class", flat=True)
+
+        # Get teacher classes for this user
+        teacher_classes = TeacherClassProfile.objects.filter(
+            user=user,
+            is_deleted=False
+        ).values_list("school_class", flat=True)
+
+        # ONE optimized query to fetch classrooms
         classrooms = Classroom.objects.filter(
             is_deleted=False
         ).filter(
-            Q(user=request.user) | Q(participants=request.user) | Q(admins=request.user)
-        )
-        serialized_classrooms = ClassroomSerializer(classrooms, many=True).data
-        return Response({'status': 'success', 'classrooms': serialized_classrooms, }, status=status.HTTP_200_OK)
+            Q(user=user)
+            | Q(participants=user)
+            | Q(classroom_class__in=school_classes)
+            | Q(classroom_class__in=teacher_classes)
+        ).distinct()
+
+        data = ClassroomSerializer(classrooms, many=True).data
+
+        return Response({
+            "status": "success",
+            "classrooms": data
+        }, status=status.HTTP_200_OK)
+
 
     def post(self, request):
         classroom = ClassroomSerializer(data=request.data)
@@ -740,33 +764,139 @@ class InviteParticipantView(APIView):
     permission_classes = ([IsAuthenticated])
 
     def post(self, request):
-
+        # ==========================================
+        # 0. Get classroom & verify creator
+        # ==========================================
         try:
             classroom_id = request.data['classroom_id']
             classroom = Classroom.objects.get(
-                id=classroom_id, user=request.user, is_deleted=False)
+                id=classroom_id,
+                is_deleted=False
+            )
         except ObjectDoesNotExist:
-            return Response({'status': 'error', 'error': 'Classroom not found'}, status=status.HTTP_404_NOT_FOUND)
-        # try:
-        #     ParticipantInvite.objects.get(classroom=classroom_id,email=email,is_accepted=False,is_rejected=False,is_deleted = False)
-        #     return Response( {'status':'error','error':'You sent an invite already'},status=status.HTTP_400_BAD_REQUEST)
-        # except ObjectDoesNotExist:
+            return Response(
+                {'status': 'error', 'error': 'Classroom not found'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        # ==========================================
+        # 1. Permission check: who can invite?
+        # ==========================================
+        inviter = request.user
+        
+        is_creator = (classroom.user == inviter)
+        is_admin = classroom.admins.filter(id=inviter.id).exists()
+
+        is_teacher = TeacherClassProfile.objects.filter(
+            user=inviter,
+            school_class=classroom.school_class,
+            is_deleted=False
+        ).exists()
+
+        if not (is_creator or is_admin or is_teacher):
+            return Response(
+                {
+                    'status': 'error',
+                    'error': 'Only classroom creator, admins or teachers may invite members'
+                },
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        # ==========================================
+        # 2. Process invited email
+        # ==========================================
+        email = str(request.data.get('participant_email', '')).lower()
+
+        if inviter.email == email:
+            return Response(
+                {'status': 'error', 'error': 'You cannot invite yourself'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        invited_user = User.objects.filter(email=email).first()
+
+        if invited_user:
+            # Already admin?
+            if classroom.admins.filter(id=invited_user.id).exists():
+                return Response(
+                    {'status': 'error', 'error': 'User is already an admin'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            # Already participant?
+            if classroom.participants.filter(id=invited_user.id).exists():
+                return Response(
+                    {'status': 'error', 'error': 'User is already a participant'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            # Already a student?
+            if StudentClassProfile.objects.filter(
+                user=invited_user,
+                school_class=classroom.school_class,
+                is_deleted=False
+            ).exists():
+                return Response(
+                    {'status': 'error', 'error': 'User is already a student of this class'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            # Already a teacher?
+            if TeacherClassProfile.objects.filter(
+                user=invited_user,
+                school_class=classroom.school_class,
+                is_deleted=False
+            ).exists():
+                return Response(
+                    {'status': 'error', 'error': 'User is already a teacher of this class'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+        # ==========================================
+        # 3. Prevent duplicate invites
+        # ==========================================
+        if ParticipantInvite.objects.filter(
+            classroom=classroom,
+            email=email,
+            is_accepted=False,
+            is_rejected=False,
+            is_deleted=False
+        ).exists():
+            return Response(
+                {'status': 'error', 'error': 'An invite has already been sent to this email'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # ==========================================
+        # 4. Create and send invite
+        # ==========================================
         try:
-            email = str(request.data['participant_email']).lower()
-            participant_invite = ParticipantInvite.objects.create(
-                email=email, classroom=classroom, invited_by=request.user)
+            invite = ParticipantInvite.objects.create(
+                email=email,
+                classroom=classroom,
+                invited_by=inviter
+            )
+
             invite_email_template = 'classrooms/participant_invite_email.html'
-            context = {}
-            # context['participant'] = participant
-            context['classroom'] = classroom
-            context['url'] = f'{settings.HOST_URL}/classroom/{classroom.id}'
+            context = {
+                'classroom': classroom,
+                'url': f'{settings.HOST_URL}/classroom/{classroom.id}'
+            }
             message = render_to_string(invite_email_template, context)
             subject = "Classroom Invitation - SchoolMummy"
-            threading.Thread(target=resend_sendmail, args=(
-                subject, [email], message,)).start()
-            return Response({'status': 'success', }, status=status.HTTP_202_ACCEPTED)
+
+            threading.Thread(
+                target=resend_sendmail,
+                args=(subject, [email], message,)
+            ).start()
+
+            return Response({'status': 'success'}, status=status.HTTP_202_ACCEPTED)
+
         except Exception as e:
-            return Response({'status': 'error', 'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {'status': 'error', 'error': str(e)},
+                status=status.HTTP_400_BAD_REQUEST
+            )
 
 
 class StudentClassroomProfileView(APIView):

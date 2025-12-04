@@ -11,7 +11,7 @@ def upload_class_message_files(instance, filename):
  
     return os.path.join('classroom\\attachments\\'+instance.school.name+ 
                         '\\'+instance.campus.name+ 
-                        '\\' +str(instance.classroom_class.section.name) + '-' +str(instance.classroom_class.index) + '\\', filename)
+                        '\\' +str(instance.school_class.section.name) + '-' +str(instance.school_class.index) + '\\', filename)
 
 def upload_classroom_files(instance, filename):
     """ this function has to return the location to upload the file """
@@ -29,19 +29,19 @@ class Classroom(models.Model):
         editable=False,
     )
     name = models.CharField(max_length=100, default='',blank=True)
-    school = models.ForeignKey(School, models.DO_NOTHING, default=None, blank=True, null=True)
-    campus = models.ForeignKey(Campus, models.DO_NOTHING, default=None, blank=True, null=True)
-    classroom_class = models.ForeignKey(SchoolClass, models.DO_NOTHING, default=None, blank=True, null=True,related_name='classroom_class')
+    school = models.ForeignKey(School, models.CASCADE, default=None, blank=True, null=True)
+    campus = models.ForeignKey(Campus, models.CASCADE, default=None, blank=True, null=True)
+    school_class = models.ForeignKey(SchoolClass, models.CASCADE, default=None, blank=True, null=True,related_name='school_class')
     session = models.ForeignKey(Session, models.DO_NOTHING, default=None, blank=True, null=True)
     academic_cycle = models.ForeignKey(AcademicCycle, models.DO_NOTHING, default=None, blank=True, null=True)
-    user = models.ForeignKey(User, models.SET_NULL, default=None,null=True)
+    user = models.ForeignKey(User, models.CASCADE, default=None,null=True)
     participants = models.ManyToManyField(User, default=None, blank=True,related_name='participants')
     admins = models.ManyToManyField(User, default=None, blank=True,related_name='classrooms')
     date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
     link = models.TextField(default=None,max_length=1000,blank=True, null=True)
     is_deleted = models.BooleanField(default=False)
     topics = models.ManyToManyField(Topics, default=None,blank=True)
-    lesson = models.ForeignKey(Lesson, models.DO_NOTHING, default=None, blank=True, null=True, related_name='classrooms')
+    lessons = models.ManyToManyField(Lesson, default=None, blank=True, related_name='classrooms')
 
     class Meta:
         
@@ -76,8 +76,8 @@ class Messages(models.Model):
         default=generate_custom_id,
         editable=False,
     )
-    school = models.ForeignKey(School, models.DO_NOTHING, default=None, blank=True, null=True)
-    classroom_class = models.ForeignKey(SchoolClass, models.DO_NOTHING, default=None, blank=True, null=True)
+    school = models.ForeignKey(School, models.CASCADE, default=None, blank=True, null=True)
+    school_class = models.ForeignKey(SchoolClass, models.CASCADE, default=None, blank=True, null=True)
     campus = models.ForeignKey(Campus, models.DO_NOTHING, default=None, blank=True, null=True)
     sender = models.ForeignKey(User, models.CASCADE, default=None, blank=True, null=True)
     academic_cycle = models.ForeignKey(AcademicCycle, models.DO_NOTHING, default=None, blank=True, null=True)
@@ -112,7 +112,7 @@ class Assignment(models.Model):
         default=generate_custom_id,
         editable=False,
     )
-    classroom_class = models.ForeignKey(
+    school_class = models.ForeignKey(
         SchoolClass, on_delete=models.CASCADE, null=True,default=None, related_name="assignments"
     )
     classroom = models.ForeignKey(
@@ -151,7 +151,7 @@ class AssignmentSubmission(models.Model):
     text = models.TextField(blank=True)
     attachment = models.FileField(upload_to=upload_classroom_files, blank=True, null=True)
     date_time_added = models.DateTimeField(auto_now=True)
-    classroom_class = models.ForeignKey(
+    school_class = models.ForeignKey(
         SchoolClass, on_delete=models.CASCADE, related_name="school_assignment_submissions", default=None, null=True,
     )
     classroom = models.ForeignKey(

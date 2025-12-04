@@ -177,7 +177,7 @@ class Scores(APIView):
         term_id = request.GET.get('term_id')
         subject_id = request.GET.get('subject_id')
         class_id = request.GET.get('class_id')
-        scores = ScoreSerializer(Score.objects.filter(term=term_id,student_class=class_id, student_school_profile__is_deleted = False),many=True).data
+        scores = ScoreSerializer(Score.objects.filter(term=term_id,school_class=class_id, student_school_profile__is_deleted = False),many=True).data
         return Response({'scores':scores,'status':'success'})
     
     def post(self,request):
@@ -197,10 +197,10 @@ class Scores(APIView):
                 else:
                     error = str(e)
                 return Response({'status':'error','error':str(error)}, status=status.HTTP_400_BAD_REQUEST)
-            report = Report.objects.get_or_create(student_school_profile=student_school_profile,term=score.term,student_class=score.student_class)[0]
+            report = Report.objects.get_or_create(student_school_profile=student_school_profile,term=score.term,school_class=score.school_class)[0]
             if score not in report.scores.all():
                 report.scores.add(score)
-            scores = ScoreSerializer(Score.objects.filter(student_class = score.student_class,term=score.term, student_school_profile__is_deleted = False),many=True).data
+            scores = ScoreSerializer(Score.objects.filter(school_class = score.school_class,term=score.term, student_school_profile__is_deleted = False),many=True).data
             return Response({'status':'success','scores':scores},status=status.HTTP_200_OK)
         else:
             print(score.errors)
@@ -218,7 +218,7 @@ class Scores(APIView):
                 else:
                     error = str(e)
                 return Response({'status':'error','error':error})
-            scores = ScoreSerializer(Score.objects.filter(student_class = score.student_class,term=score.term, student_school_profile__is_deleted = False),many=True).data
+            scores = ScoreSerializer(Score.objects.filter(school_class = score.school_class,term=score.term, student_school_profile__is_deleted = False),many=True).data
             return Response({'status':'success','scores':scores})
         else:
             return Response({'status':'error','error':score.errors})
@@ -227,7 +227,7 @@ class Scores(APIView):
         try:
             score = Score.objects.get(id=request.data['id'])
             score.delete()
-            scores = ScoreSerializer(Score.objects.filter(student_class = score.student_class,term=score.term, student_school_profile__is_deleted = False),many=True).data
+            scores = ScoreSerializer(Score.objects.filter(school_class = score.school_class,term=score.term, student_school_profile__is_deleted = False),many=True).data
             return Response({'status':'success','scores':scores})
         except ObjectDoesNotExist:
         
@@ -295,7 +295,7 @@ class UploadScores( APIView):
         wb = openpyxl.load_workbook(score_template).active
         wb_data = list(wb.rows)[1:]
         subject = Subject.objects.get(id=subject_id)
-        student_class =  SchoolClass.objects.get(id=class_id)
+        school_class =  SchoolClass.objects.get(id=class_id)
         term = Term.objects.get(is_current = True)
         context['term'] = term
 
@@ -304,20 +304,20 @@ class UploadScores( APIView):
             try:
                 student = Student.objects.get(sidn = row[0].value)
                 try:
-                    score = Score.objects.get(student_class = student_class,term=term, subject= subject,student=student )
+                    score = Score.objects.get(school_class = school_class,term=term, subject= subject,student=student )
                     score.delete()
-                    Score.objects.create(student_class = student_class,term=term, subject= subject, student=student,ca = row[3].value,
+                    Score.objects.create(school_class = school_class,term=term, subject= subject, student=student,ca = row[3].value,
                                         test=row[4].value,exam=row[5].value)
                 except ObjectDoesNotExist:
-                    Score.objects.create(student_class = student_class,term=term, subject= subject, student=student,ca = row[3].value,
+                    Score.objects.create(school_class = school_class,term=term, subject= subject, student=student,ca = row[3].value,
                                         test=row[4].value,exam=row[5].value)
             except ObjectDoesNotExist:
                 pass
         term = Term.objects.get(is_current = True)
-        scores = Score.objects.filter(student_class = class_id,subject = subject_id,term = term )
+        scores = Score.objects.filter(school_class = class_id,subject = subject_id,term = term )
         context['scores'] = scores
         context['subject'] = subject
-        context['class'] = student_class
+        context['class'] = school_class
 
         template = 'instructor/score_items.html'
         scores_html  = render_to_string(template,context,request)

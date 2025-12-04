@@ -206,7 +206,7 @@ class ClassSubjectScoreView(InstructorCheck, TemplateView):
         try:
             subject = Subject.objects.get(teacher=request.user,id = subject_id)
             context['subject'] = subject
-            scores = Score.objects.filter(subject = subject,term=term,student_class = current_class)
+            scores = Score.objects.filter(subject = subject,term=term,school_class = current_class)
             context['scores'] = scores
         except ObjectDoesNotExist:
             current_class = ''
@@ -236,7 +236,7 @@ class ClassScoreView(InstructorCheck, TemplateView):
         default_subject = teacher_subjects.first()
         context['subject'] =  default_subject
         context['subjects'] = teacher_subjects
-        scores = Score.objects.filter(subject = default_subject,term=term,student_class = current_class)
+        scores = Score.objects.filter(subject = default_subject,term=term,school_class = current_class)
         context['scores'] = scores
         context['title'] = f' {current_class.name} Scores - {current_class.name} | Algoridm Academy'        
         context['term'] = term
@@ -269,7 +269,7 @@ class ClassScoreContentsView(InstructorCheck, TemplateView):
         else:
             subject = teacher_subjects.first()
         context['subject'] =  subject
-        scores = Score.objects.filter(subject = subject,term=term,student_class = current_class)
+        scores = Score.objects.filter(subject = subject,term=term,school_class = current_class)
         context['scores'] = scores
         context['term'] = term
         context['class'] = current_class
@@ -305,7 +305,7 @@ class Scores(APIView):
         term_id = request.GET.get('term_id')
         subject_id = request.GET.get('subject_id')
         class_id = request.GET.get('class_id')
-        scores = ScoreSerializer(Score.objects.filter(term=term_id,student_class=class_id),many=True).data
+        scores = ScoreSerializer(Score.objects.filter(term=term_id,school_class=class_id),many=True).data
         return Response({'scores':scores,'status':'success'})
     
     def post(self,request):
@@ -320,10 +320,10 @@ class Scores(APIView):
                     error = str(e)
                 return Response({'status':'error','error':str(error)}, status=status.HTTP_400_BAD_REQUEST)
 
-            result = Result.objects.get_or_create(student=score.student,term=score.term,student_class=score.student_class)[0]
+            result = Result.objects.get_or_create(student=score.student,term=score.term,school_class=score.school_class)[0]
             if score not in result.scores.all():
                 result.scores.add(score)
-            scores = ScoreSerializer(Score.objects.filter(student_class = score.student_class,term=score.term),many=True).data
+            scores = ScoreSerializer(Score.objects.filter(school_class = score.school_class,term=score.term),many=True).data
             return Response({'status':'success','scores':scores},status=status.HTTP_200_OK)
         else:
             return Response({'status':'error','error':str(score.errors)}, status=status.HTTP_400_BAD_REQUEST)
@@ -340,7 +340,7 @@ class Scores(APIView):
                 else:
                     error = str(e)
                 return Response({'status':'error','error':error})
-            scores = ScoreSerializer(Score.objects.filter(student_class = score.student_class,term=score.term),many=True).data
+            scores = ScoreSerializer(Score.objects.filter(school_class = score.school_class,term=score.term),many=True).data
             return Response({'status':'success','scores':scores})
         else:
             return Response({'status':'error','error':score.errors})
@@ -349,7 +349,7 @@ class Scores(APIView):
         try:
             score = Score.objects.get(id=request.data['id'])
             score.delete()
-            scores = ScoreSerializer(Score.objects.filter(student_class = score.student_class,term=score.term),many=True).data
+            scores = ScoreSerializer(Score.objects.filter(school_class = score.school_class,term=score.term),many=True).data
             return Response({'status':'success','scores':scores})
         except ObjectDoesNotExist:
         
@@ -459,7 +459,7 @@ class UploadScores( APIView):
         wb = openpyxl.load_workbook(score_template).active
         wb_data = list(wb.rows)[1:]
         subject = Subject.objects.get(id=subject_id)
-        student_class =  Class.objects.get(id=class_id)
+        school_class =  Class.objects.get(id=class_id)
         term = Term.objects.get(is_current = True)
         context['term'] = term
 
@@ -468,20 +468,20 @@ class UploadScores( APIView):
             try:
                 student = Student.objects.get(sidn = row[0].value)
                 try:
-                    score = Score.objects.get(student_class = student_class,term=term, subject= subject,student=student )
+                    score = Score.objects.get(school_class = school_class,term=term, subject= subject,student=student )
                     score.delete()
-                    Score.objects.create(student_class = student_class,term=term, subject= subject, student=student,ca = row[3].value,
+                    Score.objects.create(school_class = school_class,term=term, subject= subject, student=student,ca = row[3].value,
                                         test=row[4].value,exam=row[5].value)
                 except ObjectDoesNotExist:
-                    Score.objects.create(student_class = student_class,term=term, subject= subject, student=student,ca = row[3].value,
+                    Score.objects.create(school_class = school_class,term=term, subject= subject, student=student,ca = row[3].value,
                                         test=row[4].value,exam=row[5].value)
             except ObjectDoesNotExist:
                 pass
         term = Term.objects.get(is_current = True)
-        scores = Score.objects.filter(student_class = class_id,subject = subject_id,term = term )
+        scores = Score.objects.filter(school_class = class_id,subject = subject_id,term = term )
         context['scores'] = scores
         context['subject'] = subject
-        context['class'] = student_class
+        context['class'] = school_class
 
         template = 'instructor/score_items.html'
         scores_html  = render_to_string(template,context,request)

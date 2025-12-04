@@ -237,7 +237,7 @@ class Score(models.Model):
     grade = models.CharField(default='',blank=True,max_length=10)
     comment= models.CharField(default='',max_length=200,blank=True)
     academic_cycle = models.ForeignKey(AcademicCycle, models.CASCADE, default=None, blank=True, null=True)
-    student_class = models.ForeignKey(SchoolClass,on_delete=models.SET_NULL,null=True,default=None)
+    school_class = models.ForeignKey(SchoolClass,on_delete=models.SET_NULL,null=True,default=None)
 
 
     # @property
@@ -343,7 +343,7 @@ class Report(models.Model):
     student_school_profile = models.ForeignKey(StudentSchoolProfile,on_delete=models.SET_NULL,null=True,default=None)
     scores = models.ManyToManyField(Score,default='')
     academic_cycle = models.ForeignKey(AcademicCycle, models.CASCADE, default=None, blank=True, null=True)
-    student_class = models.ForeignKey(SchoolClass,on_delete=models.SET_NULL,null=True,blank=True,default=None)
+    school_class = models.ForeignKey(SchoolClass,on_delete=models.SET_NULL,null=True,blank=True,default=None)
     comment= models.CharField(default='',max_length=200,blank=True)
     pin = models.ForeignKey(ReportPin,on_delete=models.SET_NULL,null=True,blank=True,default=None)
     days_present = models.IntegerField(default=0)
