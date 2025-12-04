@@ -274,7 +274,7 @@ class CreateQuestionsByAiView(APIView):
                         i+=1
                 test.save()
 
-            print(test.topics.all())
+            # print(test.topics.all())
             if len(test.topics.all())>0:
                 ques_per_each=math.ceil(test.no_of_questions/len(test.topics.all()))
 
@@ -284,6 +284,7 @@ class CreateQuestionsByAiView(APIView):
                         question_exist=Question.objects.filter(topic=topic)
                         # if topic not in [x.topic for x in Question.objects.all()]:
                         if not question_exist.exists():
+                            print('ok')
                             prompt=f'Generate {ques_per_each} {test.subject} for {test.school_class.name} related to {topic.title},'
                             if test.description not in [None,' ']:
                                 prompt+=f', {test.description}'

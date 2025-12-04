@@ -19,6 +19,7 @@ class Quiz(BaseModel):
     answer:str
 
 def generate_from_prompt(prompt):
+        print(prompt)
      
         response = client.models.generate_content(
             model="gemini-2.5-flash",
