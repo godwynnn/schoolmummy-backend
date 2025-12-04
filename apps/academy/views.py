@@ -6,6 +6,7 @@ from django.template.loader import render_to_string
 from django.contrib import messages
 from django.shortcuts import get_object_or_404
 from django.db.models import Q
+from apps.classrooms.models import Classroom
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.views import APIView
@@ -27,7 +28,6 @@ from apps.administrator.serializers import (
     ReportPinSerializer, ReportSerializer as AdminReportSerializer, ScoreSerializer as AdminScoreSerializer
 )
 from apps.authentication.serializers import UserSerializer
-from apps.classrooms.models import Classroom
 from apps.instructor.serializer import JoinRequestSerializer
 
 from apps.administrator.models import Administrator
@@ -612,11 +612,8 @@ class AssignTeacherToClass(APIView):
             school_class = SchoolClass.objects.get(id=class_id)
             TeacherClassProfile.objects.get_or_create(school=school if school else None, campus=campus if campus else None, 
                                                       user=teacher, school_class=school_class, is_deleted = False)
-            classroom,_ = Classroom.objects.get_or_create(classroom_class = school_class,user = request.user,school = school,campus = campus, is_deleted = False)
-            classroom.name = f'{school_class.name} - {school.name or ''} {'(' + campus.name +')' if campus else ''}'
-            classroom.save()
-            if teacher not in classroom.admins.all():
-                classroom.admins.add(teacher_school_profile.user)
+            # if teacher not in classroom.admins.all():
+            #     classroom.admins.add(teacher_school_profile.user)
         return Response({'status': 'success', 'profiles': get_all_school_profiles(request)})
 
 
@@ -896,7 +893,7 @@ class InviteTeacherView(APIView):
         # except ObjectDoesNotExist:
         teacher_invite = TeacherInvite.objects.get_or_create(email=email, school=school, invited_by=request.user,is_accepted=False, is_rejected=False, is_deleted=False)[0]
         invite_email_template = 'administrator/teacher_invite_email.html'
-        context = {'school': school, 'url': f'{settings.HOST_URL}/schools/invite/{teacher_invite.id}'}
+        context = {'school': school, 'url': f'{settings.HOST_URL}/business/school/invite/{teacher_invite.id}'}
         message = render_to_string(invite_email_template, context)
         subject = "School Invitation - SchoolMummy"
         threading.Thread(target=resend_sendmail, args=(subject, [email], message,)).start()
@@ -1018,12 +1015,13 @@ class ClassView(APIView):
     permission_classes = ([IsAuthenticated])
 
     def post(self, request):
-        print(request.data)
         serializer = SchoolClassSerializer(data=request.data, partial = True)
         if serializer.is_valid():
-            serializer.save(created_by=request.user)
+            school_class = serializer.save(created_by=request.user)
+            classroom,_ = Classroom.objects.get_or_create(classroom_class = school_class,user = request.user,school = school_class.school, is_deleted = False)
+            classroom.name = f'{school_class.name} - {school_class.school.name or ''} '
+            classroom.save()
             return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
-        print(serializer.errors)
         return Response({'status': 'error', 'error': str(serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
 
     def delete(self, request):
@@ -1032,7 +1030,9 @@ class ClassView(APIView):
         except ObjectDoesNotExist:
             return Response({'status': 'error', 'error':'School not found'}, status=status.HTTP_400_BAD_REQUEST)
         try:
-            SchoolClass.objects.get(id=request.data['class_id'], school = school).delete()
+            school_class = SchoolClass.objects.get(id=request.data['class_id'], school = school)
+            # Classroom.objects.filter(classroom_class = school_class, is_deleted = False).delete()
+            school_class.delete()
             return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
         except ObjectDoesNotExist:
             return Response({'status': 'error', 'error':'Class not found'}, status=status.HTTP_400_BAD_REQUEST)

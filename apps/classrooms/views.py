@@ -3,13 +3,14 @@ from django.shortcuts import render
 from django.utils import timezone
 from django.shortcuts import render
 from django.core.exceptions import ObjectDoesNotExist
+from apps.instructor.models import TeacherClassProfile
 from rest_framework.permissions import IsAuthenticated
 from django.db.models import Q
 from django.template.loader import render_to_string
 from django.shortcuts import get_object_or_404
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
-from apps.academy.models import MediaAsset, Topics
+from apps.academy.models import MediaAsset, StudentClassProfile, Topics
 from apps.classrooms.serializers import AssignmentSerializer, AssignmentSubmissionSerializer, ClassroomProfileSerializer,TopicSerializer, ClassroomSerializer, LessonSerializer, MediaAssetSerializer, MessageSerializer, ModuleSerializer
 from apps.student.models import StudentCourses, StudentSchoolProfile
 from apps.utils.email_sender import resend_sendmail
@@ -646,13 +647,37 @@ class ClassroomsView(APIView):
     permission_classes = ([IsAuthenticated])
 
     def get(self, request):
+        user = request.user
+
+        # Get student classes for this user
+        student_classes = StudentClassProfile.objects.filter(
+            user=user,
+            is_deleted=False
+        ).values_list("student_class", flat=True)
+
+        # Get teacher classes for this user
+        teacher_classes = TeacherClassProfile.objects.filter(
+            user=user,
+            is_deleted=False
+        ).values_list("school_class", flat=True)
+
+        # ONE optimized query to fetch classrooms
         classrooms = Classroom.objects.filter(
             is_deleted=False
         ).filter(
-            Q(user=request.user) | Q(participants=request.user) | Q(admins=request.user)
-        )
-        serialized_classrooms = ClassroomSerializer(classrooms, many=True).data
-        return Response({'status': 'success', 'classrooms': serialized_classrooms, }, status=status.HTTP_200_OK)
+            Q(user=user)
+            | Q(participants=user)
+            | Q(classroom_class__in=student_classes)
+            | Q(classroom_class__in=teacher_classes)
+        ).distinct()
+
+        data = ClassroomSerializer(classrooms, many=True).data
+
+        return Response({
+            "status": "success",
+            "classrooms": data
+        }, status=status.HTTP_200_OK)
+
 
     def post(self, request):
         classroom = ClassroomSerializer(data=request.data)

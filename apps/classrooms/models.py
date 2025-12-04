@@ -29,12 +29,12 @@ class Classroom(models.Model):
         editable=False,
     )
     name = models.CharField(max_length=100, default='',blank=True)
-    school = models.ForeignKey(School, models.DO_NOTHING, default=None, blank=True, null=True)
-    campus = models.ForeignKey(Campus, models.DO_NOTHING, default=None, blank=True, null=True)
-    classroom_class = models.ForeignKey(SchoolClass, models.DO_NOTHING, default=None, blank=True, null=True,related_name='classroom_class')
+    school = models.ForeignKey(School, models.CASCADE, default=None, blank=True, null=True)
+    campus = models.ForeignKey(Campus, models.CASCADE, default=None, blank=True, null=True)
+    classroom_class = models.ForeignKey(SchoolClass, models.CASCADE, default=None, blank=True, null=True,related_name='classroom_class')
     session = models.ForeignKey(Session, models.DO_NOTHING, default=None, blank=True, null=True)
     academic_cycle = models.ForeignKey(AcademicCycle, models.DO_NOTHING, default=None, blank=True, null=True)
-    user = models.ForeignKey(User, models.SET_NULL, default=None,null=True)
+    user = models.ForeignKey(User, models.CASCADE, default=None,null=True)
     participants = models.ManyToManyField(User, default=None, blank=True,related_name='participants')
     admins = models.ManyToManyField(User, default=None, blank=True,related_name='classrooms')
     date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
@@ -76,8 +76,8 @@ class Messages(models.Model):
         default=generate_custom_id,
         editable=False,
     )
-    school = models.ForeignKey(School, models.DO_NOTHING, default=None, blank=True, null=True)
-    classroom_class = models.ForeignKey(SchoolClass, models.DO_NOTHING, default=None, blank=True, null=True)
+    school = models.ForeignKey(School, models.CASCADE, default=None, blank=True, null=True)
+    classroom_class = models.ForeignKey(SchoolClass, models.CASCADE, default=None, blank=True, null=True)
     campus = models.ForeignKey(Campus, models.DO_NOTHING, default=None, blank=True, null=True)
     sender = models.ForeignKey(User, models.CASCADE, default=None, blank=True, null=True)
     academic_cycle = models.ForeignKey(AcademicCycle, models.DO_NOTHING, default=None, blank=True, null=True)
