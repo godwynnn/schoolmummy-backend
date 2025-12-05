@@ -106,10 +106,11 @@ class TestData(APIView):
             organization_id=request.data.get('organization',None)
             max_age=request.data.get('max_age',None)
             min_age=request.data.get('min_age',None)
-            competition_date=request.data.get('competition_date',None)
-            application_deadline=request.data.get('application_deadline',None)
+            competition_date=request.data.get('competitionDate',None)
+            application_deadline=request.data.get('applicationDeadline',None)
             emails=request.data.get('participant_emails',None)
             invites_only=request.data.get('invites_only',False)
+            print(application_deadline)
 
 
 
