@@ -249,6 +249,7 @@ class CreateQuestionsByAiView(APIView):
             data=[]
             no_of_questions=request.data.get('numQuestions',1)
             topics=request.data.get('topics',None)
+            description=request.data.get('description',None)
 
             test.no_of_questions=int(no_of_questions)
             if topics is not None:
@@ -285,9 +286,9 @@ class CreateQuestionsByAiView(APIView):
                         # if topic not in [x.topic for x in Question.objects.all()]:
                         if not question_exist.exists():
                             print('ok')
-                            prompt=f'Generate {ques_per_each} {test.subject} for {test.school_class.name} related to {topic.title},'
+                            prompt=f'Generate {ques_per_each} {test.subject} question(s) related to {topic.title},'
                             if test.description not in [None,' ']:
-                                prompt+=f', {test.description}'
+                                prompt+=f', {description}'
                                                                             
                             res,raw_reponse=generate_from_prompt(prompt)
                             for item in res:
@@ -319,7 +320,7 @@ class CreateQuestionsByAiView(APIView):
                                         test.questions.add(question)
                                         data.append(QuestionSerializer(question).data)
                                     else:
-                                        prompt=f'Generate {ques_per_each} {test.subject} for {test.school_class.name} related to {topic.title},'
+                                        prompt=f'Generate {ques_per_each} {test.subject} question(s) related to {topic.title},'
                                         res,raw_reponse=generate_from_prompt(prompt)
                                         for item in res:
                                             if len(data) >= test.no_of_questions:
@@ -341,9 +342,9 @@ class CreateQuestionsByAiView(APIView):
                     
 
             else:
-                prompt=f'Generate {test.no_of_questions} {test.subject} questions for {test.school_class.name}'
+                prompt=f'Generate {test.no_of_questions} {test.subject} question(s)'
                 if test.description not in [None,' ']:
-                    prompt+=f', {test.description}'
+                    prompt+=f', {description}'
                 
                 res,raw_reponse=generate_from_prompt(prompt)
                 print(res)
