@@ -19,7 +19,6 @@ class Quiz(BaseModel):
     answer:str
 
 def generate_from_prompt(prompt):
-        print(prompt)
      
         response = client.models.generate_content(
             model="gemini-2.5-flash",
@@ -88,6 +87,27 @@ def generate_Analytics_report(prompt):
         "response_schema": AnalyticsResponse
         },
     )
+    data = json.loads(response.text)
+
+    return data,response.text
+
+
+
+class Assist(BaseModel):
+    text: str
+    options: list[str]
+    
+
+def ai_assistance(prompt):
+    response = client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=prompt,
+            config={
+                "response_mime_type": "application/json",
+                "response_schema": Assist
+            },
+        )
+
     data = json.loads(response.text)
 
     return data,response.text

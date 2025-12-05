@@ -142,3 +142,24 @@ class GenerateWithAI(APIView):
         response = requests.post(API_URL, headers=headers, json=payload)
 
         return Response({'data':response.json()})
+    
+
+
+class AiAssistanceView(APIView):
+    def post(self,request):
+        text=request.data.get('prompt')
+        print(text)
+        try:
+            prompt= f'Give a suggestion or re-phrase this {text}'
+            res, raw_reponse=ai_assistance(prompt)
+            print(res)
+
+            return Response({
+                'data': res,
+                'status':'success'
+            }, status=status.HTTP_200_OK)
+
+
+        except Exception as e:
+            return Response({'status': 'failed', 'error': f'error occured at {e}'}, status=status.HTTP_400_BAD_REQUEST)
+            
