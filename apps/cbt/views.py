@@ -275,7 +275,7 @@ class CreateQuestionsByAiView(APIView):
                         i+=1
                 test.save()
 
-            # print(test.topics.all())
+            print(description)
             if len(test.topics.all())>0:
                 ques_per_each=math.ceil(test.no_of_questions/len(test.topics.all()))
 
@@ -287,7 +287,7 @@ class CreateQuestionsByAiView(APIView):
                         if not question_exist.exists():
                             print('ok')
                             prompt=f'Generate {ques_per_each} {test.subject} question(s) related to {topic.title},'
-                            if test.description not in [None,' ']:
+                            if description not in [None,' ']:
                                 prompt+=f', {description}'
                                                                             
                             res,raw_reponse=generate_from_prompt(prompt)
@@ -343,7 +343,7 @@ class CreateQuestionsByAiView(APIView):
 
             else:
                 prompt=f'Generate {test.no_of_questions} {test.subject} question(s)'
-                if test.description not in [None,' ']:
+                if description not in [None,' ']:
                     prompt+=f', {description}'
                 
                 res,raw_reponse=generate_from_prompt(prompt)
