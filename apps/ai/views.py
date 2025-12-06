@@ -8,8 +8,6 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from .serializers import *
 from .paginator import CustomPagination
 from .utils import *
-import os
-from huggingface_hub import InferenceClient
 import requests
 
 # client = InferenceClient(
@@ -150,7 +148,7 @@ class AiAssistanceView(APIView):
         text=request.data.get('prompt')
         print(text)
         try:
-            prompt= f'Give a suggestion or re-phrase this {text}'
+            prompt= f'{text}. Write not more than 200 words. You can insert paragraphs with new line character'
             res, raw_reponse=ai_assistance(prompt)
             print(res)
 

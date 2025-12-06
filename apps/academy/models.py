@@ -140,8 +140,8 @@ class SchoolClass(models.Model):
 class Lesson(models.Model):
     id = models.CharField(primary_key=True, max_length=50, default=generate_custom_id, editable=False)
     index = models.IntegerField(default=0)
-    description = models.TextField(max_length=1000, default='',)
-    instruction = models.TextField(max_length=1000, default='',)
+    description = models.TextField(max_length=5000, default='',)
+    instruction = models.TextField(max_length=5000, default='',)
     content = models.TextField(max_length=5000, default='',)
     title = models.CharField(max_length=100)   # e.g. "Primary 1"
     created_at = models.DateTimeField(auto_now=True)

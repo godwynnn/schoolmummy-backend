@@ -24,7 +24,12 @@ from rest_framework.views import APIView, status
 class CustomLoginRequiredMixin(LoginRequiredMixin):
     redirect_field_name = 'go_to'
 
-
+def getClassroom(classroom_id):
+    try:
+        return ClassroomSerializer(Classroom.objects.get(id=classroom_id)).data
+    except Exception:
+        return False
+    
 def contextObj(request):
 
     data = {}
@@ -275,7 +280,7 @@ class LessonListCreateAPIView(APIView):
             classroom = Classroom.objects.get(id=request.data['classroom_id'])
             classroom.lessons.add(lesson)   
             return Response(
-                {"status": "success", "lesson": serializer.data},
+                {"status": "success", "lesson": serializer.data, 'classroom':getClassroom(request.data['classroom_id'])},
                 status=status.HTTP_201_CREATED
             )
         else:
@@ -310,7 +315,7 @@ class LessonListCreateAPIView(APIView):
         if serializer.is_valid():
             serializer.save()
             return Response(
-                {"status": "success", "lesson": serializer.data},
+                {"status": "success", "lesson": serializer.data, 'classroom':getClassroom(request.data['classroom_id'])},
                 status=status.HTTP_200_OK,
             )
         return Response(
@@ -318,6 +323,13 @@ class LessonListCreateAPIView(APIView):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
+    def delete(self, request):
+        try:
+            Lesson.objects.get(
+                id=request.data['lesson_id']).delete()
+            return Response({'status': 'success', 'classroom': getClassroom(request.data['classroom_id'])}, status=status.HTTP_200_OK)
+        except ObjectDoesNotExist:
+            return Response({'status': 'error', 'error': 'Lesson not found'}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class TopicListCreateAPIView(APIView):
@@ -372,23 +384,24 @@ class TopicListCreateAPIView(APIView):
         )
 
         if serializer.is_valid():
-            serializer.save()
-            images = request.FILES.getlist("media[]")
-            print(images)
-            for img in images:
-                asset = MediaAsset.objects.create(
-                    file=img,
-                    media_type=MediaAsset.MediaType.IMAGE,
-                )
-                topic.media.add(asset)
             return Response(
-                {"status": "success", "topic": serializer.data},
+                {"status": "success", "topic": serializer.data,'classroom':getClassroom(request.data['classroom_id'])},
                 status=status.HTTP_200_OK,
             )
         return Response(
             {"status": "error", "error": str(serializer.errors)},
             status=status.HTTP_400_BAD_REQUEST,
         )
+
+
+    def delete(self, request):
+        try:
+            Topics.objects.get(
+                id=request.data['topic_id']).delete()
+            return Response({'status': 'success', 'classroom': getClassroom(request.data['classroom_id'])}, status=status.HTTP_200_OK)
+        except ObjectDoesNotExist:
+            return Response({'status': 'error', 'error': 'Topic not found'}, status=status.HTTP_400_BAD_REQUEST)
+
 
 class ModuleListCreateAPIView(APIView):
     permission_classes = [IsAuthenticated]
