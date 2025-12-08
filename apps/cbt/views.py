@@ -41,6 +41,23 @@ class GetTopicsView(APIView):
 
 
 
+class GetStudentClassroomTestView(APIView):
+    def get(self,request,id):
+        
+        try:
+            data=[]
+            tests=Test.objects.filter(classroom__id=id)
+            for test in tests:
+                if request.user in test.classroom.participants.all():
+                    data.append(test)
+            return Response({
+                'data':TestSerializer(data,many=True).data,
+                'status':'success'
+            },status=status.HTTP_200_OK)
+        except Exception as e:
+            return Response({'status': 'failed', 'error': f'error occured at {e}'}, status=status.HTTP_400_BAD_REQUEST)
+            
+
 class TestData(APIView):
     permission_classes=[IsAuthenticated]
     # authentication_classes=[JWTAuthentication]

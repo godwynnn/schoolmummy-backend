@@ -10,7 +10,9 @@ from .views import *
 
 
 urlpatterns=[
+    
     path("tests", TestData.as_view(), name="test_data"),
+    path("classroom/tests/<str:id>", GetStudentClassroomTestView.as_view(), name="classroom_tests"),
     path("question/ai/<str:id>", CreateQuestionsByAiView.as_view(), name="create_questions_ai"),
     path("question/<str:id>", CreateQuestionView.as_view(), name="create_questions"),
     path("test/<str:id>/check", CheckTestView.as_view(), name="check_test"),
