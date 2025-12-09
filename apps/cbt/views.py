@@ -469,7 +469,6 @@ class TakeTestView(APIView):
                                                       )
             
 
-
             if submit.is_user_submitted and submit.countdown == 0:
                 pass
             elif submit.is_user_submitted and submit.countdown > 0:
@@ -477,8 +476,8 @@ class TakeTestView(APIView):
             else:
                 if submit.is_auto_submitted:
                     pass
-                else:
-                    submit.countdown=test.duration
+                else:                    
+                    submit.countdown=test.duration*60
                     submit.save()
             serializer=TestSerializer(test,many=False).data
             # questions=[]
