@@ -48,10 +48,14 @@ class GetStudentClassroomTestView(APIView):
             data=[]
             tests=Test.objects.filter(classroom__id=id)
             for test in tests:
+                completed=False
                 if request.user in test.classroom.participants.all():
-                    data.append(test)
+                    submission = Submission.objects.filter(test=test,user=request.user).first()
+                    if submission and submission.is_user_submitted:
+                        completed = True
+                    data.append({'test':TestSerializer(test).data,'completed':completed})
             return Response({
-                'data':TestSerializer(data,many=True).data,
+                'data':data,
                 'status':'success'
             },status=status.HTTP_200_OK)
         except Exception as e:
@@ -517,7 +521,7 @@ class TakeTestView(APIView):
                 data=[]
                 message=''
                 if auto_saved in ['true', True] :
-                    print(request.data)
+                    # print(request.data)
                     if countdown>0:
                         submit.countdown=countdown
                         submit.response=response

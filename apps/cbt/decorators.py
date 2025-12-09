@@ -10,19 +10,25 @@ def IsParticipant(view_func):
             
             test=Test.objects.get(id=kwargs['id'])
 
-            if test.invites_only:
-                if request.user in test.participants.all():
+            # if test.invites_only:
+            if request.user in test.classroom.participants.all():
+                if Submission.objects.get(test=test).is_user_submitted:
+                    return Response({
+                    'error':"Test already submitted",
+                    'status':'error'
+                },status=status.HTTP_200_OK)
+                else:
                     print(kwargs)
                     return view_func(self,request,*args,**kwargs)
-                    
-                else:
-                    return Response({
-                        'error':"you're not a participant of this test",
-                        'status':'error'
-                    },status=status.HTTP_200_OK)
                 
             else:
-                return view_func(self,request,*args,**kwargs)
+                return Response({
+                    'error':"you're not a participant of this test",
+                    'status':'error'
+                },status=status.HTTP_200_OK)
+            
+            # else:
+            #     return view_func(self,request,*args,**kwargs)
 
 
         except Test.DoesNotExist:

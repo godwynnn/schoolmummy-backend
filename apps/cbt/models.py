@@ -90,6 +90,7 @@ class Submission(models.Model):
     countdown=models.IntegerField(null=True,blank=True)
     # Store answers as JSON (e.g., {"Q1": "A", "Q2": "C"})
     response = models.JSONField(default=dict, blank=True)
+    score=models.IntegerField(null=True,blank=True)
     
     date_time_started = models.DateTimeField(auto_now_add=True)
     date_time_submitted = models.DateTimeField(null=True, blank=True)
