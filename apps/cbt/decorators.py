@@ -12,7 +12,8 @@ def IsParticipant(view_func):
 
             # if test.invites_only:
             if request.user in test.classroom.participants.all():
-                if Submission.objects.get(test=test).is_user_submitted:
+                submission,_=Submission.objects.get_or_create(test=test,user=request.user)
+                if submission.is_user_submitted:
                     return Response({
                     'error':"Test already submitted",
                     'status':'error'
