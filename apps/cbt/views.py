@@ -131,7 +131,7 @@ class TestData(APIView):
             application_deadline=request.data.get('applicationDeadline',None)
             emails=request.data.get('participant_emails',None)
             invites_only=request.data.get('invites_only',False)
-            print(application_deadline)
+            score=int(request.data.get('score',1))
 
 
 
@@ -184,7 +184,8 @@ class TestData(APIView):
                 school=school,max_age=max_age,min_age=min_age,
                 competition_date=competition_date,
                 application_deadline=application_deadline,
-                no_of_options_per_questions=no_of_options_per_questions
+                no_of_options_per_questions=no_of_options_per_questions,
+                score=score
                 )
             # self.handle_school_students(students=students,test=test)
             self.handle_organization_students(emails=emails,test=test,invites_only=invites_only)
