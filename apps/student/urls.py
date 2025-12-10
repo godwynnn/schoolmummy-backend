@@ -1,10 +1,6 @@
-from django.contrib import admin
-from django.urls import path, include, re_path
-from django.contrib import admin
+from django.urls import path
 from django.conf import settings
 from django.conf.urls.static import static
-from django.shortcuts import render, get_object_or_404
-from django.views.static import serve
 from . import views as cviews
 
 
@@ -28,7 +24,8 @@ urlpatterns = [
     path('assignment', cviews.AssignmentAPIView.as_view(),),
     path('assignment/submit', cviews.SubmitAssignmentAPIView.as_view(),),
     path('', cviews.StudentDashboard.as_view(), name='student_dashboard'),
-    path('schools', cviews.SchoolView.as_view(), name='student_schools'),
+    path('schools', cviews.SchoolView.as_view()),
+    path('school-invite', cviews.StudentInviteView.as_view()),
     path('attach-report-to-pin', cviews.AttachReportToPin.as_view(), name='student_attach_pin'),
 
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

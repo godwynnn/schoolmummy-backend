@@ -661,27 +661,14 @@ class ClassroomsView(APIView):
 
     def get(self, request):
         user = request.user
-
-        # Get student classes for this user
-        school_classes = StudentClassProfile.objects.filter(
-            user=user,
-            is_deleted=False
-        ).values_list("school_class", flat=True)
-
-        # Get teacher classes for this user
-        teacher_classes = TeacherClassProfile.objects.filter(
-            user=user,
-            is_deleted=False
-        ).values_list("school_class", flat=True)
-
         # ONE optimized query to fetch classrooms
         classrooms = Classroom.objects.filter(
             is_deleted=False
         ).filter(
             Q(user=user)
             | Q(participants=user)
-            | Q(school_class__in=school_classes)
-            | Q(school_class__in=teacher_classes)
+            # | Q(school_class__in=school_classes)
+            # | Q(school_class__in=teacher_classes)
         ).distinct()
 
         data = ClassroomSerializer(classrooms, many=True).data

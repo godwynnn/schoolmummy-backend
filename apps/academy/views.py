@@ -6,7 +6,6 @@ from django.template.loader import render_to_string
 from django.contrib import messages
 from django.shortcuts import get_object_or_404
 from django.db.models import Q
-from apps.classrooms.models import Classroom
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.views import APIView
@@ -435,11 +434,13 @@ class StudentView(APIView):
         serialized_profile.save()
         serialized_user.save()
         school_class = None
-        
-        if request.POST.get('campus'):
-            campus = Campus.objects.get(id=request.data['campus'])
-        if request.POST.get('school'):
-            school = School.objects.get(id=request.data['school'])
+        campus = None
+        if request.POST.get('campus_id'):
+            campus = Campus.objects.get(id=request.data['campus_id'])
+        if request.POST.get('school_id'):
+            school = School.objects.get(id=request.data['school_id'])
+        else:
+            return Response({'status': 'error', 'error': 'School id is required'}, status=status.HTTP_400_BAD_REQUEST)
         if request.POST.get('school_class'):
             try:
 
@@ -447,20 +448,23 @@ class StudentView(APIView):
             except Exception as e:
                 return Response({'status': 'error', 'error': 'Student class not found'}, status=status.HTTP_400_BAD_REQUEST)
         if school_class and school:
+
             StudentClassProfile.objects.filter(
                 user=student_school_profile.user,
                 school=school,
                 is_deleted=False,
-                is_current = True,
-            ).update(is_current=False)
-            StudentClassProfile.objects.get_or_create(
+                is_current=True
+            ).exclude(school_class=school_class).update(is_current=False)
+
+            class_profile,_ = StudentClassProfile.objects.get_or_create(
                 user=student_school_profile.user,
                 school=school,
                 is_deleted=False,
-                campus=campus,
                 is_current = True,
                 school_class=school_class
             )
+            class_profile.campus = campus
+            class_profile.save()
         return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
 
     def delete(self, request):
@@ -917,8 +921,32 @@ class InviteTeacherView(APIView):
         #     return Response({'status': 'error', 'error': 'You sent an invite already'}, status=status.HTTP_400_BAD_REQUEST)
         # except ObjectDoesNotExist:
         teacher_invite = TeacherInvite.objects.get_or_create(email=email, school=school, invited_by=request.user,is_accepted=False, is_rejected=False, is_deleted=False)[0]
-        invite_email_template = 'administrator/teacher_invite_email.html'
+        invite_email_template = 'academy/teacher_invite_email.html'
         context = {'school': school, 'url': f'{settings.HOST_URL}/business/school/invite/{teacher_invite.id}'}
+        message = render_to_string(invite_email_template, context)
+        subject = "School Invitation - SchoolMummy"
+        threading.Thread(target=resend_sendmail, args=(subject, [email], message,)).start()
+        return Response({'status': 'success'}, status=status.HTTP_202_ACCEPTED)
+
+
+class InviteStudentView(APIView):
+    permission_classes = ([IsAuthenticated])
+
+    def post(self, request):
+        email = str(request.data['student_email']).lower()
+        school_id = request.data.get('school_id')
+        try:
+            school = School.objects.get(id=school_id, user=request.user)
+        except ObjectDoesNotExist:
+            return Response({'status': 'error', 'error': 'School not found'}, status=status.HTTP_404_NOT_FOUND)
+
+        # try:
+        #     studentInvite.objects.get(school=school_id, email=email, is_accepted=False, is_rejected=False, is_deleted=False)
+        #     return Response({'status': 'error', 'error': 'You sent an invite already'}, status=status.HTTP_400_BAD_REQUEST)
+        # except ObjectDoesNotExist:
+        student_invite = StudentInvite.objects.get_or_create(email=email, school=school, invited_by=request.user,is_accepted=False, is_rejected=False, is_deleted=False)[0]
+        invite_email_template = 'academy/student_invite_email.html'
+        context = {'school': school, 'url': f'{settings.HOST_URL}/school/invite/{student_invite.id}'}
         message = render_to_string(invite_email_template, context)
         subject = "School Invitation - SchoolMummy"
         threading.Thread(target=resend_sendmail, args=(subject, [email], message,)).start()
@@ -1043,9 +1071,9 @@ class ClassView(APIView):
         serializer = SchoolClassSerializer(data=request.data, partial = True)
         if serializer.is_valid():
             school_class = serializer.save(created_by=request.user)
-            classroom,_ = Classroom.objects.get_or_create(school_class = school_class,user = request.user,school = school_class.school, is_deleted = False)
-            classroom.name = f'{school_class.name} - {school_class.school.name or ''} '
-            classroom.save()
+            # classroom,_ = Classroom.objects.get_or_create(school_class = school_class,user = request.user,school = school_class.school, is_deleted = False)
+            # classroom.name = f'{school_class.name} - {school_class.school.name or ''} '
+            # classroom.save()
             return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
         return Response({'status': 'error', 'error': str(serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
 

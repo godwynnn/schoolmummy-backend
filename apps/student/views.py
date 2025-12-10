@@ -1,5 +1,8 @@
 import calendar
 import io
+import threading
+from apps.authentication.serializers import UserSerializer
+from apps.utils.email_sender import resend_sendmail
 from rest_framework.permissions import IsAuthenticated
 from django.shortcuts import render, redirect
 from django.core.exceptions import ObjectDoesNotExist
@@ -8,8 +11,7 @@ from django.template.loader import render_to_string
 from django.contrib import messages
 from django.http import FileResponse, JsonResponse
 from django.views.generic.base import TemplateView
-from apps.academy.models import School, Section, Topics
-from apps.academy.serializers import SchoolSerializer
+from apps.academy.models import Section, StudentInvite, Topics
 from apps.classrooms.models import Assignment
 from apps.pay.models import PartnerCommisions
 from apps.student.serializers import (
@@ -17,6 +19,7 @@ from apps.student.serializers import (
     AssignmentSerializer,
     AssignmentSubmissionSerializer,
     ReportSerializer,
+    StudentInviteSerializer,
     StudentSchoolProfileSerializer,
 )
 from .models import *
@@ -41,9 +44,9 @@ def contextObj(request):
 class SchoolView(APIView):
 
     def get(self, request):
-        schools = School.objects.all()
-        serialized_schools = SchoolSerializer(schools,many=True).data
-        return Response({'status':'success','schools':serialized_schools},status=status.HTTP_200_OK)
+        school_profiles = StudentSchoolProfile.objects.filter(user=request.user,is_deleted = False)
+        serialized_school_profiles = StudentSchoolProfileSerializer(school_profiles,many=True).data
+        return Response({'status':'success','profiles':serialized_school_profiles},status=status.HTTP_200_OK)
     
 
 
@@ -545,7 +548,7 @@ class AttachReportToPin( APIView):
         pin.is_used = True
         pin.save()
         report.save()
-        reports = ReportSerializer(Report.objects.filter(student_school_profile__student__user=request.user).order_by('student_class__index'),many=True).data
+        reports = ReportSerializer(Report.objects.filter(student_school_profile__student__user=request.user).order_by('school_class__index'),many=True).data
         return Response({'reports':reports,'status':'success'},status=status.HTTP_200_OK)
 
     
@@ -553,7 +556,7 @@ class AttachReportToPin( APIView):
 class Reports( APIView):
     permission_classes= ([IsAuthenticated])
     def get(self, request):
-        reports = ReportSerializer(Report.objects.filter(student_school_profile__student__user=request.user).order_by('student_class__index'),many=True).data
+        reports = ReportSerializer(Report.objects.filter(student_school_profile__student__user=request.user).order_by('school_class__index'),many=True).data
         return Response({'reports':reports,'status':'success'},status=status.HTTP_200_OK)
 
 
@@ -809,3 +812,55 @@ class SubmitAssignmentAPIView(APIView):
         except Exception as e:
             print(e)
             return Response({"status": "error", "error": str(e)}, status=status.HTTP_404_NOT_FOUND)
+
+
+
+class StudentInviteView(APIView):
+
+    permission_classes = ([IsAuthenticated])
+
+    def get(self, request):
+        try:
+            invitation = StudentInvite.objects.get(id=request.GET.get('invite_id'))
+            serialized_invitation = StudentInviteSerializer(invitation,many=False).data
+            return Response( {'invitation':serialized_invitation, 'status':'success',},status=status.HTTP_202_ACCEPTED)
+        except ObjectDoesNotExist:
+            return Response( {'error':'Invitation not found', 'status':'error',},status=status.HTTP_404_NOT_FOUND)
+
+
+    def post(self, request):
+        action = request.data['action']
+        try:
+            invitation = StudentInvite.objects.get(id=request.data['invite_id'],email = request.user.email,is_accepted=False,is_rejected=False,is_deleted = False)
+        except ObjectDoesNotExist:
+            return Response( {'error':'Invitation not found', 'status':'error',},status=status.HTTP_404_NOT_FOUND)
+
+        if action == 'accept':
+            invitation.is_accepted = True
+            # teacher = Teacher.objects.get(user__email=invitation.email)
+            try:
+                StudentSchoolProfile.objects.get(user =request.user, school=invitation.school,is_deleted= False )
+                return Response( {'error':'You are already a student of this school', 'status':'error',},status=status.HTTP_202_ACCEPTED)
+            except ObjectDoesNotExist:
+                school_profile = StudentSchoolProfile.objects.create(user = request.user, school=invitation.school )
+                join_email_template = 'student/invitation_accepted_email.html'
+                context = {}
+                context['student'] = request.user       
+                context['admin'] = invitation.school.user        
+                context['url'] = f'{settings.HOST_URL}/business/school/{school_profile.school.id}/student/profile/{request.user.id}'
+                message = render_to_string(join_email_template,context)
+                subject= "Invitation Accepted - SchoolMummy"
+                threading.Thread(target=resend_sendmail,args=(subject, [invitation.school.user.email], message,)).start()   
+
+        elif action == 'reject':
+            invitation.is_rejected = True
+            join_email_template = 'student/invitation_rejected_email.html'
+            context = {}
+            context['student'] = UserSerializer(request.user).data       
+            context['admin'] = invitation.school.user        
+            message = render_to_string(join_email_template,context)
+            subject= "Invitation Rejected - SchoolMummy"
+            threading.Thread(target=resend_sendmail,args=(subject, [invitation.school.user.email], message,)).start()    
+        invitation.save()
+        return Response( {'status':'success','is_accepted':action=='accept'},status=status.HTTP_202_ACCEPTED)
+    

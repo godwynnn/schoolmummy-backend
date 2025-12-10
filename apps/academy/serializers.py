@@ -219,6 +219,7 @@ class TeacherClassProfileSerializer(serializers.ModelSerializer):
 
         return representation
 
+
 class StudentClassProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = StudentClassProfile

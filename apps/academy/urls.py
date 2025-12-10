@@ -1,7 +1,7 @@
 # academy/urls.py
 
 from .views import (
-    AcademicCycleView, AllSessionsView, CampusesView, ClassProfileView, ClassView, ClassesView, CreateSubjectView, DepartmentView, FacultyView, RemoveClassFromSchoolView, 
+    AcademicCycleView, AllSessionsView, CampusesView, ClassProfileView, ClassView, ClassesView, CreateSubjectView, DepartmentView, FacultyView, InviteStudentView, RemoveClassFromSchoolView, 
     RemoveSubjectFromSchoolView, SchoolSlugCheckView, SchoolTestTypeView, SectionsView, AllSessionsView, CampusesView, ClassProfileView, ClassesView, CreateSubjectView, RemoveClassFromSchoolView, RemoveSubjectFromSchoolView, SectionsView, 
     SessionView, SubjectsView, ScoresView, JoinRequestView, StudentView, RemoveTeacherFromSchool,
     AssignTeacherToSchool, AssignTeacherToCampus, MakeAdminCampus, AssignTeacherToClass,
@@ -57,7 +57,8 @@ urlpatterns = [
     path('campuses',CampusesView.as_view(), name="admin-campuses"),
     path('report-pins',ReportPinView.as_view(), name="report-pins"),
     path('dashboard',DashboardView.as_view(), name="dashboard"),
-    path('invite-teacher',InviteTeacherView.as_view(), name="invite-teacher"),
+    path('invite-teacher',InviteTeacherView.as_view()),
+    path('invite-student',InviteStudentView.as_view()),
     path('school-campus-profile',SchoolCampusProfileView.as_view(), name="school-campus-profile"),
     path('all-schools',AllSchoolsView.as_view(), name="all-schools"),
     path('schools',SchoolsView.as_view(), name="schools"),

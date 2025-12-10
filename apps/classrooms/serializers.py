@@ -210,12 +210,12 @@ class ClassroomSerializer(serializers.ModelSerializer):
         ).data if instance.user else None
 
         # ➕ ADD: Student & Teacher Classes Related to This Classroom
-        student_class_profiles = StudentClassProfile.objects.filter(
+        school_class_profiles = StudentClassProfile.objects.filter(
             school_class=instance.school_class,
             is_deleted=False,is_current = True,
         )
         representation['students'] = StudentClassProfileSerializer(
-            student_class_profiles, many=True
+            school_class_profiles, many=True
         ).data
 
         teacher_classes = TeacherClassProfile.objects.filter(
