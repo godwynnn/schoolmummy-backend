@@ -60,6 +60,8 @@ class TopicSerializer(serializers.ModelSerializer):
         representation['modules'] = ModuleSerializer(instance.modules,many=True).data        
         return representation
     
+
+    
 class ClassroomProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = StudentClassroomProfile

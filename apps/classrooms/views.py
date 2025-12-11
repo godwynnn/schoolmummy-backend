@@ -538,7 +538,7 @@ class SubmitAssignmentAPIView(APIView):
 
     def post(self, request):
         assignment_id = request.GET.get('assignment_id')
-        assignment = Assignment.objects.get()
+        assignment = Assignment.objects.get(id=assignment_id)
 
         if assignment.is_closed:
             return Response({"status": "error", "error": "Deadline passed"}, status=status.HTTP_400_BAD_REQUEST)

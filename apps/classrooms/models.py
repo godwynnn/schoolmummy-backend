@@ -77,15 +77,16 @@ class Messages(models.Model):
         editable=False,
     )
     school = models.ForeignKey(School, models.CASCADE, default=None, blank=True, null=True)
-    school_class = models.ForeignKey(SchoolClass, models.CASCADE, default=None, blank=True, null=True)
+    school_class = models.ForeignKey(SchoolClass, models.CASCADE, default=None, blank=True, null=True, related_name='messages')
     campus = models.ForeignKey(Campus, models.DO_NOTHING, default=None, blank=True, null=True)
-    sender = models.ForeignKey(User, models.CASCADE, default=None, blank=True, null=True)
+    sender = models.ForeignKey(User, models.CASCADE, default=None, blank=True, null=True, related_name='messages')
     academic_cycle = models.ForeignKey(AcademicCycle, models.DO_NOTHING, default=None, blank=True, null=True)
     classroom = models.ForeignKey(Classroom, models.DO_NOTHING, default=None, blank=True, null=True)
     text = models.TextField(max_length=2000, default=None,blank=False,)
     file = models.FileField(default=None,upload_to=upload_classroom_files,blank=True,null=True)
     is_sent = models.BooleanField(default=True)
     is_delivered = models.BooleanField(default=False)
+    is_deleted = models.BooleanField(default=False)
     date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
 
     class Meta:

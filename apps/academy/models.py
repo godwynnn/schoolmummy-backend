@@ -544,7 +544,7 @@ class StudentClassProfile(models.Model):
         default=generate_custom_id,
         editable=False,
     )
-    user = models.ForeignKey(User, models.CASCADE, default='',)
+    user = models.ForeignKey(User, models.CASCADE, default='',related_name='student_class_profile')
     school = models.ForeignKey(School,models.CASCADE,null=True, default='', blank=True,)
     school_class = models.ForeignKey(SchoolClass,models.CASCADE,null=True, default='', blank=True,)
     date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)

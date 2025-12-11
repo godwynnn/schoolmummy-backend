@@ -10,7 +10,7 @@ from apps.authentication.serializers import UserSerializer
 from apps.instructor.models import TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
 from apps.pay.models import Invoice
 from apps.student.models import PromotionHistory, Report, Score, Student, StudentSchoolProfile
-from .models import AcademicCycle, Department, Faculty, MediaAsset, StudentClassProfile, TeacherInvite, TestType, Topics, Organization
+from .models import AcademicCycle, Department, Faculty, Lesson, MediaAsset, Module, StudentClassProfile, TeacherInvite, TestType, Topics, Organization
 
 
 class TeacherInviteSerializer(serializers.ModelSerializer):
@@ -395,3 +395,46 @@ class OrganizationSerializer(serializers.ModelSerializer):
         model = Organization
         fields = "__all__"
         extra_kwargs = {'id': {'write_only': False}}
+
+
+
+class ModuleSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Module
+        fields = '__all__'
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        representation['media'] = MediaAssetSerializer(instance.media, many=True).data
+        return representation
+    
+
+class LessonSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Lesson
+        fields = '__all__'
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        representation['topics'] = TopicSerializer(instance.topics,many=True).data     
+        representation['media'] = MediaAssetSerializer(instance.media, many=True).data
+        return representation
+    
+
+class MediaAssetSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = MediaAsset
+        fields = "__all__"
+
+
+class TopicSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Topics
+        fields = "__all__"
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        representation['media'] = MediaAssetSerializer(instance.media, many=True).data
+        representation['modules'] = ModuleSerializer(instance.modules,many=True).data        
+        return representation
+    
