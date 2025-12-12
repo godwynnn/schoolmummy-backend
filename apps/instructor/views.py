@@ -14,7 +14,7 @@ from rest_framework.response import Response
 from apps.administrator.models import Administrator
 from apps.authentication.serializers import UserSerializer
 from apps.instructor.models import JoinRequest, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
-from apps.instructor.serializer import JoinRequestSerializer, ProfessionalProfileSerializer, ReportSerializer, ScoreSerializer, StudentSchoolProfileSerializer, TeacherCampusProfileSerializer, TeacherClassProfileSerializer, TeacherInviteSerializer, TeacherSchoolProfileSerializer
+from apps.instructor.serializer import JoinRequestSerializer, ReportSerializer, ScoreSerializer, StudentSchoolProfileSerializer, TeacherCampusProfileSerializer, TeacherClassProfileSerializer, TeacherInviteSerializer, TeacherSchoolProfileSerializer
 from apps.student.models import *
 from apps.student.serializers import StudentSerializer
 from apps.utils.email_sender import resend_sendmail
@@ -59,28 +59,12 @@ def contextObj(request):
 
 
 def getAllTeacherSchoolProfiles(request):
-    teacher_profiles = TeacherSchoolProfile.objects.filter(user=request.user,is_deleted=False)
-    teacher_campuses = TeacherCampusProfile.objects.filter(user=request.user,is_deleted=False)
-    class_profiles = TeacherClassProfile.objects.filter(user = request.user,is_deleted = False)
-    campuses = []
-    for campus in teacher_campuses:
-        campuses.append(campus.campus)
-    serialized_profiles = {}
-    serialized_profiles['professional'] = {}
-    try:
-        serialized_profiles['professional']['profile'] = ProfessionalProfileSerializer(ProfessionalProfile.objects.get(user=request.user,is_deleted=False)).data
-    except ObjectDoesNotExist:
-        serialized_profiles['professional']['profile'] = False
-    try:
-        serialized_profiles['professional']['jobs'] = ProfessionalProfileSerializer(ProfessionalProfile.objects.get(user=request.user,is_deleted=False)).data
-    except ObjectDoesNotExist:
-        serialized_profiles['professional']['jobs'] = False
-    serialized_profiles['school_profiles'] = TeacherSchoolProfileSerializer(teacher_profiles,many=True).data
-    serialized_profiles['teacher_campus_profiles'] = TeacherCampusProfileSerializer(teacher_campuses,many=True).data
-    serialized_profiles['class_profiles'] = TeacherClassProfileSerializer(class_profiles, many=True).data
-    serialized_profiles['reports'] = ReportSerializer(Report.objects.filter(student_school_profile__campus__in=campuses, student_school_profile__is_deleted = False),many=True).data
-    serialized_profiles['invitations'] = TeacherInviteSerializer(TeacherInvite.objects.filter(email=request.user.email).order_by('-date_time_added'),many=True).data
-    return serialized_profiles
+    # try:
+    teacher_profiles =TeacherSchoolProfileSerializer(TeacherSchoolProfile.objects.filter(user=request.user,is_deleted=False), many=True).data
+    return teacher_profiles
+    # except Exception as e:
+    #     print(e)
+    #     return []
 
 class TeachACourse(InstructorCheck, TemplateView):
     def get(self, request):
@@ -239,10 +223,10 @@ class DownloadScoresTemplate( APIView):
         context = contextObj(request)
         campus = get_instructor(request).campus
         try:
-            current_class = SchoolClass.objects.get(id = class_id)
+            school_class = SchoolClass.objects.get(id = class_id)
         except ObjectDoesNotExist:
             return redirect('instructor_dashboard')
-        students = Student.objects.filter(current_class=current_class)      
+        students = Student.objects.filter(school_class=school_class)      
         subject = Subject.objects.get(teacher = request.user,id=subject_id)
         # Create a new Excel workbook
         workbook = openpyxl.Workbook()
@@ -276,12 +260,12 @@ class UploadScores( APIView):
         template = 'instructor/upload_score_template.html'
         context = contextObj(request)
         try:
-            current_class = SchoolClass.objects.get(id = class_id)
+            school_class = SchoolClass.objects.get(id = class_id)
         except ObjectDoesNotExist:
             return JsonResponse({'form':"<p class='text-danger'>SchoolClass not found>/p>"})
-        students = Student.objects.filter(current_class=current_class)
+        students = Student.objects.filter(school_class=school_class)
         context['students'] = students    
-        context['class'] = current_class        
+        context['class'] = school_class        
         subject = Subject.objects.get(teacher = request.user,id=subject_id)
         context['subject'] = subject
         context['term'] = Term.objects.get(is_current = True)
@@ -519,8 +503,8 @@ class StudentView(APIView):
         school_name_words = Campus.objects.get(id = request.data['campus']).school.name.strip().split(' ')
         for word in school_name_words:
             school_initials+=word[0]
-        current_class = SchoolClass.objects.get(id=request.data['current_class'])
-        sidn = f'{school_initials}{current_class.index}{str(round(random.random() * 9999999999999999))[:5]}'.lower()
+        school_class = SchoolClass.objects.get(id=request.data['school_class'])
+        sidn = f'{school_initials}{school_class.index}{str(round(random.random() * 9999999999999999))[:5]}'.lower()
         password = str(round(random.random() * 9999999999999999))[:6]
         request.data['email'] = f'{sidn}@schoolmummy.com'
         request.data['username']= sidn
@@ -551,7 +535,7 @@ class StudentView(APIView):
             student_profile.save()
             student_school_profile = StudentSchoolProfile.objects.get_or_create(student=student.instance, 
                                                                                 school=student.instance.campus.school,
-                                                                                is_deleted=False, campus=student.instance.campus, current_class=current_class)
+                                                                                is_deleted=False, campus=student.instance.campus, school_class=school_class)
             return Response({'status':'success','profiles':getAllTeacherSchoolProfiles(request)},status=status.HTTP_200_OK)
         else:
             user.delete()

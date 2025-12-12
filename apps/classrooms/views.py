@@ -719,7 +719,7 @@ class AddClasView(APIView):
         try:
             classroom = Classroom.objects.get(id=request.data['classroom_id'])
             school_profiles = StudentSchoolProfile.objects.filter(
-                school=request.data['school_id'], current_class=request.data['class_id'], campus=request.data['campus_id'])
+                school=request.data['school_id'], school_class=request.data['class_id'], campus=request.data['campus_id'])
             count = 0
             for profile in school_profiles:
                 if profile.student.user not in classroom.participants.all():

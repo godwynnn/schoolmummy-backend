@@ -20,7 +20,7 @@ class Student(models.Model):
     user= models.OneToOneField(User,on_delete=models.CASCADE, default='')
     campus = models.ForeignKey(Campus,on_delete=models.SET_NULL,null=True, default='',)
     school = models.ForeignKey(School,models.SET_NULL,null=True, default=None, blank=True,)
-    current_class = models.ForeignKey(SchoolClass,on_delete=models.SET_NULL,null=True, default='',)
+    school_class = models.ForeignKey(SchoolClass,on_delete=models.SET_NULL,null=True, default='',)
     date_admitted= models.DateField(auto_now=True,null=True)
     passport_photograph= models.FileField(default='',blank=True,upload_to= upload_student_files)
     last_report_card = models.FileField( default='',blank=True,upload_to= upload_student_files,)
@@ -49,7 +49,7 @@ class Student(models.Model):
                 for word in school_name_words:
                     school_initials+=word[0]
                 while True:
-                    sidn =  f'{school_initials}/{self.current_class.index}/{str(round(random.random() * 9999999999999999))[:5]}/{datetime.now().year}'
+                    sidn =  f'{school_initials}/{self.school_class.index}/{str(round(random.random() * 9999999999999999))[:5]}/{datetime.now().year}'
                     try:
                         Student.objects.get(sidn = sidn )
                     except ObjectDoesNotExist:
@@ -91,7 +91,7 @@ class StudentSchoolProfile(models.Model):
     date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
     campus = models.ForeignKey(Campus,on_delete=models.CASCADE,null=True,  blank=True, default=None)
     department = models.ForeignKey(Department,on_delete=models.CASCADE,null=True,  blank=True, default=None)
-    current_class = models.ForeignKey(SchoolClass,on_delete=models.SET_NULL,null=True, default=None,)
+    school_class = models.ForeignKey(SchoolClass,on_delete=models.SET_NULL,null=True, default=None,)
     is_deleted = models.BooleanField(default=False)
     is_current = models.BooleanField(default=True)
 
@@ -162,7 +162,7 @@ class Applications(models.Model):
         try:
             Student.objects.get(user=self.user)
         except ObjectDoesNotExist:
-            student = Student.objects.create(user=self.user,campus=self.campus,current_class =self.class_applied_for,
+            student = Student.objects.create(user=self.user,campus=self.campus,school_class =self.class_applied_for,
                                              passport_photograph=self.passport_photograph,last_report_card = self.last_report_card,
                                              sidn = f'AA/{self.class_applied_for.index}/00{Student.objects.all().count()+1}/{datetime.now().year}')
             student.user.avatar= self.passport_photograph
@@ -341,9 +341,11 @@ class Report(models.Model):
         editable=False,
     )
     student_school_profile = models.ForeignKey(StudentSchoolProfile,on_delete=models.SET_NULL,null=True,default=None)
+    user = models.ForeignKey(User,on_delete=models.CASCADE,null=True,default=None)
     scores = models.ManyToManyField(Score,default='')
     academic_cycle = models.ForeignKey(AcademicCycle, models.CASCADE, default=None, blank=True, null=True)
     school_class = models.ForeignKey(SchoolClass,on_delete=models.SET_NULL,null=True,blank=True,default=None)
+    school = models.ForeignKey(School,on_delete=models.SET_NULL,null=True,blank=True,default=None)
     comment= models.CharField(default='',max_length=200,blank=True)
     pin = models.ForeignKey(ReportPin,on_delete=models.SET_NULL,null=True,blank=True,default=None)
     days_present = models.IntegerField(default=0)

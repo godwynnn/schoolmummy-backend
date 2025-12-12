@@ -191,8 +191,8 @@ class StudentView(APIView):
         school_name_words = Campus.objects.get(id = request.data['campus']).school.name.strip().split(' ')
         for word in school_name_words:
             school_initials+=word[0]
-        current_class = SchoolClass.objects.get(id=request.data['current_class'])
-        sidn = f'{school_initials}{current_class.index}{str(round(random.random() * 9999999999999999))[:5]}'.lower()
+        school_class = SchoolClass.objects.get(id=request.data['school_class'])
+        sidn = f'{school_initials}{school_class.index}{str(round(random.random() * 9999999999999999))[:5]}'.lower()
         password = str(round(random.random() * 9999999999999999))[:6]
         request.data['email'] = f'{sidn}@schoolmummy.com'
         request.data['username']= sidn
@@ -223,7 +223,7 @@ class StudentView(APIView):
             student_profile.save()
             student_school_profile = StudentSchoolProfile.objects.get_or_create(student=student.instance, 
                                                                                 school=student.instance.campus.school,
-                                                                                is_deleted=False, campus=student.instance.campus, current_class=current_class)
+                                                                                is_deleted=False, campus=student.instance.campus, school_class=school_class)
             return Response({'status':'success','schools':get_all_schools(request)},status=status.HTTP_200_OK)
         else:
             user.delete()
@@ -348,11 +348,11 @@ class AdminClassDetails(AdminCheck, TemplateView):
         html = 'academy/class.html'
         context = contextObj(request)
         school = self.school
-        current_class = SchoolClass.objects.get(id =class_id,campus__school = school)
-        students = Student.objects.filter(current_class=class_id)
+        school_class = SchoolClass.objects.get(id =class_id,campus__school = school)
+        students = Student.objects.filter(school_class=class_id)
         context['students'] = students
         context['title'] = 'Classes | Algoridm Academy'
-        context['class'] = current_class
+        context['class'] = school_class
         return render(request, html, context)
     
 
@@ -362,12 +362,12 @@ class AdminClassContentsView(AdminCheck, TemplateView):
         template = 'academy/class_contents.html'
         context = contextObj(request)
         try:
-            current_class = SchoolClass.objects.get(id = class_id,campus__school = self.school)
-            context['class'] = current_class
-            context['campus'] = current_class.campus
-            context['students'] = Student.objects.filter(current_class = class_id)        
+            school_class = SchoolClass.objects.get(id = class_id,campus__school = self.school)
+            context['class'] = school_class
+            context['campus'] = school_class.campus
+            context['students'] = Student.objects.filter(school_class = class_id)        
         except ObjectDoesNotExist:
-            current_class = ''
+            school_class = ''
         html  = render_to_string(template,context,request)
         return JsonResponse({'html':html})
 

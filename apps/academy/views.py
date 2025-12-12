@@ -1608,7 +1608,7 @@ class ClassProfileView(APIView):
             school_id = request.GET.get('school_id')
             campus_id = request.GET.get('campus_id')
             class_id = request.GET.get('class_id')
-            student_profiles = StudentSchoolProfile.objects.filter(current_class=class_id,school=school_id,campus=campus_id, is_deleted=False)
+            student_profiles = StudentSchoolProfile.objects.filter(school_class=class_id,school=school_id,campus=campus_id, is_deleted=False)
             serialized_student_profiles = StudentSchoolProfileSerializer(student_profiles, many=True).data
             school_class = SchoolClass.objects.get(id=class_id)
             serialized_school_class = SchoolClassSerializer(school_class).data
@@ -1665,7 +1665,7 @@ def assign_positions_for_term(academic_cycle_id):
     reports = Report.objects.filter(academic_cycle_id=academic_cycle_id).select_related('student_school_profile')
     grouped = defaultdict(list)
     for r in reports:
-        cls = r.student_school_profile.current_class
+        cls = r.student_school_profile.school_class
         if cls:
             grouped[cls.id].append(r)
 
@@ -1691,10 +1691,10 @@ def auto_promote_school_students(school_id, last_term=None):
      - otherwise uses school.promotion_pass_mark and/or PromotionRule entries
     """
     school = School.objects.get(id=school_id)
-    ssp_qs = StudentSchoolProfile.objects.filter(school=school, is_deleted=False).select_related('student', 'current_class')
+    ssp_qs = StudentSchoolProfile.objects.filter(school=school, is_deleted=False).select_related('student', 'school_class')
     for ssp in ssp_qs:
         student = ssp.student
-        current_class = ssp.current_class
+        school_class = ssp.school_class
         promote = False
 
         # global school setting
@@ -1708,7 +1708,7 @@ def auto_promote_school_students(school_id, last_term=None):
 
         # class specific rules (optional)
         try:
-            rule = PromotionRule.objects.filter(school=school, current_class=current_class).first()
+            rule = PromotionRule.objects.filter(school=school, school_class=school_class).first()
             if rule:
                 if rule.criteria == PromotionRule.AUTO:
                     promote = True
@@ -1721,16 +1721,16 @@ def auto_promote_school_students(school_id, last_term=None):
         except Exception:
             pass
 
-        if promote and current_class:
-            if current_class.next_class:
-                to_class = current_class.next_class
-                student.current_class = to_class
+        if promote and school_class:
+            if school_class.next_class:
+                to_class = school_class.next_class
+                student.school_class = to_class
                 student.save()
-                ssp.current_class = to_class
+                ssp.school_class = to_class
                 ssp.save()
                 StudentPromotionHistory.objects.create(
                     student_school_profile=ssp,
-                    from_class=current_class,
+                    from_class=school_class,
                     to_class=to_class,
                     promotion_type=StudentPromotionHistory.AUTO,
                     performed_by=None,
@@ -1739,13 +1739,13 @@ def auto_promote_school_students(school_id, last_term=None):
             else:
                 # graduate
                 student.graduated = True
-                student.current_class = None
+                student.school_class = None
                 student.save()
-                ssp.current_class = None
+                ssp.school_class = None
                 ssp.save()
                 StudentPromotionHistory.objects.create(
                     student_school_profile=ssp,
-                    from_class=current_class,
+                    from_class=school_class,
                     to_class=None,
                     promotion_type=StudentPromotionHistory.AUTO,
                     performed_by=None,
@@ -1840,9 +1840,9 @@ class ManualPromotionView(APIView):
                 return Response({'status': 'error', 'error': 'next_class not found'}, status=status.HTTP_400_BAD_REQUEST)
 
         updated_count = 0
-        for ssp in StudentSchoolProfile.objects.filter(id__in=ids).select_related('student', 'current_class'):
+        for ssp in StudentSchoolProfile.objects.filter(id__in=ids).select_related('student', 'school_class'):
             student = ssp.student
-            from_class = ssp.current_class
+            from_class = ssp.school_class
             if repeat:
                 to_class = from_class
             else:
@@ -1850,14 +1850,14 @@ class ManualPromotionView(APIView):
 
             if to_class is None:
                 student.graduated = True
-                student.current_class = None
+                student.school_class = None
                 student.save()
-                ssp.current_class = None
+                ssp.school_class = None
                 ssp.save()
             else:
-                student.current_class = to_class
+                student.school_class = to_class
                 student.save()
-                ssp.current_class = to_class
+                ssp.school_class = to_class
                 ssp.save()
 
             StudentPromotionHistory.objects.create(
@@ -1912,7 +1912,7 @@ class GenerateReportView(APIView):
             return Response({'status': 'error', 'error': 'Student profile or academic_cycle not found'}, status=status.HTTP_404_NOT_FOUND)
 
         scores = Score.objects.filter(student_school_profile=ssp, academic_cycle=academic_cycle)
-        report, _ = Report.objects.get_or_create(student_school_profile=ssp, academic_cycle=academic_cycle, defaults={'school_class': ssp.current_class})
+        report, _ = Report.objects.get_or_create(student_school_profile=ssp, academic_cycle=academic_cycle, defaults={'school_class': ssp.school_class})
         report.scores.set(scores)
         report.calculate_totals_and_average()
 
@@ -1952,7 +1952,7 @@ class GenerateReportsForTermView(APIView):
         ssp_qs = StudentSchoolProfile.objects.filter(school=academic_cycle.session.school, is_deleted=False)
         for ssp in ssp_qs:
             scores = Score.objects.filter(student_school_profile=ssp, academic_cycle=academic_cycle)
-            report, _ = Report.objects.get_or_create(student_school_profile=ssp, academic_cycle=academic_cycle, defaults={'school_class': ssp.current_class})
+            report, _ = Report.objects.get_or_create(student_school_profile=ssp, academic_cycle=academic_cycle, defaults={'school_class': ssp.school_class})
             report.scores.set(scores)
             report.calculate_totals_and_average()
             # basic grade mapping
@@ -1986,7 +1986,7 @@ class RankingsView(APIView):
         academic_cycle_id = request.GET.get('academic_cycle_id')
         if not class_id or not academic_cycle_id:
             return Response({'status': 'error', 'error': 'class_id and academic_cycle_id required'}, status=status.HTTP_400_BAD_REQUEST)
-        reports = Report.objects.filter(academic_cycle_id=academic_cycle_id, student_school_profile__current_class__id=class_id).order_by('-average')
+        reports = Report.objects.filter(academic_cycle_id=academic_cycle_id, student_school_profile__school_class__id=class_id).order_by('-average')
         serialized = AdminReportSerializer(reports, many=True).data
         return Response({'status': 'success', 'rankings': serialized}, status=status.HTTP_200_OK)
 

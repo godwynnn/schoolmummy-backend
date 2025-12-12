@@ -33,7 +33,7 @@ class StudentSerializer(serializers.ModelSerializer):
         representation = super().to_representation(instance)
         representation = representation
         try:
-            representation['current_class'] = SchoolClassSerializer(SchoolClass.objects.get(id= representation['current_class']),many=False).data
+            representation['school_class'] = SchoolClassSerializer(SchoolClass.objects.get(id= representation['school_class']),many=False).data
         except Exception as e:
             print(e)
         return representation

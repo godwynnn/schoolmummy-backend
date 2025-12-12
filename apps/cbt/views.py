@@ -1,6 +1,6 @@
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from rest_framework.permissions import AllowAny,IsAuthenticated
+from rest_framework.permissions import IsAuthenticated
 from rest_framework import status
 from .serializers import *
 from apps.ai.utils import *
@@ -9,9 +9,7 @@ from apps.academy.serializers import TopicSerializer
 from apps.student.models import *
 from .models import *
 import math
-from rest_framework_simplejwt.authentication import JWTAuthentication
 from .decorators import IsParticipant
-from django.utils.decorators import method_decorator
 
 # Create your views here.
 
@@ -168,7 +166,7 @@ class TestData(APIView):
                     subject=Subject.objects.get(id=subject_id)
                     classroom=Classroom.objects.get(id=class_id)
                     # class_name=SchoolClass.objects.get(id=class_id)
-                    # students=list(map(lambda x: x.user,Student.objects.filter(current_class=class_name)))
+                    # students=list(map(lambda x: x.user,Student.objects.filter(school_class=class_name)))
                     # term=AcademicCycle.objects.get(id=academic_cycle)
                     type_of_test=TestType.objects.get(id=test_type)
                     # campus=Campus.objects.get(id=campus_id)
