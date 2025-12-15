@@ -41,6 +41,22 @@ urlpatterns = [
         cviews.TeacherProfilesView.as_view(),
         name="instructor_profiles",
     ),
+        path('school-messages',cviews.ClassMessagesView.as_view()),
+  path("assignments", cviews.AssignmentListCreateAPIView.as_view()),
+  path("lessons", cviews.LessonListCreateAPIView.as_view()),
+  path("topics", cviews.TopicListCreateAPIView.as_view()),
+  path("modules", cviews.ModuleListCreateAPIView.as_view()),
+#   path("student/assignments", cviews.AssignmentListCreateAPIView.as_view(),),
+    path("assignment", cviews.AssignmentDetailAPIView.as_view(), name="assignment-detail"),
+    path(
+        "grade-submission",
+        cviews.GradeSubmissionAPIView.as_view(),
+        name="grade-submission",
+    ),
+    # Submissions
+    path("assignments/<int:pk>/submissions/my/", cviews.MySubmissionsAPIView.as_view(), name="my-submissions"),
+    path("assignments/<int:pk>/submit", cviews.SubmitAssignmentAPIView.as_view(), name="submit-assignment"),
+    path("assignments/<int:pk>/submissions/", cviews.AllSubmissionsAPIView.as_view(), name="all-submissions"),
     path(
         "invite",
         cviews.TeacherInviteView.as_view(),
@@ -67,6 +83,7 @@ urlpatterns = [
     path('professional',cviews.TeacherProfessional.as_view(),name='teacher_professional'),
     path('student/reports',cviews.StudentReports.as_view(),),
     path('campus-teachers',cviews.SchoolCampusTeachers.as_view(),),
+    path('school/scores',cviews.ScoresView.as_view(),),
 
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 

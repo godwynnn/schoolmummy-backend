@@ -772,9 +772,10 @@ class AssignmentAPIView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        # student_school_profile = StudentSchoolProfile.objects.get(student__user = request.user,is_deleted = False)
+        school_id = request.GET.get('school_id')
+        school_class_id = request.GET.get('school_class_id')
         try:
-            assignment = Assignment.objects.get(id=request.GET.get('assignment_id'),classroom = request.GET.get('classroom_id'))
+            assignment = Assignment.objects.get(id=request.GET.get('assignment_id'), school=school_id, school_class = school_class_id,)
             serializer = AssignmentSerializer(assignment,  context={"request": request}).data
             return Response({"status": "success", "assignment": serializer})
         except ObjectDoesNotExist:
@@ -784,18 +785,19 @@ class AssignmentAPIView(APIView):
             print(e)
             return Response({"status": "error", "error": "Couldn't fetch assignment"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
+
 class SubmitAssignmentAPIView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
         # term = Term.objects.get(is_current = True)
         # student_school_profile = StudentSchoolProfile.objects.get(student__user = request.user,is_deleted = False)
-        print(request.data)
         try:
             # assignment = Assignment.objects.get(id=request.data['assignment_id'],)
             submission_serializer = AssignmentSubmissionSerializer(data= request.data,partial = True)
             if submission_serializer.is_valid():
                 assignment_submission = submission_serializer.save(user=request.user)
+                print(request.data)
                 serializer = AssignmentSerializer(assignment_submission.assignment, context={'request':request})
                 return Response({"status": "success", "assignment": serializer.data})
             else:
@@ -866,5 +868,7 @@ class AssignmentsAPIView(APIView):
         school_class_id = request.GET.get('school_class_id')
         assignments = Assignment.objects.filter(
             school=school_id, school_class = school_class_id,).order_by('due_date')
-        serializer = AssignmentSerializer(assignments, many=True).data
+        serializer = AssignmentSerializer(assignments, many=True, context={'request':request}).data
         return Response({"status": "success", "assignments": serializer}, status=status.HTTP_200_OK)
+    
+

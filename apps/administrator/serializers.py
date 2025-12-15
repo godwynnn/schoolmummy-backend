@@ -175,6 +175,8 @@ class ScoreSerializer(serializers.ModelSerializer):
         representation['first_name']=user.first_name
         representation['last_name'] = user.last_name
         return representation
+
+  
     
 class SchoolClassSerializer(serializers.ModelSerializer):
     class Meta:
