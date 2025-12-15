@@ -7,7 +7,7 @@ from django.template.loader import render_to_string
 from django.contrib import messages
 from django.views.generic.base import TemplateView
 from django.contrib.auth.mixins import LoginRequiredMixin
-from apps.academy.models import School, StudentClassProfile, TeacherInvite
+from apps.academy.models import Lesson, School, StudentClassProfile, TeacherInvite, Topics
 from apps.account.email_sender import EmailSender
 from apps.account.threads import EmailThread
 from apps.classrooms.models import Assignment, AssignmentSubmission, Messages
@@ -16,7 +16,7 @@ from rest_framework.response import Response
 from apps.administrator.models import Administrator
 from apps.authentication.serializers import UserSerializer
 from apps.instructor.models import JoinRequest, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
-from apps.instructor.serializer import JoinRequestSerializer, ReportSerializer, SchoolSerializer, ScoreSerializer, StudentSchoolProfileSerializer, TeacherCampusProfileSerializer, TeacherClassProfileSerializer, TeacherInviteSerializer, TeacherSchoolProfileSerializer
+from apps.instructor.serializer import JoinRequestSerializer, LessonSerializer, ReportSerializer, SchoolSerializer, ScoreSerializer, StudentSchoolProfileSerializer, TeacherCampusProfileSerializer, TeacherClassProfileSerializer, TeacherInviteSerializer, TeacherSchoolProfileSerializer, TopicSerializer
 from apps.student.models import *
 from apps.student.serializers import StudentSerializer
 from apps.utils.email_sender import resend_sendmail
@@ -64,6 +64,13 @@ def getAllTeacherSchoolProfiles(request):
     # try:
     teacher_profiles =TeacherSchoolProfileSerializer(TeacherSchoolProfile.objects.filter(user=request.user,is_deleted=False), many=True).data
     return teacher_profiles
+    # except Exception as e:
+    #     print(e)
+    #     return []
+def getTeacherSchoolProfile(request):
+    # try:
+    teacher_profile =TeacherSchoolProfileSerializer(TeacherSchoolProfile.objects.get(user=request.user,id=request.data['school_profile_id'], is_deleted=False)).data
+    return teacher_profile
     # except Exception as e:
     #     print(e)
     #     return []
@@ -889,10 +896,10 @@ class LessonListCreateAPIView(APIView):
         serializer = LessonSerializer(data=request.data, partial = True)
         if serializer.is_valid():
             lesson = serializer.save(created_by = request.user)
-            school = school.objects.get(id=request.data['school_id'])
-            school.lessons.add(lesson)   
+            school_class = SchoolClass.objects.get(id=request.data['school_class_id'])
+            school_class.lessons.add(lesson)   
             return Response(
-                {"status": "success", "lesson": serializer.data, 'school':getschool(request.data['school_id'])},
+                {"status": "success", "lesson": serializer.data, 'profile':getTeacherSchoolProfile(request)},
                 status=status.HTTP_201_CREATED
             )
         else:
@@ -963,7 +970,7 @@ class TopicListCreateAPIView(APIView):
             # school = school.objects.get(id=request.data['school_id'])
             # school.save()    
             return Response(
-                {"status": "success", "topic": serializer.data},
+                {"status": "success", "topic": serializer.data,'profile':getTeacherSchoolProfile(request)},
                 status=status.HTTP_201_CREATED
             )
         else:
@@ -997,7 +1004,7 @@ class TopicListCreateAPIView(APIView):
 
         if serializer.is_valid():
             return Response(
-                {"status": "success", "topic": serializer.data,'school':getschool(request.data['school_id'])},
+                {"status": "success", "topic": serializer.data,'profile':getTeacherSchoolProfile(request)},
                 status=status.HTTP_200_OK,
             )
         return Response(
@@ -1010,7 +1017,7 @@ class TopicListCreateAPIView(APIView):
         try:
             Topics.objects.get(
                 id=request.data['topic_id']).delete()
-            return Response({'status': 'success', 'school': getschool(request.data['school_id'])}, status=status.HTTP_200_OK)
+            return Response({'status': 'success', 'profile': getTeacherSchoolProfile(request)}, status=status.HTTP_200_OK)
         except ObjectDoesNotExist:
             return Response({'status': 'error', 'error': 'Topic not found'}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -1388,7 +1395,7 @@ class ScoresView(APIView):
         except ObjectDoesNotExist:
             return Response({'status': 'error', 'error': 'Score not found'}, status=status.HTTP_404_NOT_FOUND)
 
-        serializer = ScoreSerializer(instance=score, data=request.data)
+        serializer = ScoreSerializer(instance=score, data=request.data, partial = True)
         if serializer.is_valid():
             try:
                 score = serializer.save()

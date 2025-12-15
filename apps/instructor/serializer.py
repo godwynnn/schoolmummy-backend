@@ -2,7 +2,7 @@ from datetime import datetime
 from apps.academy.serializers import AcademicCyleSerializer, FacultySerializer, TestTypeSerializer
 from rest_framework import serializers
 
-from apps.academy.models import AcademicCycle, Campus, Department, Faculty, SchoolClass, School, Section, Session, StudentClassProfile, Subject, TeacherInvite, TestType
+from apps.academy.models import AcademicCycle, Campus, Department, Faculty, Lesson, MediaAsset, Module, SchoolClass, School, Section, Session, StudentClassProfile, Subject, TeacherInvite, TestType, Topics
 from apps.account.models import Plan, ProfessionalProfile
 from apps.authentication.models import User
 from apps.authentication.serializers import UserSerializer
@@ -191,6 +191,51 @@ class TeacherCampusProfileSerializer(serializers.ModelSerializer):
             representation['teachers'] = UserSerializer(teachers,many=True).data
         return representation
 
+   
+
+class ModuleSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Module
+        fields = '__all__'
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        representation['media'] = MediaAssetSerializer(instance.media, many=True).data
+        return representation
+    
+
+
+class MediaAssetSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = MediaAsset
+        fields = "__all__"
+
+
+class TopicSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Topics
+        fields = "__all__"
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        representation['media'] = MediaAssetSerializer(instance.media, many=True).data
+        representation['modules'] = ModuleSerializer(instance.modules,many=True).data        
+        return representation
+    
+
+
+class LessonSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Lesson
+        fields = '__all__'
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        representation['topics'] = TopicSerializer(instance.topics,many=True).data     
+        representation['media'] = MediaAssetSerializer(instance.media, many=True).data
+        return representation
+    
+
 
 class SchoolClassSerializer(serializers.ModelSerializer):
     class Meta:
@@ -199,6 +244,10 @@ class SchoolClassSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
+
+        representation['lessons'] = LessonSerializer(
+            instance.lessons.all(), many=True
+        ).data
         # try:
         #     representation['section'] = SectionSerializer(Section.objects.get(id= instance.section.id),many=False).data
         # except Exception:

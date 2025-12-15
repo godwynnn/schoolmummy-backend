@@ -43,9 +43,7 @@ urlpatterns = [
     ),
         path('school-messages',cviews.ClassMessagesView.as_view()),
   path("assignments", cviews.AssignmentListCreateAPIView.as_view()),
-  path("lessons", cviews.LessonListCreateAPIView.as_view()),
-  path("topics", cviews.TopicListCreateAPIView.as_view()),
-  path("modules", cviews.ModuleListCreateAPIView.as_view()),
+
 #   path("student/assignments", cviews.AssignmentListCreateAPIView.as_view(),),
     path("assignment", cviews.AssignmentDetailAPIView.as_view(), name="assignment-detail"),
     path(
@@ -83,7 +81,9 @@ urlpatterns = [
     path('professional',cviews.TeacherProfessional.as_view(),name='teacher_professional'),
     path('student/reports',cviews.StudentReports.as_view(),),
     path('campus-teachers',cviews.SchoolCampusTeachers.as_view(),),
-    path('school/scores',cviews.ScoresView.as_view(),),
+    path('school/scores',cviews.ScoresView.as_view()),
+    path('school/lessons',cviews.LessonListCreateAPIView.as_view()),
+    path('school/topics',cviews.TopicListCreateAPIView.as_view()),
 
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 

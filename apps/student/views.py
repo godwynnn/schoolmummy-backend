@@ -555,7 +555,7 @@ class AttachReportToPin( APIView):
 class Reports( APIView):
     permission_classes= ([IsAuthenticated])
     def get(self, request):
-        reports = ReportSerializer(Report.objects.filter(student_school_profile__student__user=request.user).order_by('school_class__index'),many=True).data
+        reports = ReportSerializer(Report.objects.filter(user=request.user).order_by('school_class__index'),many=True).data
         return Response({'reports':reports,'status':'success'},status=status.HTTP_200_OK)
 
 
