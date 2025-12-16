@@ -884,13 +884,35 @@ class LessonListCreateAPIView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        school_id = request.GET.get('school_id')
-        Lessons = Lesson.objects.filter(
-            school=school_id).order_by('due_date')
-        serializer = LessonSerializer(Lessons, many=True).data
-        school = SchoolSerializer(
-            school.objects.get(id=school_id)).data
-        return Response({"status": "success", "Lessons": serializer, 'school': school}, status=status.HTTP_200_OK)
+        school_class_id = request.GET.get("school_class_id")
+        lesson_id = request.GET.get("lesson_id")
+
+        if not school_class_id:
+            return Response(
+                {"status": "error", "error": "class_id is required"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        # Fetch the class (ensures it exists)
+        school_class = SchoolClass.objects.get(id=school_class_id)
+
+        # Base queryset: lessons belonging to this class only
+        lessons_qs = school_class.lessons.all().order_by("index")
+
+        # If a specific lesson is requested, narrow it down
+        serializer = LessonSerializer(lessons_qs, many=True).data
+        if lesson_id:
+            lessons_qs = lessons_qs.get(id=lesson_id)
+            serializer = LessonSerializer(lessons_qs).data
+
+
+        return Response(
+            {
+                "status": "success",
+                "data": serializer,
+            },
+            status=status.HTTP_200_OK,
+        )
+
 
     def post(self, request):
         serializer = LessonSerializer(data=request.data, partial = True)
@@ -934,7 +956,7 @@ class LessonListCreateAPIView(APIView):
         if serializer.is_valid():
             serializer.save()
             return Response(
-                {"status": "success", "lesson": serializer.data, 'school':getschool(request.data['school_id'])},
+                {"status": "success", "data": serializer.data,},
                 status=status.HTTP_200_OK,
             )
         return Response(
@@ -1003,8 +1025,9 @@ class TopicListCreateAPIView(APIView):
         )
 
         if serializer.is_valid():
+            serializer.save()
             return Response(
-                {"status": "success", "topic": serializer.data,'profile':getTeacherSchoolProfile(request)},
+                {"status": "success", "topic": serializer.data,'data':LessonSerializer(topic.lesson).data},
                 status=status.HTTP_200_OK,
             )
         return Response(

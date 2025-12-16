@@ -208,7 +208,7 @@ class SchoolClass(models.Model):
     next_class = models.ForeignKey("self", on_delete=models.SET_NULL, null=True, blank=True, related_name="previous_class")
     created_at = models.DateTimeField(auto_now=True)
     created_by = models.ForeignKey(User,on_delete=models.SET_NULL,null=True, default=None)
-    lessons = models.ManyToManyField(Lesson,default='',blank=True)
+    lessons = models.ManyToManyField(Lesson,default='',blank=True, related_name='school_class')
     class Meta:
         ordering = ["index"]
 
