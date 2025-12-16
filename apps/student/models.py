@@ -4,6 +4,7 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.db import models
 from apps.academy.models import AcademicCycle, Department, School, Session, SchoolClass, Subject,Campus
 from apps.authentication.models import Profile, User
+from apps.classrooms.models import Classroom
 from apps.pay.models import Payment
 from apps.utils.files import upload_student_files
 from apps.utils.uuid_generator import generate_custom_id
@@ -345,6 +346,7 @@ class Report(models.Model):
     scores = models.ManyToManyField(Score,default='')
     academic_cycle = models.ForeignKey(AcademicCycle, models.CASCADE, default=None, blank=True, null=True)
     school_class = models.ForeignKey(SchoolClass,on_delete=models.SET_NULL,null=True,blank=True,default=None)
+    classroom = models.ForeignKey(Classroom,on_delete=models.SET_NULL,null=True,blank=True,default=None)
     school = models.ForeignKey(School,on_delete=models.SET_NULL,null=True,blank=True,default=None)
     comment= models.CharField(default='',max_length=200,blank=True)
     pin = models.ForeignKey(ReportPin,on_delete=models.SET_NULL,null=True,blank=True,default=None)
@@ -378,8 +380,10 @@ class Report(models.Model):
 
 
     def save(self,*args,**kwargs):
-
-        super(Report,self).save()
+        if not self.user:
+            if self.student_school_profile:
+                self.user = self.student_school_profile.user
+        super(Report,self).save()   
 
 
 

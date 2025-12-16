@@ -190,7 +190,7 @@ class Scores(APIView):
                 else:
                     error = str(e)
                 return Response({'status':'error','error':str(error)}, status=status.HTTP_400_BAD_REQUEST)
-            report = Report.objects.get_or_create(student_school_profile=student_school_profile,term=score.term,school_class=score.school_class)[0]
+            report = Report.objects.get_or_create(user =student_school_profile.user,  student_school_profile=student_school_profile,term=score.term,school_class=score.school_class)[0]
             if score not in report.scores.all():
                 report.scores.add(score)
             scores = ScoreSerializer(Score.objects.filter(school_class = score.school_class,term=score.term, student_school_profile__is_deleted = False),many=True).data
