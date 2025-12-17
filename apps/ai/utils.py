@@ -22,6 +22,7 @@ def generate_from_prompt(prompt):
      
         response = client.models.generate_content(
             model="gemini-2.5-flash",
+            # model="gemini-2.5-flash-lite",
             contents=prompt,
             config={
                 "response_mime_type": "application/json",
@@ -29,10 +30,16 @@ def generate_from_prompt(prompt):
             },
         )
 
-        data = json.loads(response.text)
+        try:
+            questions = json.loads(response.text)
+            
+        except json.JSONDecodeError:
+            raise ValueError("Gemini returned invalid JSON")
 
-        return data,response.text
-        
+        if not isinstance(questions, list):
+            raise ValueError("Expected a list of questions")
+        for q in questions:
+            yield q  
 
 
 def send_chat_message(prompt,session_id):

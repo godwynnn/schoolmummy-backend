@@ -10,7 +10,10 @@ from apps.student.models import *
 from .models import *
 import math
 from .decorators import IsParticipant
-
+from django.utils.decorators import method_decorator
+from django.db import transaction
+from asgiref.sync import sync_to_async
+from django.http import StreamingHttpResponse
 # Create your views here.
 
 
@@ -129,7 +132,7 @@ class TestData(APIView):
             application_deadline=request.data.get('applicationDeadline',None)
             emails=request.data.get('participant_emails',None)
             invites_only=request.data.get('invites_only',False)
-            print(application_deadline)
+            score=int(request.data.get('score',1))
 
 
 
@@ -182,7 +185,8 @@ class TestData(APIView):
                 school=school,max_age=max_age,min_age=min_age,
                 competition_date=competition_date,
                 application_deadline=application_deadline,
-                no_of_options_per_questions=no_of_options_per_questions
+                no_of_options_per_questions=no_of_options_per_questions,
+                score=score
                 )
             # self.handle_school_students(students=students,test=test)
             self.handle_organization_students(emails=emails,test=test,invites_only=invites_only)
@@ -259,143 +263,183 @@ class TestData(APIView):
 
 
 class CreateQuestionsByAiView(APIView):
-    permission_classes=[IsAuthenticated]
-    # authentication_classes=[JWTAuthentication]
-    def post(self, request,id):
-        # try:
-            # generate_by_ai=request.data.get('generate_by_ai',False)
-            test=Test.objects.get(id=id)
-            
-            data=[]
-            no_of_questions=request.data.get('numQuestions',1)
-            topics=request.data.get('topics',None)
-            description=request.data.get('description',None)
+    permission_classes = [IsAuthenticated]
 
-            test.no_of_questions=int(no_of_questions)
-            if topics is not None:
-                topics=str(topics).split(',')
-                if len(topics)>0:
-                    
-                    i=0
-                    # for topic in topics:
-                    while i<len(topics):
-                        topic=topics[i]
-                        
-                        existing_topics=list(map(lambda x:x.title,
-                                            list(filter(lambda x:  x.title == topic, Topics.objects.all()))))
-                        
-                        if topic not in existing_topics:
-                            print('ok')
-                            new_topic=Topics.objects.create(
-                                title=topic
-                            )
+    def get_or_create_topics(self, topics_raw):
+        if not topics_raw:
+            return []
 
-                            test.topics.add(new_topic)                                
-                        test.topics.add(Topics.objects.get(title__icontains=topic))
-                        i+=1
-                test.save()
+        titles = [t.strip() for t in str(topics_raw).split(',') if t.strip()]
+        lowered = [t.lower() for t in titles]
 
-            print(description)
-            if len(test.topics.all())>0:
-                ques_per_each=math.ceil(test.no_of_questions/len(test.topics.all()))
+        # Fetch existing topics in one query
+        existing = Topics.objects.filter(title__in=titles)
 
-                while len(data) < test.no_of_questions:
+        existing_map = {t.title.lower(): t for t in existing}
+        new_objs = []
 
-                    for topic in test.topics.all():
-                        question_exist=Question.objects.filter(topic=topic)
-                        # if topic not in [x.topic for x in Question.objects.all()]:
-                        if not question_exist.exists():
-                            print('ok')
-                            prompt=f'Generate {ques_per_each} {test.subject} question(s) related to {topic.title},'
-                            if description not in [None,' ']:
-                                prompt+=f', {description}'
-                                                                            
-                            res,raw_reponse=generate_from_prompt(prompt)
-                            for item in res:
-                                if len(data) >= test.no_of_questions:
-                                    break
-                                question=Question.objects.create(
-                                    title=item['question'],
-                                    answer=item['answer'],
-                                    options=item['options'],
-                                    topic=topic,
-                                    generated_by_ai=True,
-                                    # raw_response=raw_reponse
-                                )
-                                test.questions.add(question)
-                                data.append(QuestionSerializer(question).data)
-                            
+        for title in titles:
+            if title.lower() not in existing_map:
+                new_objs.append(Topics(title=title))
 
-                        else:
-                            print('ok')
-                            if len(data) >= test.no_of_questions:
-                                    break
-                            else:
-                                questions=Question.objects.filter(topic=topic)
-                                for question in questions:
-                                    # print(data)
-                                    if  str(question.title).strip() not in list(map(lambda x: x['title'],data)):
-                                        if len(data) >= test.no_of_questions:
-                                                break
-                                        test.questions.add(question)
-                                        data.append(QuestionSerializer(question).data)
-                                    else:
-                                        prompt=f'Generate {ques_per_each} {test.subject} question(s) related to {topic.title},'
-                                        res,raw_reponse=generate_from_prompt(prompt)
-                                        for item in res:
-                                            if len(data) >= test.no_of_questions:
-                                                break
-                                            question=Question.objects.create(
-                                                title=item['question'],
-                                                answer=item['answer'],
-                                                options=item['options'],
-                                                topic=topic,
-                                                generated_by_ai=True,
-                                                # raw_response=raw_reponse
-                                            )
-                                            test.questions.add(question)
-                                            data.append(QuestionSerializer(question).data)
-                                    
-                    
-                test.save()
-                                    
-                    
+        # Bulk create missing topics
+        if new_objs:
+            Topics.objects.bulk_create(new_objs)
 
-            else:
-                prompt=f'Generate {test.no_of_questions} {test.subject} question(s)'
-                if description not in [None,' ']:
-                    prompt+=f', {description}'
-                
-                res,raw_reponse=generate_from_prompt(prompt)
-                print(res)
-                
-                for item in res:
-                    if len(data)<=test.no_of_questions:
-                        question=Question.objects.create(
-                            title=item['question'],
-                            answer=item['answer'],
-                            options=item['options'],
-                            topic=topic,
-                            generated_by_ai=True,
-                            # raw_response=raw_reponse
-                        )
-                        test.questions.add(question)
-                        test.save()
-                        data.append(QuestionSerializer(question).data)
+        # Fetch all again in one query
+        return list(Topics.objects.filter(title__in=titles))
+
+
+
+
+    def generate_questions_by_topics(self, test, description,num_questions):
+        """Generate or fetch questions for each topic (optimized for speed)."""
         
-            return Response({
-                'data':data,
-                'count':len(data),
-                'status':'success'
-            },status=status.HTTP_200_OK)
-            
-        # except Exception as e:
-        #     return Response({
-        #         'error':f"error occured at {e}",
-        #         'status':'failed'
-        #     }, status=status.HTTP_400_BAD_REQUEST)
+        data = []
+        topics = list(test.topics.all())
+        per_topic = math.ceil(int(num_questions) / len(topics))
+        print('inside topics ', per_topic )
+
+        # Use a set to avoid duplicate JSON comparisons
+        seen_questions = set()
+
+        while len(data) < num_questions:
+
+            for topic in topics:
+                if len(data) >= num_questions:
+                    break
+
+                existing = list(Question.objects.filter(topic=topic))
+
+                if existing:
+                    # Reuse existing questions
+                    for question in existing:
+                        if len(data) >= num_questions:
+                            break
+
+                        serialized = QuestionSerializer(question).data
+                        key = serialized["title"]
+
+                        if key not in seen_questions:
+                            seen_questions.add(key)
+                            test.questions.add(question)
+                            data.append(serialized)
+
+                else:
+                    # Generate new questions for this topic
+                    prompt = self.build_prompt(
+                        per_topic, test.subject, topic.title, description
+                    )
 
 
+                    remaining = num_questions - len(data)
+                    allowed = min(per_topic, remaining)
+                    to_create = []
+                    for generated in generate_from_prompt(prompt):
+                        if len(to_create) >= allowed:
+                            break
+                        
+                        to_create.append(
+                            Question(
+                                title=generated['question'],
+                                answer=generated['answer'],
+                                options=generated['options'],
+                                topic=topic,
+                                generated_by_ai=True
+                            )
+                        )
+
+                
+
+                    # Bulk-create for speed
+                    created = Question.objects.bulk_create(to_create)
+
+                    for q in created:
+                        serialized = QuestionSerializer(q).data
+                        seen_questions.add(serialized["title"])
+                        test.questions.add(q)
+                        data.append(serialized)
+
+        test.save()
+        print('data ', data)
+        return data,len(data)
+
+
+
+
+    def generate_questions_without_topics(self, test, description,num_questions):
+        print('no topics')
+        data = []
+        prompt = self.build_prompt(num_questions, test.subject, None, description)
+        to_create = []
+        for generated in generate_from_prompt(prompt):
+                if len(to_create) >= num_questions:
+                            break
+                to_create.append(
+                    Question(
+                        title=generated['question'],
+                        answer=generated['answer'],
+                        options=generated['options'],
+                        topic=None,
+                        generated_by_ai=True
+                    )
+                )
+
+        created = Question.objects.bulk_create(to_create)
+
+        data = []
+        for q in created:
+            test.questions.add(q)
+            data.append(QuestionSerializer(q).data)
+
+        test.save()
+        return data,len(data)
+
+    def build_prompt(self, count, subject, topic_title=None, description=None):
+        """Build the AI prompt string."""
+        prompt = f"Generate {count} {subject} question(s)"
+        if topic_title:
+            prompt += f" related to {topic_title}"
+        if description and description.strip():
+            prompt += f", {description}"
+        return prompt
+
+        
+
+    def post(self, request, id):
+        test = (Test.objects.prefetch_related("topics", "questions").get(id=id))
+        print(test)
+        
+
+        num_questions = int(request.data.get('numQuestions', 1))
+        topics_raw = request.data.get('topics')
+        description = request.data.get('description')
+        # test.no_of_questions = num_questions
+        
+        # with transaction.atomic():
+        #  Process Topics
+        topics = self.get_or_create_topics(topics_raw)
+        if topics:
+            test.topics.set(topics)
+        test.save()
+
+        # data = []
+
+        
+        if test.topics.exists():
+            gen,length = self.generate_questions_by_topics(test, description,num_questions)
+        else:
+            gen,length = self.generate_questions_without_topics(test, description,num_questions)
+          
+        return Response({
+            'data': gen,
+            'count': length,
+            'status': 'success'
+        }, status=status.HTTP_200_OK)
+
+    
+
+    
 
 
 class CreateQuestionView(APIView):
