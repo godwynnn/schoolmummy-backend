@@ -420,7 +420,7 @@ class PromotionRule(models.Model):
     ]
 
     school = models.ForeignKey(School, on_delete=models.CASCADE, related_name="promotion_rules")
-    current_class = models.ForeignKey(SchoolClass, on_delete=models.CASCADE, related_name="promotion_from")
+    school_class = models.ForeignKey(SchoolClass, on_delete=models.CASCADE, related_name="promotion_from")
     next_class = models.ForeignKey(SchoolClass, on_delete=models.CASCADE, related_name="promotion_to")
     criteria = models.CharField(max_length=10, choices=CRITERIA_CHOICES, default=AUTO)
     min_average = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True, help_text="Optional per-rule threshold")
@@ -429,7 +429,7 @@ class PromotionRule(models.Model):
         db_table = 'promotion_rules'
 
     def __str__(self):
-        return f"{self.school.name}: {self.current_class.name} -> {self.next_class.name} ({self.criteria})"
+        return f"{self.school.name}: {self.school_class.name} -> {self.next_class.name} ({self.criteria})"
 
 
 class Feedback(models.Model):
@@ -544,7 +544,7 @@ class StudentClassProfile(models.Model):
         default=generate_custom_id,
         editable=False,
     )
-    user = models.ForeignKey(User, models.CASCADE, default='',)
+    user = models.ForeignKey(User, models.CASCADE, default='',related_name='student_class_profile')
     school = models.ForeignKey(School,models.CASCADE,null=True, default='', blank=True,)
     school_class = models.ForeignKey(SchoolClass,models.CASCADE,null=True, default='', blank=True,)
     date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)

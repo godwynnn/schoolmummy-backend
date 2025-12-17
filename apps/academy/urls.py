@@ -1,7 +1,7 @@
 # academy/urls.py
 
 from .views import (
-    AcademicCycleView, AllSessionsView, CampusesView, ClassProfileView, ClassView, ClassesView, CreateSubjectView, DepartmentView, FacultyView, InviteStudentView, RemoveClassFromSchoolView, 
+    AcademicCycleView, AllSessionsView, CampusesView, ClassMessagesView, ClassProfileView, ClassView, ClassesView, CreateSubjectView, DepartmentView, FacultyView, InviteStudentView, RemoveClassFromSchoolView, 
     RemoveSubjectFromSchoolView, SchoolSlugCheckView, SchoolTestTypeView, SectionsView, AllSessionsView, CampusesView, ClassProfileView, ClassesView, CreateSubjectView, RemoveClassFromSchoolView, RemoveSubjectFromSchoolView, SectionsView, 
     SessionView, SubjectsView, ScoresView, JoinRequestView, StudentView, RemoveTeacherFromSchool,
     AssignTeacherToSchool, AssignTeacherToCampus, MakeAdminCampus, AssignTeacherToClass,
@@ -74,10 +74,11 @@ urlpatterns = [
     path('promotions/history',PromotionHistoryView.as_view(), name="promotion-history"),
     path('reports/generate',GenerateReportView.as_view(), name="report-generate"),
     path('reports/generate-term',GenerateReportsForTermView.as_view(), name="report-generate-term"),
-    path('rankings',RankingsView.as_view(), name="rankings"),
-    path('suggest-slug',SuggestSchoolSlugView.as_view(), name="rankings"),
-    path('school/update/slug',UpdateSchoolSlugView.as_view(), name="rankings"),
-    path('school/check/slug',SchoolSlugCheckView.as_view(), name="rankings"),
+    path('rankings',RankingsView.as_view()),
+    path('suggest-slug',SuggestSchoolSlugView.as_view()),
+    path('school-messages',ClassMessagesView.as_view()),
+    path('school/update/slug',UpdateSchoolSlugView.as_view()),
+    path('school/check/slug',SchoolSlugCheckView.as_view()),
     path(
         "invite",
         TeacherInviteView.as_view(),

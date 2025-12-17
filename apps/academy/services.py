@@ -21,14 +21,14 @@ class PromotionService:
          - Avoid duplicate PromotionHistory entries.
         """
         promotions = []
-        students = Student.objects.filter(graduated=False, current_class__isnull=False)
+        students = Student.objects.filter(graduated=False, school_class__isnull=False)
 
         for student in students:
             # 1️⃣ Get applicable promotion rule
             rule = (
                 PromotionRule.objects.filter(
                     school=student.school,
-                    current_class=student.current_class
+                    school_class=student.school_class
                 ).first()
                 or PromotionRule.objects.filter(school=student.school).first()
             )
@@ -81,12 +81,12 @@ class PromotionService:
             # 5️⃣ Apply promotion or graduation
             if should_promote:
                 with transaction.atomic():
-                    old_class = student.current_class
+                    old_class = student.school_class
                     next_class = getattr(old_class, "next_class", None)
 
                     if next_class:
-                        student.current_class = next_class
-                        student.save(update_fields=["current_class"])
+                        student.school_class = next_class
+                        student.save(update_fields=["school_class"])
                         note = None
                     else:
                         student.graduated = True
@@ -142,7 +142,7 @@ class RankingService:
     def rank_students(classroom, session, academic_cycle):
         """Rank students by average score descending."""
         reports = Report.objects.filter(
-            student__current_class=classroom,
+            student__school_class=classroom,
             academic_cycle=academic_cycle
         ).order_by("-average_score")
 

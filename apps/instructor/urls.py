@@ -1,10 +1,6 @@
-from django.contrib import admin
-from django.urls import path, include, re_path
-from django.contrib import admin
+from django.urls import path
 from django.conf import settings
 from django.conf.urls.static import static
-from django.shortcuts import render, get_object_or_404
-from django.views.static import serve
 from . import views as cviews
 
 
@@ -41,7 +37,7 @@ urlpatterns = [
         name="instructor_join_request",
     ),
     path(
-        "profiles",
+        "school-profiles",
         cviews.TeacherProfilesView.as_view(),
         name="instructor_profiles",
     ),

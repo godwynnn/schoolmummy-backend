@@ -538,7 +538,7 @@ class SubmitAssignmentAPIView(APIView):
 
     def post(self, request):
         assignment_id = request.GET.get('assignment_id')
-        assignment = Assignment.objects.get()
+        assignment = Assignment.objects.get(id=assignment_id)
 
         if assignment.is_closed:
             return Response({"status": "error", "error": "Deadline passed"}, status=status.HTTP_400_BAD_REQUEST)
@@ -719,7 +719,7 @@ class AddClasView(APIView):
         try:
             classroom = Classroom.objects.get(id=request.data['classroom_id'])
             school_profiles = StudentSchoolProfile.objects.filter(
-                school=request.data['school_id'], current_class=request.data['class_id'], campus=request.data['campus_id'])
+                school=request.data['school_id'], school_class=request.data['class_id'], campus=request.data['campus_id'])
             count = 0
             for profile in school_profiles:
                 if profile.student.user not in classroom.participants.all():

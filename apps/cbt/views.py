@@ -1,6 +1,6 @@
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from rest_framework.permissions import AllowAny,IsAuthenticated
+from rest_framework.permissions import IsAuthenticated
 from rest_framework import status
 from .serializers import *
 from apps.ai.utils import *
@@ -9,11 +9,11 @@ from apps.academy.serializers import TopicSerializer
 from apps.student.models import *
 from .models import *
 import math
-from rest_framework_simplejwt.authentication import JWTAuthentication
 from .decorators import IsParticipant
 from django.utils.decorators import method_decorator
 from django.db import transaction
 from asgiref.sync import sync_to_async
+from django.http import StreamingHttpResponse
 # Create your views here.
 
 
@@ -169,7 +169,7 @@ class TestData(APIView):
                     subject=Subject.objects.get(id=subject_id)
                     classroom=Classroom.objects.get(id=class_id)
                     # class_name=SchoolClass.objects.get(id=class_id)
-                    # students=list(map(lambda x: x.user,Student.objects.filter(current_class=class_name)))
+                    # students=list(map(lambda x: x.user,Student.objects.filter(school_class=class_name)))
                     # term=AcademicCycle.objects.get(id=academic_cycle)
                     type_of_test=TestType.objects.get(id=test_type)
                     # campus=Campus.objects.get(id=campus_id)
@@ -292,20 +292,21 @@ class CreateQuestionsByAiView(APIView):
 
 
 
-    def generate_questions_by_topics(self, test, description):
+    def generate_questions_by_topics(self, test, description,num_questions):
         """Generate or fetch questions for each topic (optimized for speed)."""
-
+        
         data = []
         topics = list(test.topics.all())
-        per_topic = math.ceil(test.no_of_questions / len(topics))
+        per_topic = math.ceil(int(num_questions) / len(topics))
+        print('inside topics ', per_topic )
 
         # Use a set to avoid duplicate JSON comparisons
         seen_questions = set()
 
-        while len(data) < test.no_of_questions:
+        while len(data) < num_questions:
 
             for topic in topics:
-                if len(data) >= test.no_of_questions:
+                if len(data) >= num_questions:
                     break
 
                 existing = list(Question.objects.filter(topic=topic))
@@ -313,7 +314,7 @@ class CreateQuestionsByAiView(APIView):
                 if existing:
                     # Reuse existing questions
                     for question in existing:
-                        if len(data) >= test.no_of_questions:
+                        if len(data) >= num_questions:
                             break
 
                         serialized = QuestionSerializer(question).data
@@ -330,24 +331,27 @@ class CreateQuestionsByAiView(APIView):
                         per_topic, test.subject, topic.title, description
                     )
 
-                    generated, raw = generate_from_prompt(prompt)
 
-                    # Bulk-create for speed
+                    remaining = num_questions - len(data)
+                    allowed = min(per_topic, remaining)
                     to_create = []
-                    for item in generated:
-                        if len(data) >= test.no_of_questions:
+                    for generated in generate_from_prompt(prompt):
+                        if len(to_create) >= allowed:
                             break
-
+                        
                         to_create.append(
                             Question(
-                                title=item['question'],
-                                answer=item['answer'],
-                                options=item['options'],
+                                title=generated['question'],
+                                answer=generated['answer'],
+                                options=generated['options'],
                                 topic=topic,
                                 generated_by_ai=True
                             )
                         )
 
+                
+
+                    # Bulk-create for speed
                     created = Question.objects.bulk_create(to_create)
 
                     for q in created:
@@ -356,28 +360,30 @@ class CreateQuestionsByAiView(APIView):
                         test.questions.add(q)
                         data.append(serialized)
 
-            test.save()
-
-        return data
-
-
+        test.save()
+        print('data ', data)
+        return data,len(data)
 
 
-    def generate_questions_without_topics(self, test, description):
-        prompt = self.build_prompt(test.no_of_questions, test.subject, None, description)
-        generated, raw = generate_from_prompt(prompt)
 
+
+    def generate_questions_without_topics(self, test, description,num_questions):
+        print('no topics')
+        data = []
+        prompt = self.build_prompt(num_questions, test.subject, None, description)
         to_create = []
-        for item in generated[:test.no_of_questions]:
-            to_create.append(
-                Question(
-                    title=item['question'],
-                    answer=item['answer'],
-                    options=item['options'],
-                    topic=None,
-                    generated_by_ai=True
+        for generated in generate_from_prompt(prompt):
+                if len(to_create) >= num_questions:
+                            break
+                to_create.append(
+                    Question(
+                        title=generated['question'],
+                        answer=generated['answer'],
+                        options=generated['options'],
+                        topic=None,
+                        generated_by_ai=True
+                    )
                 )
-            )
 
         created = Question.objects.bulk_create(to_create)
 
@@ -387,7 +393,7 @@ class CreateQuestionsByAiView(APIView):
             data.append(QuestionSerializer(q).data)
 
         test.save()
-        return data
+        return data,len(data)
 
     def build_prompt(self, count, subject, topic_title=None, description=None):
         """Build the AI prompt string."""
@@ -408,30 +414,30 @@ class CreateQuestionsByAiView(APIView):
         num_questions = int(request.data.get('numQuestions', 1))
         topics_raw = request.data.get('topics')
         description = request.data.get('description')
-        test.no_of_questions = num_questions
+        # test.no_of_questions = num_questions
+        
+        # with transaction.atomic():
+        #  Process Topics
+        topics = self.get_or_create_topics(topics_raw)
+        if topics:
+            test.topics.set(topics)
+        test.save()
 
-        with transaction.atomic():
-            #  Process Topics
-            topics = self.get_or_create_topics(topics_raw)
-            if topics:
-                test.topics.set(topics)
-            test.save()
+        # data = []
 
-            data = []
+        
+        if test.topics.exists():
+            gen,length = self.generate_questions_by_topics(test, description,num_questions)
+        else:
+            gen,length = self.generate_questions_without_topics(test, description,num_questions)
+          
+        return Response({
+            'data': gen,
+            'count': length,
+            'status': 'success'
+        }, status=status.HTTP_200_OK)
 
-            # Generate Questions
-            if test.topics.exists():
-                data = self.generate_questions_by_topics(test, description)
-            else:
-                data = self.generate_questions_without_topics(test, description)
-
-            return Response({
-                'data': data,
-                'count': len(data),
-                'status': 'success'
-            }, status=status.HTTP_200_OK)
-
-    # Helper Methods
+    
 
     
 

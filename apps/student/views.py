@@ -49,7 +49,6 @@ class SchoolView(APIView):
         return Response({'status':'success','profiles':serialized_school_profiles},status=status.HTTP_200_OK)
     
 
-
 class StudentCheck:
 
     def dispatch(self, request, *args, **kwargs):
@@ -768,13 +767,6 @@ class StudentProfile(APIView):
         return Response({'status':'success', 'profile': serialized_student_profile}, status= status.HTTP_200_OK)
 
 
-class AssignmentsAPIView(APIView):
-    permission_classes = [IsAuthenticated]
-
-    def get(self, request):
-        assignments = Assignment.objects.filter(classroom = request.GET.get('classroom_id')).order_by('due_date')
-        serializer = AssignmentSerializer(assignments, many=True,  context={"request": request}).data
-        return Response({"status": "success", "assignments": serializer})
     
 class AssignmentAPIView(APIView):
     permission_classes = [IsAuthenticated]
@@ -864,3 +856,15 @@ class StudentInviteView(APIView):
         invitation.save()
         return Response( {'status':'success','is_accepted':action=='accept'},status=status.HTTP_202_ACCEPTED)
     
+
+
+class AssignmentsAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        school_id = request.GET.get('school_id')
+        school_class_id = request.GET.get('school_class_id')
+        assignments = Assignment.objects.filter(
+            school=school_id, school_class = school_class_id,).order_by('due_date')
+        serializer = AssignmentSerializer(assignments, many=True).data
+        return Response({"status": "success", "assignments": serializer}, status=status.HTTP_200_OK)

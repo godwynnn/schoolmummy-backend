@@ -166,14 +166,14 @@ class ClassView(InstructorCheck, TemplateView):
         html = 'instructor/class.html'
         context = contextObj(request)
         try:
-            current_class = Class.objects.get(id = class_id)
-            students = Student.objects.filter(current_class=current_class)
+            school_class = Class.objects.get(id = class_id)
+            students = Student.objects.filter(school_class=school_class)
             context['students'] = students
 
         except ObjectDoesNotExist:
-            current_class = ''
+            school_class = ''
         context['title'] = 'Classes | Algoridm Academy'
-        context['class'] = current_class
+        context['class'] = school_class
         return render(request, html, context)
 
 
@@ -184,15 +184,15 @@ class ClassStudentsView(InstructorCheck, TemplateView):
         context = contextObj(request)
         
         try:
-            current_class = Class.objects.get(id = class_id)
-            students = Student.objects.filter(current_class=current_class,campus = self.instructor.campus)
+            school_class = Class.objects.get(id = class_id)
+            students = Student.objects.filter(school_class=school_class,campus = self.instructor.campus)
             context['students'] = students
-            context['title'] = f'Students {current_class.name} | Algoridm Academy'
+            context['title'] = f'Students {school_class.name} | Algoridm Academy'
         except ObjectDoesNotExist:
-            current_class = ''
+            school_class = ''
             context['title'] = f'Students | Algoridm Academy'
 
-        context['class'] = current_class
+        context['class'] = school_class
         return render(request, html, context)
 
 
@@ -202,16 +202,16 @@ class ClassSubjectScoreView(InstructorCheck, TemplateView):
         template = 'instructor/score_contents.html'
         context = contextObj(request)
         term = Term.objects.get(is_current = True)
-        current_class = Class.objects.get(id = class_id)
+        school_class = Class.objects.get(id = class_id)
         try:
             subject = Subject.objects.get(teacher=request.user,id = subject_id)
             context['subject'] = subject
-            scores = Score.objects.filter(subject = subject,term=term,school_class = current_class)
+            scores = Score.objects.filter(subject = subject,term=term,school_class = school_class)
             context['scores'] = scores
         except ObjectDoesNotExist:
-            current_class = ''
+            school_class = ''
         context['term'] = term
-        context['class'] = current_class
+        context['class'] = school_class
         scores_html  = render_to_string(template,context,request)
         return JsonResponse({'status':'success','message':"Score added successfully <i class='fa fa-check-circle'></i>",'html':scores_html})
         
@@ -225,10 +225,10 @@ class ClassScoreView(InstructorCheck, TemplateView):
         context = contextObj(request)
         term = Term.objects.get(is_current = True)
         try:
-            current_class = Class.objects.get(id = class_id)
+            school_class = Class.objects.get(id = class_id)
 
         except ObjectDoesNotExist:
-            current_class = ''
+            school_class = ''
             context['title'] = f'Students | Algoridm Academy'
             messages.error(request,"Class not found")
             return render(request, html, context)
@@ -236,11 +236,11 @@ class ClassScoreView(InstructorCheck, TemplateView):
         default_subject = teacher_subjects.first()
         context['subject'] =  default_subject
         context['subjects'] = teacher_subjects
-        scores = Score.objects.filter(subject = default_subject,term=term,school_class = current_class)
+        scores = Score.objects.filter(subject = default_subject,term=term,school_class = school_class)
         context['scores'] = scores
-        context['title'] = f' {current_class.name} Scores - {current_class.name} | Algoridm Academy'        
+        context['title'] = f' {school_class.name} Scores - {school_class.name} | Algoridm Academy'        
         context['term'] = term
-        context['class'] = current_class
+        context['class'] = school_class
         return render(request, html, context)
     
 
@@ -252,10 +252,10 @@ class ClassScoreContentsView(InstructorCheck, TemplateView):
         term = Term.objects.get(is_current = True)
         subject_id = request.GET.get('subject_id')
         try:
-            current_class = Class.objects.get(id = class_id)
+            school_class = Class.objects.get(id = class_id)
 
         except ObjectDoesNotExist:
-            current_class = ''
+            school_class = ''
             context['title'] = f'Students | Algoridm Academy'
             messages.error(request,"Class not found")
             return render(request, html, context)        
@@ -269,10 +269,10 @@ class ClassScoreContentsView(InstructorCheck, TemplateView):
         else:
             subject = teacher_subjects.first()
         context['subject'] =  subject
-        scores = Score.objects.filter(subject = subject,term=term,school_class = current_class)
+        scores = Score.objects.filter(subject = subject,term=term,school_class = school_class)
         context['scores'] = scores
         context['term'] = term
-        context['class'] = current_class
+        context['class'] = school_class
         html  = render_to_string(template,context,request)
         return JsonResponse({'html':html})
     
@@ -403,10 +403,10 @@ class DownloadScoresTemplate( APIView):
         context = contextObj(request)
         campus = get_instructor(request).campus
         try:
-            current_class = Class.objects.get(id = class_id)
+            school_class = Class.objects.get(id = class_id)
         except ObjectDoesNotExist:
             return redirect('instructor_dashboard')
-        students = Student.objects.filter(current_class=current_class)      
+        students = Student.objects.filter(school_class=school_class)      
         subject = Subject.objects.get(teacher = request.user,id=subject_id)
         # Create a new Excel workbook
         workbook = openpyxl.Workbook()
@@ -440,12 +440,12 @@ class UploadScores( APIView):
         template = 'instructor/upload_score_template.html'
         context = contextObj(request)
         try:
-            current_class = Class.objects.get(id = class_id)
+            school_class = Class.objects.get(id = class_id)
         except ObjectDoesNotExist:
             return JsonResponse({'form':"<p class='text-danger'>Class not found>/p>"})
-        students = Student.objects.filter(current_class=current_class)
+        students = Student.objects.filter(school_class=school_class)
         context['students'] = students    
-        context['class'] = current_class        
+        context['class'] = school_class        
         subject = Subject.objects.get(teacher = request.user,id=subject_id)
         context['subject'] = subject
         context['term'] = Term.objects.get(is_current = True)
