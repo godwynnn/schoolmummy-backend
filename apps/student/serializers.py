@@ -144,9 +144,9 @@ class ReportSerializer(serializers.ModelSerializer):
         representation['scores'] = ScoreSerializer(instance.scores.exclude(Q(subject=None) | Q(total = None) | Q(is_published = False)),many=True).data
         representation['school_class'] = SchoolClassSerializer(instance.school_class,many=False).data
         representation['classroom'] = ClassroomSerializer(instance.classroom,many=False).data
-        representation['campus'] = CampusSerializer(instance.student_school_profile.campus,many=False).data
-        representation['school'] = SchoolSerializer(instance.student_school_profile.school,many=False).data
-        representation['user'] = UserSerializer(instance.student_school_profile.user,many=False).data
+        # representation['campus'] = CampusSerializer(instance.campus,many=False).data
+        representation['school'] = SchoolSerializer(instance.school,many=False).data
+        representation['user'] = UserSerializer(instance.user,many=False).data
         representation['academic_cycle'] = AcademicCycleSerializer(instance.academic_cycle,many=False).data
         # representation['str'] = f'{instance.school_class.name} {instance.academic_cycle.name}'
         return representation

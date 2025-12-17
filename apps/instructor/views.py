@@ -828,11 +828,11 @@ class StudentReports(APIView):
             teacher_school_profile = TeacherSchoolProfile.objects.get(
                 user=request.user, school=request.GET.get('school_id'), is_deleted=False)
         except ObjectDoesNotExist:
-            return Response({'status': 'error', 'error': 'You are not authorized to perform this action'}, status=status.HTTP_403_FORBIDDEN)
+            return Response({'status': 'error', 'error': 'You are not authorized to perform this action'}, status=status.HTTP_400_BAD_REQUEST)
         try:
             student_school_profile = StudentSchoolProfile.objects.get(user=request.GET.get(
                 'student_id'), school=request.GET.get('school_id'), is_deleted=False)
-            reports = ReportSerializer(Report.objects.filter(student_school_profile__user=student_school_profile.user,
+            reports = ReportSerializer(Report.objects.filter(student_school_profile=student_school_profile,
                                        student_school_profile__school=request.GET.get('school_id')), many=True).data
             return Response({'status': 'success', 'reports': reports}, status=status.HTTP_202_ACCEPTED)
         except ObjectDoesNotExist:
@@ -1514,8 +1514,8 @@ class ScoresView(APIView):
                 return Response({'status': 'error', 'error': err_text}, status=status.HTTP_400_BAD_REQUEST)
 
             # ensure report links the score
-            report, _ = Report.objects.get_or_create(
-                student_school_profile=ssp, academic_cycle=score.academic_cycle, school_class=score.school_class)
+            report, _ = Report.objects.get_or_create(user = ssp.user,
+                school=ssp.school, academic_cycle=score.academic_cycle, school_class=score.school_class)
             if score not in report.scores.all():
                 report.scores.add(score)
 
