@@ -8,6 +8,8 @@ from django.shortcuts import render, redirect
 from django.core.exceptions import ObjectDoesNotExist
 from django.urls import reverse
 from django.template.loader import render_to_string
+from django.db.models import Count, Q, F
+
 from django.contrib import messages
 from django.http import FileResponse, JsonResponse
 from django.views.generic.base import TemplateView
@@ -27,7 +29,6 @@ from sms import settings
 from apps.authentication.models import User
 from rest_framework.response import Response
 from rest_framework.views import APIView, status
-from django.db.models import Q
 import base64
 
 
@@ -552,12 +553,33 @@ class AttachReportToPin( APIView):
 
     
 
-class Reports( APIView):
-    permission_classes= ([IsAuthenticated])
-    def get(self, request):
-        reports = ReportSerializer(Report.objects.filter(student_school_profile__student__user=request.user).order_by('school_class__index'),many=True).data
-        return Response({'reports':reports,'status':'success'},status=status.HTTP_200_OK)
+class SchoolReports(APIView):
+    permission_classes = [IsAuthenticated]
 
+    def get(self, request):
+        reports_qs = (
+            Report.objects
+            .filter(user=request.user)
+            .annotate(
+                scores_total=Count("scores", distinct=True),
+                scores_published=Count(
+                    "scores",
+                    filter=Q(scores__is_published=True),
+                    distinct=True,
+                ),
+            )
+            .filter(scores_total=F("scores_published"))
+        )
+
+        serializer = ReportSerializer(reports_qs, many=True)
+
+        return Response(
+            {
+                "status": "success",
+                "reports": serializer.data,
+            },
+            status=status.HTTP_200_OK,
+        )
 
 # class Report( StudentCheck, TemplateView):
 #     def get(self, request, class_id, term_id):
@@ -772,9 +794,10 @@ class AssignmentAPIView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        # student_school_profile = StudentSchoolProfile.objects.get(student__user = request.user,is_deleted = False)
+        school_id = request.GET.get('school_id')
+        school_class_id = request.GET.get('school_class_id')
         try:
-            assignment = Assignment.objects.get(id=request.GET.get('assignment_id'),classroom = request.GET.get('classroom_id'))
+            assignment = Assignment.objects.get(id=request.GET.get('assignment_id'), school=school_id, school_class = school_class_id,)
             serializer = AssignmentSerializer(assignment,  context={"request": request}).data
             return Response({"status": "success", "assignment": serializer})
         except ObjectDoesNotExist:
@@ -784,18 +807,19 @@ class AssignmentAPIView(APIView):
             print(e)
             return Response({"status": "error", "error": "Couldn't fetch assignment"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
+
 class SubmitAssignmentAPIView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
         # term = Term.objects.get(is_current = True)
         # student_school_profile = StudentSchoolProfile.objects.get(student__user = request.user,is_deleted = False)
-        print(request.data)
         try:
             # assignment = Assignment.objects.get(id=request.data['assignment_id'],)
             submission_serializer = AssignmentSubmissionSerializer(data= request.data,partial = True)
             if submission_serializer.is_valid():
                 assignment_submission = submission_serializer.save(user=request.user)
+                print(request.data)
                 serializer = AssignmentSerializer(assignment_submission.assignment, context={'request':request})
                 return Response({"status": "success", "assignment": serializer.data})
             else:
@@ -866,5 +890,7 @@ class AssignmentsAPIView(APIView):
         school_class_id = request.GET.get('school_class_id')
         assignments = Assignment.objects.filter(
             school=school_id, school_class = school_class_id,).order_by('due_date')
-        serializer = AssignmentSerializer(assignments, many=True).data
+        serializer = AssignmentSerializer(assignments, many=True, context={'request':request}).data
         return Response({"status": "success", "assignments": serializer}, status=status.HTTP_200_OK)
+    
+

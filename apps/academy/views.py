@@ -6,8 +6,6 @@ from django.template.loader import render_to_string
 from django.contrib import messages
 from django.shortcuts import get_object_or_404
 from django.db.models import Q
-from apps.classrooms.models import Assignment, AssignmentSubmission, Messages
-from apps.classrooms.serializers import AssignmentSerializer, AssignmentSubmissionSerializer, MessageSerializer
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.views import APIView
@@ -15,7 +13,7 @@ from rest_framework import status
 
 # serializers & models used across your 3 parts
 from apps.academy.serializers import (
-    AcademicCyleSerializer, CampusSerializer, LessonSerializer, ModuleSerializer, SchoolClassSerializer, DepartmentSerializer, FacultySerializer, ReportSerializer, SchoolClassSerializer, SchoolSerializer,
+    AcademicCyleSerializer, CampusSerializer, SchoolClassSerializer, DepartmentSerializer, FacultySerializer, ReportSerializer, SchoolClassSerializer, SchoolSerializer,
     SectionSerializer, SessionSerializer, StudentSchoolProfileSerializer, SubjectSerializer, TeacherCampusProfileSerializer, TeacherClassProfileSerializer,
     TeacherInviteSerializer, TeacherSchoolProfileSerializer,
     TeacherInviteSerializer, TeacherSchoolProfileSerializer,
@@ -23,10 +21,10 @@ from apps.academy.serializers import (
     SectionSerializer, SessionSerializer, StudentSchoolProfileSerializer, SubjectSerializer,
     TeacherInviteSerializer, TeacherSchoolProfileSerializer,
     TeacherInviteSerializer, TeacherSchoolProfileSerializer,
-    StudentSerializer,OrganizationSerializer, TestTypeSerializer, TopicSerializer
+    StudentSerializer,OrganizationSerializer, TestTypeSerializer
 )
 from apps.administrator.serializers import (
-    ReportPinSerializer, ReportSerializer as AdminReportSerializer, ScoreSerializer as AdminScoreSerializer
+    ReportPinSerializer, ReportSerializer as AdminReportSerializer
 )
 from apps.authentication.serializers import UserSerializer
 from apps.instructor.serializer import JoinRequestSerializer
@@ -81,7 +79,7 @@ def campus_admin_teacher_or_school_owner_check_decorator(func):
         except Exception:
             # fallback to campus admin
             try:
-                TeacherCampusProfile.objects.get(campus__school=school_id, campus=campus_id, user=request.user, is_admin=True, is_deleted=False)
+                TeacherSchoolProfile.objects.get(school=school_id,user=request.user, is_admin=True, is_deleted=False)
             except Exception:
                 return Response({'status': 'error', 'error': 'Unauthorized'}, status=status.HTTP_404_NOT_FOUND)
         return func(self, request, *args, **kwargs)
@@ -177,87 +175,6 @@ class TestTypesView(APIView):
         test_types = TestTypeSerializer(TestType.objects.all(), many=True).data
         return Response({'status': 'success', 'test_types': test_types}, status=status.HTTP_200_OK)
 
-
-# ---------------------------------------------------------
-# Scores CRUD (your original "Scores" class merged & cleaned)
-# ---------------------------------------------------------
-
-class ScoresView(APIView):
-    permission_classes = ([IsAuthenticated])
-    def get(self, request):
-        academic_cycle_id = request.GET.get('academic_cycle_id')
-        class_id = request.GET.get('class_id')
-        subject_id = request.GET.get('subject_id')
-        qs = Score.objects.filter(student_school_profile__is_deleted=False)
-
-        if academic_cycle_id:
-            qs = qs.filter(academic_cycle=academic_cycle_id)
-        if class_id:
-            qs = qs.filter(school_class=class_id)
-        if subject_id:
-            qs = qs.filter(subject=subject_id)
-
-        serialized = AdminScoreSerializer(qs, many=True).data
-        return Response({'scores': serialized, 'status': 'success'})
-
-    def post(self, request):
-        # validate student_school_profile exists for school & campus
-        try:
-            ssp = StudentSchoolProfile.objects.get(
-                id=request.data['student_school_profile'],
-                campus=request.data['campus_id'],
-                school=request.data['school_id'],
-                is_deleted=False
-            )
-        except ObjectDoesNotExist:
-            return Response({'status': 'error', 'error': 'Student School Profile not found'}, status=status.HTTP_404_NOT_FOUND)
-
-        # attach correct PK in payload expected by serializer
-        serializer = AdminScoreSerializer(data=request.data)
-        if serializer.is_valid():
-            try:
-                score = serializer.save()
-            except Exception as e:
-                err_text = "Student's Score already added!" if 'unique' in str(e).lower() else str(e)
-                return Response({'status': 'error', 'error': err_text}, status=status.HTTP_400_BAD_REQUEST)
-
-            # ensure report links the score
-            report, _ = Report.objects.get_or_create(student_school_profile=ssp, academic_cycle=score.academic_cycle, school_class=score.school_class)
-            if score not in report.scores.all():
-                report.scores.add(score)
-
-            scores = AdminScoreSerializer(Score.objects.filter(school_class=score.school_class, academic_cycle=score.academic_cycle,subject=score.subject, student_school_profile__is_deleted=False), many=True).data
-            return Response({'status': 'success', 'scores': scores}, status=status.HTTP_200_OK)
-
-        return Response({'status': 'error', 'error': str(serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
-
-    def put(self, request):
-        try:
-            score = Score.objects.get(id=request.data['id'])
-        except ObjectDoesNotExist:
-            return Response({'status': 'error', 'error': 'Score not found'}, status=status.HTTP_404_NOT_FOUND)
-
-        serializer = AdminScoreSerializer(instance=score, data=request.data)
-        if serializer.is_valid():
-            try:
-                score = serializer.save()
-            except Exception as e:
-                err_text = "Student's Score already added!" if 'unique' in str(e).lower() else str(e)
-                return Response({'status': 'error', 'error': err_text})
-            scores = AdminScoreSerializer(Score.objects.filter(school_class=score.school_class, academic_cycle=score.academic_cycle, subject=score.subject, student_school_profile__is_deleted=False), many=True).data
-            return Response({'status': 'success', 'scores': scores})
-        return Response({'status': 'error', 'error': serializer.errors})
-
-    def delete(self, request):
-        try:
-            score = Score.objects.get(id=request.data['id'])
-            school_class = score.school_class
-            academic_cycle = score.academic_cycle
-            score.delete()
-            scores = AdminScoreSerializer(Score.objects.filter(school_class=school_class, academic_cycle=academic_cycle, subject=score.subject, student_school_profile__is_deleted=False), many=True).data
-            return Response({'status': 'success', 'scores': scores})
-        except ObjectDoesNotExist:
-            return Response({'status': 'error', 'error': 'Score does not exist'})
 
 
 # ---------------------------------------------------------
@@ -650,23 +567,19 @@ class AssignTeacherToClass(APIView):
 
 class AssignSubjectToTeacher(APIView):
     permission_classes = ([IsAuthenticated])
-    permission_classes = ([IsAuthenticated])
 
     def post(self, request):
         teacher_id = request.data['teacher_id']
         subject_ids = request.data['subject_ids']
-        class_id = request.data['class_id']
-        campus_id = request.data['campus_id']
+        class_profile_id = request.data['class_profile_id']
         school_id = request.data['school_id']
 
         try:
             teacher_school_profile = TeacherSchoolProfile.objects.get(user=teacher_id, school=school_id, is_deleted=False)
-            teacher_campus_profile = TeacherCampusProfile.objects.get(user=teacher_school_profile.user, school=school_id, campus=campus_id, is_deleted=False)
         except ObjectDoesNotExist:
-            return Response({'status': 'error', 'error': 'Teacher profile or campus profile not found'}, status=status.HTTP_404_NOT_FOUND)
-
+            return Response({'status': 'error', 'error': 'Teacher school profile not found'}, status=status.HTTP_404_NOT_FOUND)
         try:
-            teacher_class = TeacherClassProfile.objects.get(campus=campus_id, school_class=class_id, user=teacher_campus_profile.user, is_deleted=False)
+            teacher_class = TeacherClassProfile.objects.get(id=class_profile_id, user=teacher_school_profile.user, is_deleted=False)
         except ObjectDoesNotExist:
             return Response({'status': 'error', 'error': 'Teacher class profile not found'}, status=status.HTTP_404_NOT_FOUND)
 
@@ -709,13 +622,13 @@ class StudentReportsView(APIView):
     permission_classes = ([IsAuthenticated])
 
 
-    # @campus_admin_teacher_or_school_owner_check_decorator
+    @campus_admin_teacher_or_school_owner_check_decorator
 
     def get(self, request):
         # teacher view of student's reports
 
         try:
-            ssp = StudentSchoolProfile.objects.get(id=request.GET.get('student_id'), is_deleted=False)
+            ssp = StudentSchoolProfile.objects.get(user=request.GET.get('user'), is_deleted=False)
             reports = ReportSerializer(Report.objects.filter(student_school_profile=ssp.id, student_school_profile__school=request.GET.get('school_id')), many=True).data
             return Response({'status': 'success', 'reports': reports}, status=status.HTTP_200_OK)
         except ObjectDoesNotExist:
@@ -948,7 +861,7 @@ class InviteStudentView(APIView):
         # except ObjectDoesNotExist:
         student_invite = StudentInvite.objects.get_or_create(email=email, school=school, invited_by=request.user,is_accepted=False, is_rejected=False, is_deleted=False)[0]
         invite_email_template = 'academy/student_invite_email.html'
-        context = {'school': school, 'url': f'{settings.HOST_URL}/school/invite/{student_invite.id}'}
+        context = {'school': school, 'url': f'{settings.HOST_URL}/student-area/school/invite/{student_invite.id}'}
         message = render_to_string(invite_email_template, context)
         subject = "School Invitation - SchoolMummy"
         threading.Thread(target=resend_sendmail, args=(subject, [email], message,)).start()
@@ -1512,7 +1425,6 @@ class StudentProfileView(APIView):
 
 class SchoolProfilesView(APIView):
     permission_classes = ([IsAuthenticated])
-    permission_classes = ([IsAuthenticated])
 
     def get(self, request):
         return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
@@ -2033,526 +1945,3 @@ class OrganizationView(APIView):
 
             },status=status.HTTP_400_BAD_REQUEST)
         
-
-class AssignmentListCreateAPIView(APIView):
-    permission_classes = [IsAuthenticated]
-
-    def get(self, request):
-        school_id = request.GET.get('school_id')
-        assignments = Assignment.objects.filter(
-            school=school_id).order_by('due_date')
-        serializer = AssignmentSerializer(assignments, many=True).data
-        school = SchoolSerializer(
-            School.objects.get(id=school_id)).data
-        return Response({"status": "success", "assignments": serializer, 'school': school}, status=status.HTTP_200_OK)
-
-    def post(self, request):
-        user = request.user
-        serializer = AssignmentSerializer(data=request.data, partial = True)
-
-        if serializer.is_valid():
-            serializer.save(user = request.user)
-            return Response(
-                {"status": "success", "assignment": serializer.data},
-                status=status.HTTP_201_CREATED
-            )
-        else:
-            return Response(
-                {"status": "error", "error": str(serializer.errors)},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-    def put(self, request, *args, **kwargs):
-        assignment_id = request.data["id"]
-        school_id = request.data["school"]
-        campus_id = request.data["campus"]
-        class_id = request.data["school_class"]
-
-        if not assignment_id:
-            return Response(
-                {"status": "error", "error": "assignment_id is required"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        try:
-            assignment = Assignment.objects.get(
-                id=assignment_id,
-                school=school_id,
-                campus=campus_id,
-                school_class=class_id,
-            )
-        except Assignment.DoesNotExist:
-            return Response(
-                {"status": "error", "error": "Assignment not found"},
-                status=status.HTTP_404_NOT_FOUND,
-            )
-
-        serializer = AssignmentSerializer(
-            assignment, data=request.data, partial=True
-        )
-
-        if serializer.is_valid():
-            serializer.save()
-            return Response(
-                {"status": "success", "assignment": serializer.data},
-                status=status.HTTP_200_OK,
-            )
-        return Response(
-            {"status": "error", "error": str(serializer.errors)},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
-
-class LessonListCreateAPIView(APIView):
-    permission_classes = [IsAuthenticated]
-
-    def get(self, request):
-        school_id = request.GET.get('school_id')
-        Lessons = Lesson.objects.filter(
-            school=school_id).order_by('due_date')
-        serializer = LessonSerializer(Lessons, many=True).data
-        school = SchoolSerializer(
-            school.objects.get(id=school_id)).data
-        return Response({"status": "success", "Lessons": serializer, 'school': school}, status=status.HTTP_200_OK)
-
-    def post(self, request):
-        serializer = LessonSerializer(data=request.data, partial = True)
-        if serializer.is_valid():
-            lesson = serializer.save(created_by = request.user)
-            school = school.objects.get(id=request.data['school_id'])
-            school.lessons.add(lesson)   
-            return Response(
-                {"status": "success", "lesson": serializer.data, 'school':getschool(request.data['school_id'])},
-                status=status.HTTP_201_CREATED
-            )
-        else:
-            return Response(
-                {"status": "error", "error": str(serializer.errors)},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-    def put(self, request, *args, **kwargs):
-        lesson_id = request.data["id"]
-    
-        if not lesson_id:
-            return Response(
-                {"status": "error", "error": "lesson_id is required"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        try:
-            lesson = Lesson.objects.get(
-                id=lesson_id,
-            )
-        except Lesson.DoesNotExist:
-            return Response(
-                {"status": "error", "error": "Lesson not found"},
-                status=status.HTTP_404_NOT_FOUND,
-            )
-
-        serializer = LessonSerializer(
-            lesson, data=request.data, partial=True
-        )
-
-        if serializer.is_valid():
-            serializer.save()
-            return Response(
-                {"status": "success", "lesson": serializer.data, 'school':getschool(request.data['school_id'])},
-                status=status.HTTP_200_OK,
-            )
-        return Response(
-            {"status": "error", "error": str(serializer.errors)},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
-
-    def delete(self, request):
-        try:
-            Lesson.objects.get(
-                id=request.data['lesson_id']).delete()
-            return Response({'status': 'success', 'school': getschool(request.data['school_id'])}, status=status.HTTP_200_OK)
-        except ObjectDoesNotExist:
-            return Response({'status': 'error', 'error': 'Lesson not found'}, status=status.HTTP_400_BAD_REQUEST)
-
-
-class TopicListCreateAPIView(APIView):
-    permission_classes = [IsAuthenticated]
-
-    def get(self, request):
-        school_id = request.GET.get('school_id')
-        Lessons = Lesson.objects.filter(
-            school=school_id).order_by('due_date')
-        serializer = LessonSerializer(Lessons, many=True).data
-        school = SchoolSerializer(
-            school.objects.get(id=school_id)).data
-        return Response({"status": "success", "Lessons": serializer, 'school': school}, status=status.HTTP_200_OK)
-
-    def post(self, request):
-        serializer = TopicSerializer(data=request.data, partial = True)
-        if serializer.is_valid():
-            topic = serializer.save(created_by = request.user)
-            # school = school.objects.get(id=request.data['school_id'])
-            # school.save()    
-            return Response(
-                {"status": "success", "topic": serializer.data},
-                status=status.HTTP_201_CREATED
-            )
-        else:
-            return Response(
-                {"status": "error", "error": str(serializer.errors)},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-    def put(self, request, *args, **kwargs):
-        Topic_id = request.data["topic_id"]
-    
-        if not Topic_id:
-            return Response(
-                {"status": "error", "error": "Topic_id is required"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        try:
-            topic = Topics.objects.get(
-                id=Topic_id,
-            )
-        except Topics.DoesNotExist:
-            return Response(
-                {"status": "error", "error": "Topic not found"},
-                status=status.HTTP_404_NOT_FOUND,
-            )
-
-        serializer = TopicSerializer(
-            topic, data=request.data, partial=True
-        )
-
-        if serializer.is_valid():
-            return Response(
-                {"status": "success", "topic": serializer.data,'school':getschool(request.data['school_id'])},
-                status=status.HTTP_200_OK,
-            )
-        return Response(
-            {"status": "error", "error": str(serializer.errors)},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
-
-
-    def delete(self, request):
-        try:
-            Topics.objects.get(
-                id=request.data['topic_id']).delete()
-            return Response({'status': 'success', 'school': getschool(request.data['school_id'])}, status=status.HTTP_200_OK)
-        except ObjectDoesNotExist:
-            return Response({'status': 'error', 'error': 'Topic not found'}, status=status.HTTP_400_BAD_REQUEST)
-
-
-class ModuleListCreateAPIView(APIView):
-    permission_classes = [IsAuthenticated]
-
-    def post(self, request):
-        serializer = ModuleSerializer(data=request.data, partial = True)
-        if serializer.is_valid():
-            module = serializer.save(created_by = request.user)
-            # school = school.objects.get(id=request.data['school_id'])
-            # school.save()    
-            return Response(
-                {"status": "success", "module": serializer.data},
-                status=status.HTTP_201_CREATED
-            )
-        else:
-            return Response(
-                {"status": "error", "error": str(serializer.errors)},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-    def put(self, request, *args, **kwargs):
-        topic_id = request.data["topic"]
-        module_id = request.data["module"]
-    
-        if not topic_id:
-            return Response(
-                {"status": "error", "error": "Topic_id is required"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-    
-        if not module_id:
-            return Response(
-                {"status": "error", "error": "module id is required"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        try:
-            topic = Topics.objects.get(
-                id=topic_id,
-            )
-        except Topics.DoesNotExist:
-            return Response(
-                {"status": "error", "error": "Topic not found"},
-                status=status.HTTP_404_NOT_FOUND,
-            )
-        try:
-            module = Module.objects.get(
-                id=module_id,
-            )
-            print('module found')
-        except Module.DoesNotExist:
-            return Response(
-                {"status": "error", "error": "module not found"},
-                status=status.HTTP_404_NOT_FOUND,
-            )
-
-        serializer = ModuleSerializer(
-            module, data=request.data, partial=True
-        )
-        if serializer.is_valid():
-            serializer.save()
-            # images = request.FILES.getlist("media[]")
-            # for img in images:
-            #     asset = MediaAsset.objects.create(
-            #         file=img,
-            #         media_type=MediaAsset.MediaType.IMAGE,
-            #     )
-            #     topic.media.add(asset)
-            return Response(
-                {"status": "success", "module": serializer.data},
-                status=status.HTTP_200_OK,
-            )
-        print(serializer.errors)
-        return Response(
-            {"status": "error", "error": str(serializer.errors)},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
-
-
-class AssignmentDetailAPIView(APIView):
-    permission_classes = [IsAuthenticated]
-
-    def get(self, request):
-
-        assignment_id = request.GET.get('assignment_id')
-        try:
-            assignment = Assignment.objects.get(
-                id=assignment_id, user=request.user)
-            serializer = AssignmentSerializer(assignment)
-        except ObjectDoesNotExist:
-            return Response({"status": "errpr", "error": "Assignment does not exist"})
-        return Response({"status": "success", "assignment": serializer.data})
-
-    def delete(self, request, *args, **kwargs):
-        assignment_id = request.data["assignment_id"]
-
-        if not assignment_id:
-            return Response(
-                {"status": "error", "error": "assignment_id is required"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        try:
-            assignment = Assignment.objects.get(
-                id=assignment_id,
-                user=request.user
-            )
-        except Assignment.DoesNotExist:
-            return Response(
-                {"status": "error", "error": "Assignment not found"},
-                status=status.HTTP_404_NOT_FOUND,
-            )
-
-        assignment.delete()
-        return Response(
-            {"status": "success", },
-            status=status.HTTP_200_OK,
-        )
-
-
-class MySubmissionsAPIView(APIView):
-    permission_classes = [IsAuthenticated]
-
-    def get(self, request, pk):
-        submissions = AssignmentSubmission.objects.filter(
-            assignment_id=pk, student=request.user
-        ).order_by("attempt_number")
-        serializer = AssignmentSubmissionSerializer(submissions, many=True)
-        return Response({"status": "success", "submissions": serializer.data})
-
-
-class SubmitAssignmentAPIView(APIView):
-    permission_classes = [IsAuthenticated]
-
-    def post(self, request):
-        assignment_id = request.GET.get('assignment_id')
-        assignment = Assignment.objects.get(id=assignment_id)
-
-        if assignment.is_closed:
-            return Response({"status": "error", "error": "Deadline passed"}, status=status.HTTP_400_BAD_REQUEST)
-
-        if request.user not in assignment.school.students.all():
-            return Response({"status": "error", "error": "Not enrolled"}, status=status.HTTP_403_FORBIDDEN)
-
-        submission = AssignmentSubmission(
-            assignment=assignment,
-            student=request.user,
-            text=request.data.get("text", ""),
-            file=request.FILES.get("file"),
-        )
-        submission.save()
-        serializer = AssignmentSubmissionSerializer(submission)
-        return Response({"status": "success", "submission": serializer.data}, status=status.HTTP_201_CREATED)
-
-
-class AllSubmissionsAPIView(APIView):
-    permission_classes = [IsAuthenticated]
-
-    def get(self, request, pk):
-        assignment = get_object_or_404(Assignment, pk=pk)
-        if request.user not in assignment.school.teachers.all():
-            return Response({"status": "error", "error": "Not authorized"}, status=status.HTTP_403_FORBIDDEN)
-
-        submissions = AssignmentSubmission.objects.filter(
-            assignment_id=pk
-        ).select_related("student").order_by("student", "attedmpt_number")
-        serializer = AssignmentSubmissionSerializer(submissions, many=True)
-        return Response({"status": "success", "submissions": serializer.data})
-
-
-class GradeSubmissionAPIView(APIView):
-    permission_classes = [IsAuthenticated]
-
-
-    def put(self, request):
-        try:
-            assignment_pk = request.data['assignment']
-            submission_pk = request.data['id']
-            assignment = get_object_or_404(Assignment, pk=assignment_pk)
-            # if request.user not in assignment.school.teachers.all():
-            #     return Response({"status": "error", "error": "Not authorized"}, status=status.HTTP_403_FORBIDDEN)
-
-            submission = get_object_or_404(
-                AssignmentSubmission, assignment_id=assignment_pk, pk=submission_pk)
-
-            if assignment.submissions.filter(is_graded=True).exclude(id=submission_pk).exists():
-                return Response(
-                    {"status": "error", "error": "Only one submission can be graded"},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
-            # if not submission.is_latest():
-            #     return Response(
-            #         {"status": "error", "error": "Only latest attempt can be graded"},
-            #         status=status.HTTP_400_BAD_REQUEST,
-            #     )
-
-            submission.score = request.data.get("score")
-            submission.feedback = request.data.get("feedback", "")
-            submission.graded_by = request.user
-            submission.is_graded = True
-            submission.graded_at = timezone.now()
-            submission.save()
-
-            serializer = AssignmentSubmissionSerializer(submission)
-            return Response({"status": "success", "submission": serializer.data})
-        except Exception as e:
-            print(e)
-            return Response({"status": "error", "error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-
-    def get(self, request, pk=None):
-        """
-        GET without pk: list assignments for the user
-        GET with pk: retrieve specific assignment
-        """
-        user = request.user
-
-        if pk:
-            assignment = get_object_or_404(Assignment, pk=pk)
-            serializer = AssignmentSerializer(assignment)
-            return Response({"status": "success", "assignment": serializer.data})
-
-        # List assignments
-        if hasattr(user, "teaching_classes") and user.teaching_classes.exists():
-            assignments = Assignment.objects.filter(
-                school__in=user.teaching_classes.all())
-        else:
-            assignments = Assignment.objects.filter(
-                school__in=user.enrolled_classes.all())
-
-        serializer = AssignmentSerializer(assignments, many=True)
-        return Response({"status": "success", "assignments": serializer.data})
-
-    def post(self, request):
-        """
-        Create a new assignment in a school (teachers only)
-        """
-        user = request.user
-        school_id = request.data.get("school")
-        school = get_object_or_404(Class, id=school_id)
-
-        if user not in school.teachers.all():
-            return Response(
-                {"status": "error",
-                    "error": "Not authorized to create assignment in this class"},
-                status=status.HTTP_403_FORBIDDEN,
-            )
-
-        serializer = AssignmentSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        serializer.save(school=school)
-        return Response({"status": "success", "assignment": serializer.data}, status=status.HTTP_201_CREATED)
-
-
-
-
-class ClassMessagesView(APIView):
-    serializer_class = MessageSerializer
-    permission_classes = [IsAuthenticated]
-
-    def get(self, request):
-        user = request.user
-        school_id = request.GET.get('school_id')
-        school_class_id = request.GET.get('school_class_id')
-
-        # Validate required params
-        if not school_id or not school_class_id:
-            return Response({"error": "school_id and school_class_id are required."},
-                            status=status.HTTP_400_BAD_REQUEST)
-
-        # Check if the user is an active student in this class
-        active_student = StudentClassProfile.objects.filter(
-            user=user,
-            school_id=school_id,
-            school_class_id=school_class_id,
-            is_current=True,
-            is_deleted=False
-        ).exists()
-
-        # Check if user is a teacher in this class
-        active_teacher = TeacherClassProfile.objects.filter(
-            user=user,
-            school_id=school_id,
-            school_class_id=school_class_id,
-            is_deleted=False
-        ).exists()
-
-        # Deny access if not a member
-        if not (active_student or active_teacher):
-            return Response({"error": "You are not a member of this class."},
-                            status=status.HTTP_403_FORBIDDEN)
-
-        # Fetch messages NOW that authorization is confirmed
-        messages = Messages.objects.filter(
-            school_id=school_id,
-            school_class_id=school_class_id, is_deleted = False
-        ).select_related("sender")  # optimization
-
-        data = MessageSerializer(messages, many=True).data
-
-        return Response({"status": "success", "messages": data}, status=status.HTTP_200_OK)
-
-
-    def post(self, request):
-        message = MessageSerializer(data=request.data)
-        if message.is_valid():
-            message = message.save(sender=request.user)
-            messages = Messages.objects.filter(school=message.school, school_class = message.school_class)
-            messages = MessageSerializer(messages, many=True).data
-            return Response({'status': 'success', 'messages': messages}, status=status.HTTP_200_OK)
-        else:
-            return Response({'status': 'error', 'error': 'Invalid data'}, status=status.HTTP_400_BAD_REQUEST)
-

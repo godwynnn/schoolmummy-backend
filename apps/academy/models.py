@@ -69,6 +69,85 @@ class Subject(models.Model):
 
 
 
+class Lesson(models.Model):
+    id = models.CharField(primary_key=True, max_length=50, default=generate_custom_id, editable=False)
+    index = models.IntegerField(default=0)
+    description = models.TextField(max_length=5000, default='',)
+    instruction = models.TextField(max_length=5000, default='',)
+    content = models.TextField(max_length=5000, default='',)
+    title = models.CharField(max_length=100)   # e.g. "Primary 1"
+    created_at = models.DateTimeField(auto_now=True)
+    created_by = models.ForeignKey(User,on_delete=models.SET_NULL,null=True, default=None)
+    file = models.FileField(default='')
+    media = models.ManyToManyField(MediaAsset, blank=True, related_name='lessons')
+
+    class Meta:
+        ordering = ["index"]
+
+    def __str__(self):
+        return f"{self.title}"
+
+
+
+class Topics(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    lesson = models.ForeignKey(Lesson, on_delete=models.SET_NULL,null=True,blank=True, related_name='topics')
+    subject = models.ForeignKey(Subject, on_delete=models.SET_NULL,null=True,blank=True)
+    # topic_class = models.ForeignKey(SchoolClass, on_delete=models.SET_NULL,null=True,blank=True)
+    title = models.CharField(max_length=50, default='',)
+    description = models.TextField(max_length=5000, default='',)
+    duration = models.IntegerField(blank=True, null=True)
+    file = models.FileField(default='')
+    media = models.ManyToManyField(MediaAsset, blank=True, related_name='topic')
+    index = models.IntegerField(default=0)
+    term_level =  models.IntegerField(default=0)
+    created_by = models.ForeignKey(User,on_delete=models.SET_NULL,null=True, default=None)
+    
+    class Meta:
+        
+        db_table = 'topics'
+
+    def __str__(self):
+        return f"{self.title}"
+        # return f"{self.subject.name} {self.title}"
+
+
+class Module(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    topic = models.ForeignKey(Topics, on_delete=models.SET_NULL,null=True,blank=True, related_name='modules')
+    title = models.CharField(max_length=50, default='',)
+    content_type = models.CharField(max_length=50, default='',)
+    description = models.TextField(max_length=5000, default='',)
+    instruction = models.TextField(max_length=1000, default='',)
+    content = models.TextField(max_length=5000, default='',blank=True)
+    index = models.PositiveIntegerField(default=0)
+    points = models.PositiveIntegerField(default=0)
+    is_graded = models.BooleanField(default=False)
+    file = models.FileField(default=None, blank=True)
+    media = models.ManyToManyField(MediaAsset, blank=True, related_name='module')
+    created_by = models.ForeignKey(User,on_delete=models.SET_NULL,null=True, default=None)
+
+    class Meta:
+        
+        db_table = 'modules'
+
+    def __str__(self):
+        return f"{self.title}"
+        # return f"{self.subject.name} {self.title}"
+
+
+
+
 class School(models.Model):
 
     id = models.CharField(primary_key=True, max_length=50, default=generate_custom_id, editable=False)
@@ -129,91 +208,13 @@ class SchoolClass(models.Model):
     next_class = models.ForeignKey("self", on_delete=models.SET_NULL, null=True, blank=True, related_name="previous_class")
     created_at = models.DateTimeField(auto_now=True)
     created_by = models.ForeignKey(User,on_delete=models.SET_NULL,null=True, default=None)
-
+    lessons = models.ManyToManyField(Lesson,default='',blank=True, related_name='school_class')
     class Meta:
         ordering = ["index"]
 
     def __str__(self):
         return f"{self.name}"
     
-
-class Lesson(models.Model):
-    id = models.CharField(primary_key=True, max_length=50, default=generate_custom_id, editable=False)
-    index = models.IntegerField(default=0)
-    description = models.TextField(max_length=5000, default='',)
-    instruction = models.TextField(max_length=5000, default='',)
-    content = models.TextField(max_length=5000, default='',)
-    title = models.CharField(max_length=100)   # e.g. "Primary 1"
-    created_at = models.DateTimeField(auto_now=True)
-    created_by = models.ForeignKey(User,on_delete=models.SET_NULL,null=True, default=None)
-    file = models.FileField(default='')
-    media = models.ManyToManyField(MediaAsset, blank=True, related_name='lessons')
-
-    class Meta:
-        ordering = ["index"]
-
-    def __str__(self):
-        return f"{self.title}"
-
-
-
-class Topics(models.Model):
-    id = models.CharField(
-        primary_key=True,
-        max_length=50,
-        default=generate_custom_id,
-        editable=False,
-    )
-    lesson = models.ForeignKey(Lesson, on_delete=models.SET_NULL,null=True,blank=True, related_name='topics')
-    subject = models.ForeignKey(Subject, on_delete=models.SET_NULL,null=True,blank=True)
-    topic_class = models.ForeignKey(SchoolClass, on_delete=models.SET_NULL,null=True,blank=True)
-    title = models.CharField(max_length=50, default='',)
-    description = models.TextField(max_length=5000, default='',)
-    duration = models.IntegerField(blank=True, null=True)
-    file = models.FileField(default='')
-    media = models.ManyToManyField(MediaAsset, blank=True, related_name='topic')
-    index = models.IntegerField(default=0)
-    term_level =  models.IntegerField(default=0)
-    created_by = models.ForeignKey(User,on_delete=models.SET_NULL,null=True, default=None)
-    
-    class Meta:
-        
-        db_table = 'topics'
-
-    def __str__(self):
-        return f"{self.title}"
-        # return f"{self.subject.name} {self.title}"
-
-
-class Module(models.Model):
-    id = models.CharField(
-        primary_key=True,
-        max_length=50,
-        default=generate_custom_id,
-        editable=False,
-    )
-    topic = models.ForeignKey(Topics, on_delete=models.SET_NULL,null=True,blank=True, related_name='modules')
-    title = models.CharField(max_length=50, default='',)
-    content_type = models.CharField(max_length=50, default='',)
-    description = models.TextField(max_length=5000, default='',)
-    instruction = models.TextField(max_length=1000, default='',)
-    content = models.TextField(max_length=5000, default='',blank=True)
-    index = models.PositiveIntegerField(default=0)
-    points = models.PositiveIntegerField(default=0)
-    is_graded = models.BooleanField(default=False)
-    file = models.FileField(default=None, blank=True)
-    media = models.ManyToManyField(MediaAsset, blank=True, related_name='module')
-    created_by = models.ForeignKey(User,on_delete=models.SET_NULL,null=True, default=None)
-
-    class Meta:
-        
-        db_table = 'modules'
-
-    def __str__(self):
-        return f"{self.title}"
-        # return f"{self.subject.name} {self.title}"
-
-
 
 # ---------- Campus / Class / Subject ----------
 class Campus(models.Model):

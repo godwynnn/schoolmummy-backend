@@ -277,6 +277,7 @@ class StudentSchoolProfileSerializer(serializers.ModelSerializer):
             instance.school_class, many=False).data if instance.school_class else None
         representation['class_profiles'] = StudentClassProfileSerializer(
             StudentClassProfile.objects.filter(school = instance.school), many=True).data
+        representation['department'] = DepartmentSerializer(instance.department,).data
         return representation
 
 

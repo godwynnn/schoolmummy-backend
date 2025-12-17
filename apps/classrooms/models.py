@@ -9,9 +9,13 @@ from apps.utils.uuid_generator import generate_custom_id
 def upload_class_message_files(instance, filename):
     """ this function has to return the location to upload the file """
  
-    return os.path.join('classroom\\attachments\\'+instance.school.name+ 
-                        '\\'+instance.campus.name+ 
-                        '\\' +str(instance.school_class.section.name) + '-' +str(instance.school_class.index) + '\\', filename)
+    return os.path.join('classroom\\attachments\\'+instance.school.name+'\\', filename)
+
+
+def upload_school_assignment_files(instance, filename):
+    """ this function has to return the location to upload the file """
+ 
+    return os.path.join('classroom\\attachments\\'+instance.assignment.school.name+'\\', filename)
 
 def upload_classroom_files(instance, filename):
     """ this function has to return the location to upload the file """
@@ -150,7 +154,7 @@ class AssignmentSubmission(models.Model):
     )
     attempt_number = models.PositiveIntegerField(default=1)
     text = models.TextField(blank=True)
-    attachment = models.FileField(upload_to=upload_classroom_files, blank=True, null=True)
+    attachment = models.FileField(upload_to=upload_school_assignment_files, blank=True, null=True)
     date_time_added = models.DateTimeField(auto_now=True)
     school_class = models.ForeignKey(
         SchoolClass, on_delete=models.CASCADE, related_name="school_assignment_submissions", default=None, null=True,

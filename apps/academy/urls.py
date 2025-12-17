@@ -1,9 +1,9 @@
 # academy/urls.py
 
 from .views import (
-    AcademicCycleView, AllSessionsView, CampusesView, ClassMessagesView, ClassProfileView, ClassView, ClassesView, CreateSubjectView, DepartmentView, FacultyView, InviteStudentView, RemoveClassFromSchoolView, 
+    AcademicCycleView, AllSessionsView, CampusesView, ClassProfileView, ClassView, ClassesView, CreateSubjectView, DepartmentView, FacultyView, InviteStudentView, RemoveClassFromSchoolView, 
     RemoveSubjectFromSchoolView, SchoolSlugCheckView, SchoolTestTypeView, SectionsView, AllSessionsView, CampusesView, ClassProfileView, ClassesView, CreateSubjectView, RemoveClassFromSchoolView, RemoveSubjectFromSchoolView, SectionsView, 
-    SessionView, SubjectsView, ScoresView, JoinRequestView, StudentView, RemoveTeacherFromSchool,
+    SessionView, SubjectsView, JoinRequestView, StudentView, RemoveTeacherFromSchool,
     AssignTeacherToSchool, AssignTeacherToCampus, MakeAdminCampus, AssignTeacherToClass,
     AssignSubjectToTeacher, SuggestSchoolSlugView, TeacherCampusProfileView, TeacherInviteView, TeacherProfessional, StudentReportsView, SchoolCampusTeachersView,
     TeacherSchoolCampusProfileView, TeacherClassProfileView, ReportPinView,
@@ -35,7 +35,6 @@ urlpatterns = [
     path('school-test-types',SchoolTestTypeView.as_view()),
     path('session',SessionView.as_view()),
     path('cycle',AcademicCycleView.as_view()),
-    path('scores',ScoresView.as_view(), name="scores"),
     path('join-request',JoinRequestView.as_view(), name="join-request"),
     # path('teacher-profiles',TeacherProfilesView.as_view(), name="teacher-profiles"),
     path('students',StudentView.as_view(), name="students"),
@@ -76,7 +75,6 @@ urlpatterns = [
     path('reports/generate-term',GenerateReportsForTermView.as_view(), name="report-generate-term"),
     path('rankings',RankingsView.as_view()),
     path('suggest-slug',SuggestSchoolSlugView.as_view()),
-    path('school-messages',ClassMessagesView.as_view()),
     path('school/update/slug',UpdateSchoolSlugView.as_view()),
     path('school/check/slug',SchoolSlugCheckView.as_view()),
     path(
