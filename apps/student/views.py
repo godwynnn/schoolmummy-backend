@@ -8,6 +8,8 @@ from django.shortcuts import render, redirect
 from django.core.exceptions import ObjectDoesNotExist
 from django.urls import reverse
 from django.template.loader import render_to_string
+from django.db.models import Count, Q, F
+
 from django.contrib import messages
 from django.http import FileResponse, JsonResponse
 from django.views.generic.base import TemplateView
@@ -27,7 +29,6 @@ from sms import settings
 from apps.authentication.models import User
 from rest_framework.response import Response
 from rest_framework.views import APIView, status
-from django.db.models import Q
 import base64
 
 
@@ -552,12 +553,33 @@ class AttachReportToPin( APIView):
 
     
 
-class Reports( APIView):
-    permission_classes= ([IsAuthenticated])
-    def get(self, request):
-        reports = ReportSerializer(Report.objects.filter(user=request.user).order_by('school_class__index'),many=True).data
-        return Response({'reports':reports,'status':'success'},status=status.HTTP_200_OK)
+class SchoolReports(APIView):
+    permission_classes = [IsAuthenticated]
 
+    def get(self, request):
+        reports_qs = (
+            Report.objects
+            .filter(user=request.user)
+            .annotate(
+                scores_total=Count("scores", distinct=True),
+                scores_published=Count(
+                    "scores",
+                    filter=Q(scores__is_published=True),
+                    distinct=True,
+                ),
+            )
+            .filter(scores_total=F("scores_published"))
+        )
+
+        serializer = ReportSerializer(reports_qs, many=True)
+
+        return Response(
+            {
+                "status": "success",
+                "reports": serializer.data,
+            },
+            status=status.HTTP_200_OK,
+        )
 
 # class Report( StudentCheck, TemplateView):
 #     def get(self, request, class_id, term_id):

@@ -239,7 +239,7 @@ class Score(models.Model):
     comment= models.CharField(default='',max_length=200,blank=True)
     academic_cycle = models.ForeignKey(AcademicCycle, models.CASCADE, default=None, blank=True, null=True)
     school_class = models.ForeignKey(SchoolClass,on_delete=models.SET_NULL,null=True,default=None)
-
+    is_published = models.BooleanField(default=False)
 
     # @property
     # def total(self):
@@ -358,7 +358,7 @@ class Report(models.Model):
     grade = models.CharField(max_length=5, blank=True, null=True)
     remarks = models.TextField(blank=True, null=True)
     generated_at = models.DateTimeField(auto_now=True)
-
+    
     def calculate_totals_and_average(self):
         scores_qs = self.scores.all()
         totals = [s.total for s in scores_qs]

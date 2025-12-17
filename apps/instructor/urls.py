@@ -79,9 +79,10 @@ urlpatterns = [
     path('assign-subject',cviews.AssignSubjectToTeacher.as_view(),name='admin_teacher_assign_subject'),
     path('remove',cviews.RemoveTeacherFromSchool.as_view(),name='admin_teacher_remove'),
     path('professional',cviews.TeacherProfessional.as_view(),name='teacher_professional'),
-    path('student/reports',cviews.StudentReports.as_view(),),
+    path('school/student/reports',cviews.StudentReports.as_view(),),
     path('campus-teachers',cviews.SchoolCampusTeachers.as_view(),),
     path('school/scores',cviews.ScoresView.as_view()),
+    path('school/scores/update-publish-status',cviews.UpdateScorePublishStatusView.as_view()),
     path('school/lessons',cviews.LessonListCreateAPIView.as_view()),
     path('school/topics',cviews.TopicListCreateAPIView.as_view()),
 

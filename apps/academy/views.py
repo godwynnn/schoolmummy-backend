@@ -79,7 +79,7 @@ def campus_admin_teacher_or_school_owner_check_decorator(func):
         except Exception:
             # fallback to campus admin
             try:
-                TeacherCampusProfile.objects.get(campus__school=school_id, campus=campus_id, user=request.user, is_admin=True, is_deleted=False)
+                TeacherSchoolProfile.objects.get(school=school_id,user=request.user, is_admin=True, is_deleted=False)
             except Exception:
                 return Response({'status': 'error', 'error': 'Unauthorized'}, status=status.HTTP_404_NOT_FOUND)
         return func(self, request, *args, **kwargs)
@@ -622,13 +622,13 @@ class StudentReportsView(APIView):
     permission_classes = ([IsAuthenticated])
 
 
-    # @campus_admin_teacher_or_school_owner_check_decorator
+    @campus_admin_teacher_or_school_owner_check_decorator
 
     def get(self, request):
         # teacher view of student's reports
 
         try:
-            ssp = StudentSchoolProfile.objects.get(id=request.GET.get('student_id'), is_deleted=False)
+            ssp = StudentSchoolProfile.objects.get(user=request.GET.get('user'), is_deleted=False)
             reports = ReportSerializer(Report.objects.filter(student_school_profile=ssp.id, student_school_profile__school=request.GET.get('school_id')), many=True).data
             return Response({'status': 'success', 'reports': reports}, status=status.HTTP_200_OK)
         except ObjectDoesNotExist:
