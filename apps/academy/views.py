@@ -6,10 +6,16 @@ from django.template.loader import render_to_string
 from django.contrib import messages
 from django.shortcuts import get_object_or_404
 from django.db.models import Q
+from apps.attendance.models import Attendance
+from apps.attendance.serializer import AttendanceSerializer
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.views import APIView
 from rest_framework import status
+from django.core.paginator import Paginator
+from django.utils.dateparse import parse_date
+
+
 
 # serializers & models used across your 3 parts
 from apps.academy.serializers import (
@@ -1280,7 +1286,6 @@ class SchoolsView(APIView):
     def put(self, request):
         school = get_object_or_404(School, id=request.data['school_id'])
         serializer = SchoolSerializer(instance=school, data=request.data, partial=True)
-        serializer = SchoolSerializer(instance=school, data=request.data, partial=True)
         if serializer.is_valid():
             serializer.save()
             return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
@@ -1945,3 +1950,79 @@ class OrganizationView(APIView):
 
             },status=status.HTTP_400_BAD_REQUEST)
         
+
+
+
+
+class SchoolAttendancesView(APIView):
+    permission_classes = [IsAuthenticated]
+    PAGE_SIZE = 20
+
+    def get(self, request):
+        school_id = request.GET.get("school_id")
+        page_number = request.GET.get("page", 1)
+        start_date = request.GET.get("start_date")
+        end_date = request.GET.get("end_date")
+
+        if not school_id:
+            return Response(
+                {"error": "school_id is required"},
+                status=400
+            )
+
+        # ✅ Ensure school exists
+        try:
+            school = School.objects.get(id=school_id)
+        except School.DoesNotExist:
+            return Response(
+                {"error": "School not found"},
+                status=404
+            )
+
+        # ✅ Permission: owner OR admin
+        if not (
+            school.user == request.user
+            or school.admins.filter(id=request.user.id).exists()
+        ):
+            return Response(
+                {"error": "You do not have permission to view this school's attendance"},
+                status=403
+            )
+
+        # ✅ Base queryset
+        queryset = Attendance.objects.filter(
+            school=school
+        ).select_related(
+            "user", "campus"
+        ).order_by("-clock_in_date_time")
+
+        # ✅ Date filtering (optional)
+        if start_date:
+            queryset = queryset.filter(
+                clock_in_date_time__date__gte=parse_date(start_date)
+            )
+
+        if end_date:
+            queryset = queryset.filter(
+                clock_in_date_time__date__lte=parse_date(end_date)
+            )
+
+        # ✅ Pagination
+        paginator = Paginator(queryset, self.PAGE_SIZE)
+        page = paginator.get_page(page_number)
+
+        serializer = AttendanceSerializer(page.object_list, many=True)
+
+        return Response({'status':'success',
+            "attendances": serializer.data,
+            "pagination": {
+                "current_page": page.number,
+                "total_pages": paginator.num_pages,
+                "page_size": self.PAGE_SIZE,
+                "total_items": paginator.count,
+                "has_next": page.has_next(),
+                "has_previous": page.has_previous(),
+            }
+        }, status=status.HTTP_200_OK)
+
+       

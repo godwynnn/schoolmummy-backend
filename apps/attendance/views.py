@@ -11,12 +11,12 @@ from pytz import utc
 from rest_framework.response import Response
 from rest_framework.views import APIView, status
 from django.core.exceptions import ObjectDoesNotExist
-from apps.academy.models import Campus
+from apps.academy.models import Campus, School
 from django.template.loader import render_to_string
 from django.contrib.auth.decorators import login_required
 from rest_framework.views import APIView, status
 from rest_framework.permissions import IsAuthenticated
-
+from django.utils import timezone
 from apps.attendance.serializer import AttendanceSerializer
 from .models import AttendanceDay, Attendance, Event
 
@@ -126,107 +126,182 @@ class UserAttendanceView(APIView):
         return Response({'status':'success','attendances':attendances})
     
 
-class CampusAttendancesView(APIView):
-    permission_classes = ([IsAuthenticated])
+def get_today_attendance(user, *, campus_id=None, school_id=None):
+    today = timezone.now().date()
+
+    filters = {
+        "user": user,
+        "clock_in_date_time__date": today,
+    }
+
+    if campus_id:
+        filters["campus"] = campus_id
+        filters["school__isnull"] = True
+    else:
+        filters["school"] = school_id
+        filters["campus__isnull"] = True
+
+    return Attendance.objects.filter(**filters).first()
+
+
+
+class MarkCampusAttendancesView(APIView):
+    permission_classes = [IsAuthenticated]
+
     def get(self, request):
         campus_id = request.GET.get("campus_id")
-        start_date = request.GET.get("start_date")
-        end_date = request.GET.get("end_date")
 
         if not campus_id:
             return Response(
-                {"status": "error", "message": "campus_id is required"},
+                {"status": "error", "error": "campus_id is required"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        # Pagination params
-        try:
-            page = max(int(request.GET.get("page", 1)), 1)
-        except (ValueError, TypeError):
-            page = 1
+        attendances = Attendance.objects.filter(
+            user=request.user,
+            campus_id=campus_id,
+            school__isnull=True,
+        ).order_by("-clock_in_date_time")
 
-        try:
-            page_size = max(int(request.GET.get("page_size", 10)), 1)
-        except (ValueError, TypeError):
-            page_size = 10
+        serializer = AttendanceSerializer(attendances, many=True)
 
-        # Build queryset
-        qs = Attendance.objects.filter(campus_id=campus_id)
+        return Response(
+            {"status": "success", "attendances": serializer.data},
+            status=status.HTTP_200_OK,
+        )
 
-        # Optional date range filter
-        if start_date and end_date:
-            try:
-                start = datetime.datetime.strptime(start_date, "%Y-%m-%d")
-                end = datetime.datetime.strptime(end_date, "%Y-%m-%d")
-                qs = qs.filter(clock_in_date_time__date__range=[start, end])
-            except ValueError:
+    def post(self, request):
+        campus_id = request.data.get("campus_id")
+
+        if not campus_id:
+            return Response(
+                {"status": "error", "error": "campus_id is required"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        now = timezone.now()
+        attendance = get_today_attendance(
+            request.user, campus_id=campus_id
+        )
+
+        if attendance:
+            if attendance.is_clocked_out:
                 return Response(
-                    {
-                        "status": "error",
-                        "message": "Invalid date format. Use YYYY-MM-DD.",
-                    },
+                    {"status": "error", "error": "You already clocked out today"},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
-        qs = qs.order_by("-clock_in_date_time")
+            attendance.clock_out_date_time = now
+            attendance.is_clocked_out = True
+            attendance.save()
+            message = "You clocked out successfully"
+        else:
+            campus = Campus.objects.get(id=campus_id)
+            attendance = Attendance.objects.create(
+                user=request.user,
+                campus=campus,
+                school=None,
+                clock_in_date_time=now,
+                is_clocked_in=True,
+                is_clocked_out=False,
+            )
+            message = "You clocked in successfully"
 
-        # Pagination logic
-        total_items = qs.count()
-        total_pages = math.ceil(total_items / page_size) if page_size else 0
-        start = (page - 1) * page_size
-        end = start + page_size
-        paged_qs = qs[start:end]
+        attendances = Attendance.objects.filter(
+            user=request.user,
+            campus_id=campus_id,
+            school__isnull=True,
+        ).order_by("-clock_in_date_time")
 
-        serializer = AttendanceSerializer(paged_qs, many=True)
-
-        pagination = {
-            "page": page,
-            "page_size": page_size,
-            "total_items": total_items,
-            "total_pages": total_pages,
-            "has_next": page < total_pages,
-            "has_previous": page > 1,
-        }
+        serializer = AttendanceSerializer(attendances, many=True)
 
         return Response(
             {
                 "status": "success",
+                "message": message,
                 "attendances": serializer.data,
-                "pagination": pagination,
             },
             status=status.HTTP_200_OK,
         )
 
 
+class SchoolAttendancesView(APIView):
+    permission_classes = [IsAuthenticated]
 
+    def get(self, request):
+        school_id = request.GET.get("school_id")
 
-    def post(self,request): 
-        campus_id = request.data['campus_id']
-        try:
-            attendance = Attendance.objects.get(user = request.user,clock_in_date_time__date=datetime.datetime.now(utc).date(),campus=campus_id)
+        if not school_id:
+            return Response(
+                {"status": "error", "error": "school_id is required"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        attendances = Attendance.objects.filter(
+            user=request.user,
+            school=school_id,
+        ).order_by("-clock_in_date_time")
+
+        serializer = AttendanceSerializer(attendances, many=True)
+
+        return Response(
+            {"status": "success", "attendances": serializer.data},
+            status=status.HTTP_200_OK,
+        )
+
+    def post(self, request):
+        school_id = request.data.get("school_id")
+
+        if not school_id:
+            return Response(
+                {"status": "error", "error": "school_id is required"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        now = timezone.now()
+        attendance = get_today_attendance(
+            request.user, school_id=school_id
+        )
+
+        if attendance:
             if attendance.is_clocked_out:
-                return Response({'status':'error','error':'You already clocked out'},status=status.HTTP_200_OK)
-            attendance.clock_out_date_time =  datetime.datetime.now(utc)
+                return Response(
+                    {"status": "error", "error": "You already clocked out today"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            attendance.clock_out_date_time = now
             attendance.is_clocked_out = True
             attendance.save()
-            message = 'You Clocked Out successfully'
-        except ObjectDoesNotExist:
-            campus = Campus.objects.get(id=campus_id)
-            message = 'You Clocked In successfully'
-            attendance = Attendance.objects.create(user =request.user,clock_in_date_time= datetime.datetime.now(utc),is_clocked_in = True,campus=campus)
+            message = "You clocked out successfully"
+        else:
+            school = School.objects.get(id=school_id)
+            attendance = Attendance.objects.create(
+                user=request.user,
+                school=school,
+                campus=None,
+                clock_in_date_time=now,
+                is_clocked_in=True,
+                is_clocked_out=False,
+            )
+            message = "You clocked in successfully"
 
-            # add the newly created attendance to its AttendanceDay (create day if missing)
-            try:
-                day_date = datetime.datetime.now(utc).date()
-                attendance_day, _ = AttendanceDay.objects.get_or_create(date=day_date, campus=campus)
-                # try adding via ManyToMany relation first
-                attendance_day.attendances.add(attendance)
-            except Exception:
-                # if AttendanceDay model is not present or something else fails, ignore silently
-                pass
+        attendances = Attendance.objects.filter(
+            user=request.user,
+            school_id=school_id,
+            campus__isnull=True,
+        ).order_by("-clock_in_date_time")
 
-        attendances =AttendanceSerializer(Attendance.objects.filter(user=request.user),many=True).data
-        return Response({'status':'success','attendances':attendances,'message':message})
+        serializer = AttendanceSerializer(attendances, many=True)
+
+        return Response(
+            {
+                "status": "success",
+                "message": message,
+                "attendances": serializer.data,
+            },
+            status=status.HTTP_200_OK,
+        )
 
 
 class EventAttendanceView(APIView):

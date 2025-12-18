@@ -346,6 +346,7 @@ class ScoreSerializer(serializers.ModelSerializer):
         representation['school_class'] = SchoolClassSerializer(instance.school_class,many=False).data if instance.school_class else None
         user = UserSerializer(instance.student_school_profile.user).data if instance.student_school_profile.user else None
         representation['user'] = UserSerializer(instance.student_school_profile.user).data if instance.student_school_profile.user else None
+        representation['academic_cycle'] = AcademicCycleSerializer(instance.academic_cycle,many=False).data
 
         # representation['first_name']=user.first_name
         # representation['last_name'] = user.last_name

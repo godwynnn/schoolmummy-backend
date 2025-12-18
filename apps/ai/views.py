@@ -21,6 +21,7 @@ headers = {
     "Authorization": f"Bearer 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",
 }
 
+
 def generate_id():
     generate_id = uuid.uuid4()
     try:
@@ -89,39 +90,73 @@ class RoomChatsView(APIView):
 
 class AIPerformanceReportView(APIView):
     def post(self, request):
-        sender = str(request.data.get('sender'))
-        data = request.data.get('data')
+        sender = str(request.data['sender'])
+        data = request.data['data']
 
         try:
-            condition= f'write the comment as if you\'re  speaking to a {sender}'
-            # if sender.lower() in ['teacher','supervisor','manager']:
-            #     condition = 'write the comment as if you\'re  speaking to a supervisor,teacher or manager'
+            condition = f"write the comment as if you're speaking to a {sender}"
+
             prompt = f"""
-                    You are an elite analytics engine.
+    You are an elite analytics engine.
 
-                        Analyze this data {data}
+    Analyze the following raw data (do NOT preprocess or aggregate unless explicitly instructed):
+    {data}
 
-                        Rules:
-                        - {condition}
-                        - For comment use one natural, encouraging, context-perfect sentence and also make recommendation where necessary
-                        - Choose smart, context-aware keys and labels
-                        - breakdown Value must be in percentages (%)
-                        - Insight Value must include the number + % where relevant
-                        - Detect domain automatically (student, revenue, fitness, etc.)
-                        - Never add extra fields like "highlight"
+    Rules:
+    - {condition}
+    - Automatically detect the analysis domain (student performance, revenue, fitness, etc.)
+    - Use one natural, encouraging, context-perfect sentence for the comment and include a recommendation where necessary
+    - Return only valid JSON — no markdown, no explanations
 
-                        Return only the JSON. Nothing else.
-                    """
-            res, raw_reponse = generate_Analytics_report(prompt)
+    STRICT OUTPUT SCHEMA (must follow exactly):
 
-            return Response({
-                'data': res,
-                'status':'success'
-            }, status=status.HTTP_200_OK)
+    {{
+    "comment": string,
+    "metrics": {{
+        "breakdown": [
+        {{
+            "subject": string,
+            "value": number
+        }}
+        ],
+        "derived": [
+        {{
+            "title": string,
+            "insight": {{
+            "label": string,
+            "value": string
+            }}
+        }}
+        ]
+    }}
+    }}
+
+    CRITICAL CONSTRAINTS:
+    - "breakdown" MUST be optimized for direct bar chart plotting
+    - Each breakdown item represents ONE subject/category only
+    - "value" in breakdown MUST be a numeric percentage (do NOT include the % sign)
+    - Breakdown values should sum approximately to 100
+    - Do NOT use descriptive keys like "Overall Exam Contribution"
+    - Do NOT nest objects inside breakdown items
+    - "derived.insight.value" MUST include numeric values and % where relevant
+    - Never add extra fields (e.g. highlights, summaries, notes)
+
+    Return ONLY the JSON object.
+    """
+
+            res, raw_response = generate_Analytics_report(prompt)
+
+            return Response(
+                {
+                    "data": res,
+                    "status": "success",
+                },
+                status=status.HTTP_200_OK,
+            )
 
 
         except Exception as e:
-            return Response({'status': 'failed', 'error': f'error occured at {e}'}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'status': 'failed', 'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
             
 
 
