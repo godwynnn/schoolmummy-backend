@@ -710,3 +710,28 @@ class EditQuestionView(APIView):
                 'status':'success'
                 },status=status.HTTP_200_OK)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    
+
+
+class GenerateMockTestView(APIView):
+    def post(self,request):
+        try:
+            prompt=f'generate {request.data.get('numQuestions',1)} question {request.data.get('description')}'
+            response=generate_from_prompt(prompt)
+            questions=[]
+            for item in response:
+                questions.append(item)
+            data=MockTest.objects.create(
+                user=request.user,
+                duration=len(questions)*60,
+                questions=questions
+            )
+
+            return Response({
+                    'data':MockTestSerializer(data).data,
+                    'status':'success'
+                }, status=status.HTTP_200_OK)
+
+        except Exception as e:
+            return Response({'error':f'error occured at {e}'
+            },status=status.HTTP_400_BAD_REQUEST)
