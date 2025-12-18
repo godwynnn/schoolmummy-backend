@@ -155,6 +155,8 @@ class School(models.Model):
     curriculum = models.CharField(max_length=200, default='', blank=True)
     category = models.CharField(max_length=200, default='', blank=True)
     subjects = models.ManyToManyField(Subject, default=None, blank=True)
+    longitude = models.CharField(default='', max_length=20, blank=True)
+    latitude = models.CharField(default='', max_length=20, blank=True)
     name = models.CharField(default='', max_length=200, blank=True)
     location = models.CharField(default='', max_length=500, blank=True)
     slug = models.SlugField(max_length=500, blank=True, unique=False)

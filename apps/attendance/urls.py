@@ -9,6 +9,7 @@ urlpatterns = [
 
     path('event', aviews.EventAttendanceView.as_view()),
     path('campus', aviews.CampusAttendancesView.as_view()),
+    path('school', aviews.SchoolAttendancesView.as_view()),
     path('user', aviews.UserAttendanceView.as_view()),
     path('dashboard', aviews.Dashboard.as_view(), name='attendance_dashboard'),
     path('campus-qrcode', aviews.CampusQRCode.as_view(), name='campus_qrcode'),
