@@ -35,3 +35,17 @@ class SubmissionSerializer(serializers.ModelSerializer):
     class Meta:
         model = Submission
         fields ="__all__"
+
+
+class MockTestSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = MockTest
+        fields = [
+            "id",
+            "user",
+            "duration",
+            "questions",
+            "score",
+            "date_created",
+        ]
+        read_only_fields = ["id", "date_created", "score"]

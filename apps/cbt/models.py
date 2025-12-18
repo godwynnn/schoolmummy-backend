@@ -119,3 +119,39 @@ class Submission(models.Model):
         self.is_auto_submitted = auto
         self.is_user_submitted = not auto
         self.save(update_fields=['date_time_submitted', 'is_auto_submitted', 'is_user_submitted'])
+
+
+
+
+class MockTest(models.Model):
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="mock_tests"
+    )
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    duration = models.PositiveIntegerField(
+        help_text="Duration in minutes"
+    )
+    questions = models.JSONField(
+        help_text="List or structure of questions"
+    )
+    score = models.IntegerField(
+        null=True,
+        blank=True,
+        help_text="Final score of the mock test"
+    )
+    date_created = models.DateTimeField(
+        auto_now_add=True
+    )
+    generated_by_ai=models.BooleanField(default=True)
+
+    def __str__(self):
+        return f"MockTest #{self.id} - {self.user}"
+    
+    
