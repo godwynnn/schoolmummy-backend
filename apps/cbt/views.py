@@ -713,7 +713,20 @@ class EditQuestionView(APIView):
     
 
 
-class GenerateMockTestView(APIView):
+class MockTestView(APIView):
+    def get(self,request):
+        try:
+            tests=MockTest.objects.filter(user=request.user)
+            return Response({
+                    'data':MockTestSerializer(tests,many=True).data,
+                    'status':'success'
+                }, status=status.HTTP_200_OK)
+        
+        except Exception as e:
+            return Response({'error':f'error occured at {e}'
+            },status=status.HTTP_400_BAD_REQUEST)
+        
+
     def post(self,request):
         try:
             prompt=f'generate {request.data.get('numQuestions',1)} question {request.data.get('description')}'
@@ -732,6 +745,42 @@ class GenerateMockTestView(APIView):
                     'status':'success'
                 }, status=status.HTTP_200_OK)
 
+        except Exception as e:
+            return Response({'error':f'error occured at {e}'
+            },status=status.HTTP_400_BAD_REQUEST)
+        
+
+
+class MockTestsDetailView(APIView):
+    def get(self,request,id):
+        try:
+            tests=MockTest.objects.get(user=request.user,id=id)
+            return Response({
+                    'data':MockTestSerializer(tests,many=False).data,
+                    'status':'success'
+                }, status=status.HTTP_200_OK)
+
+        except ObjectDoesNotExist:
+            return Response({'error':f'No data'
+            },status=status.HTTP_404_NOT_FOUND)
+
+        except Exception as e:
+            return Response({'error':f'error occured at {e}'
+            },status=status.HTTP_400_BAD_REQUEST)
+        
+
+    def put(self,request,id):
+        score=request.data.get('score')
+
+        try:
+            test=MockTest.objects.get(user=request.user,id=id)
+            test.score=int(score)
+            test.save()
+            return Response({
+                    'data':MockTestSerializer(test).data,
+                    'status':'success'
+                }, status=status.HTTP_200_OK)
+        
         except Exception as e:
             return Response({'error':f'error occured at {e}'
             },status=status.HTTP_400_BAD_REQUEST)

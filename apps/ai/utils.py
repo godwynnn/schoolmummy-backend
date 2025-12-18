@@ -21,8 +21,8 @@ class Quiz(BaseModel):
 def generate_from_prompt(prompt):
      
         response = client.models.generate_content(
-            model="gemini-2.5-flash",
-            # model="gemini-2.5-flash-lite",
+            # model="gemini-2.5-flash",
+            model="gemini-2.5-flash-lite",
             contents=prompt,
             config={
                 "response_mime_type": "application/json",

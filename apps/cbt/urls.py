@@ -22,5 +22,6 @@ urlpatterns=[
     path("test/submission/<str:id>", GetSubmissionDataDetailView.as_view(), name="test_submit_detail"),
     path("topics", GetTopicsView.as_view(), name="cbt_topics"),
     path("question/edit/<str:id>", EditQuestionView.as_view(), name="edit_question"),
-    path("mock-test/generate", GenerateMockTestView.as_view(), name="generate_mock_test"),
+    path("mock-test",MockTestView.as_view(), name="mock_test"),
+    path("mock-test/<str:id>",MockTestsDetailView.as_view(), name="mock_test_detail"),
 ]
