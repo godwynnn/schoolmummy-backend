@@ -1,10 +1,7 @@
-from pydantic import BaseModel,Field
+from pydantic import BaseModel
 from google import genai
 from django.conf import settings
 import json
-from typing import List, Literal, Dict, Any
-from statistics import mean
-from django.http import JsonResponse
 import requests
 
 client = genai.Client(api_key=settings.GEMINI_SECRET_KEY)
@@ -88,6 +85,8 @@ class AnalyticsResponse(BaseModel):
 def generate_Analytics_report(prompt):
     response = client.models.generate_content(
     model="gemini-2.5-flash",
+    # model="gemini-2.5-flash-lite",
+
     contents=prompt,
     config={
         "response_mime_type": "application/json",

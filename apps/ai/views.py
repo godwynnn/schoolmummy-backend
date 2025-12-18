@@ -156,7 +156,7 @@ class AIPerformanceReportView(APIView):
 
 
         except Exception as e:
-            return Response({'status': 'failed', 'error': f"Couldn't fetch overview"}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'status': 'failed', 'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
             
 
 
