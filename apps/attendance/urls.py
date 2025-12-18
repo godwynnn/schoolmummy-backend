@@ -8,7 +8,7 @@ urlpatterns = [
     # path('mark', aviews.SmartMarkAttendance.as_view(), name='smart_mark_attendance'),
 
     path('event', aviews.EventAttendanceView.as_view()),
-    path('campus', aviews.CampusAttendancesView.as_view()),
+    path('campus', aviews.MarkCampusAttendancesView.as_view()),
     path('school', aviews.SchoolAttendancesView.as_view()),
     path('user', aviews.UserAttendanceView.as_view()),
     path('dashboard', aviews.Dashboard.as_view(), name='attendance_dashboard'),

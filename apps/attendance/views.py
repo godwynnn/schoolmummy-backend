@@ -145,7 +145,7 @@ def get_today_attendance(user, *, campus_id=None, school_id=None):
 
 
 
-class CampusAttendancesView(APIView):
+class MarkCampusAttendancesView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
@@ -240,7 +240,6 @@ class SchoolAttendancesView(APIView):
         attendances = Attendance.objects.filter(
             user=request.user,
             school=school_id,
-            campus__isnull=True,
         ).order_by("-clock_in_date_time")
 
         serializer = AttendanceSerializer(attendances, many=True)
