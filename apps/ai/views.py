@@ -135,7 +135,7 @@ class AIPerformanceReportView(APIView):
     - "breakdown" MUST be optimized for direct bar chart plotting
     - Each breakdown item represents ONE subject/category only
     - "value" in breakdown MUST be a numeric percentage (do NOT include the % sign)
-    - Breakdown values should sum approximately to 100
+    - Individual breakdown values should be percentages of 100 obtained from the data
     - Do NOT use descriptive keys like "Overall Exam Contribution"
     - Do NOT nest objects inside breakdown items
     - "derived.insight.value" MUST include numeric values and % where relevant
