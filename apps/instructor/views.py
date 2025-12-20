@@ -27,6 +27,7 @@ import openpyxl
 from rest_framework.permissions import IsAuthenticated
 from django.conf import settings
 from django.utils import timezone
+from django.db import transaction
 
 
 class CustomLoginRequiredMixin(LoginRequiredMixin):
@@ -1441,7 +1442,8 @@ class ClassStudentsView(APIView):
         students = StudentClassProfileSerializer(StudentClassProfile.objects.filter(
             school=school_id,
             school_class=school_class_id,
-            is_deleted=False
+            is_deleted=False,
+            is_graduated = False
         ), many=True).data
         return Response({"status": "success", "profiles": students}, status=status.HTTP_200_OK)
     
@@ -1667,3 +1669,225 @@ class ScoresView(APIView):
 #             return Response({'status': 'success', 'reports': reports}, status=status.HTTP_200_OK)
 #         except ObjectDoesNotExist:
 #             return Response({'status': 'error', 'error': 'student not found'}, status=status.HTTP_400_BAD_REQUEST)
+
+
+
+class StudentPromotionView(APIView):
+    """
+    Promote or demote students using SchoolClass.index ordering
+    without assuming sequential indexes.
+    """
+
+    def post(self, request):
+        school_id = request.data.get("school_id")
+        action = request.data.get("action")  # promote | demote
+        student_id = request.data.get("student_id")
+        student_ids = request.data.get("student_ids", [])
+        print(request.data)
+        if not school_id or action not in ("promote", "demote"):
+            return Response(
+                {"error": "school_id and valid action are required"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if not student_id and not student_ids:
+            return Response(
+                {"error": "student_id or student_ids is required"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if student_id:
+            student_ids = [student_id]
+
+        try:
+            school = School.objects.get(id=school_id)
+        except School.DoesNotExist:
+            return Response(
+                {"error": "Invalid school_id"},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        updated = []
+        skipped = []
+
+        with transaction.atomic():
+            for user_id in student_ids:
+                try:
+                    profile = (
+                        StudentClassProfile.objects
+                        .select_related("school_class")
+                        .get(
+                            user_id=user_id,
+                            school=school,
+                            is_current=True,
+                            is_deleted=False,
+                        )
+                    )
+                except StudentClassProfile.DoesNotExist:
+                    skipped.append(
+                        {"user_id": user_id, "reason": "No active class profile"}
+                    )
+                    continue
+
+                current_class = profile.school_class
+                current_index = current_class.index
+
+                # -------- Find target class safely --------
+                if action == "promote":
+                    target_class = (
+                        SchoolClass.objects.filter(
+                            school=school,
+                            index__gt=current_index,
+                        )
+                        .order_by("index")
+                        .first()
+                    )
+                else:  # demote
+                    target_class = (
+                        SchoolClass.objects.filter(
+                            school=school,
+                            index__lt=current_index,
+                        )
+                        .order_by("-index")
+                        .first()
+                    )
+
+                # -------- Graduation --------
+                if action == "promote" and not target_class:
+                    profile.is_graduated = True
+                    profile.is_current = False
+                    profile.awaiting_acceptance = False
+                    profile.save(
+                        update_fields=[
+                            "is_graduated",
+                            "is_current",
+                            "awaiting_acceptance",
+                        ]
+                    )
+
+                    updated.append(
+                        {
+                            "user_id": user_id,
+                            "from": current_class.name,
+                            "to": None,
+                            "action": "graduated",
+                        }
+                    )
+                    continue
+
+                # -------- Invalid demotion --------
+                if action == "demote" and not target_class:
+                    skipped.append(
+                        {
+                            "user_id": user_id,
+                            "reason": "No lower class available",
+                        }
+                    )
+                    continue
+
+                # -------- Apply move --------
+                profile.school_class = target_class
+                profile.is_graduated = False
+                profile.is_current = True
+                profile.awaiting_acceptance = True
+                profile.save(
+                    update_fields=[
+                        "school_class",
+                        "is_graduated",
+                        "is_current",
+                        "awaiting_acceptance",
+                    ]
+                )
+
+                updated.append(
+                    {
+                        "user_id": user_id,
+                        "from": current_class.name,
+                        "to": target_class.name,
+                        "action": action,
+                        "awaiting_acceptance": True,
+                    }
+                )
+
+        return Response(
+            {
+                "status": "success",
+                "updated_count": len(updated),
+                "updated": updated,
+                "skipped": skipped,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+
+class StudentAcceptanceView(APIView):
+    """
+    Promote or demote students using SchoolClass.index ordering
+    without assuming sequential indexes.
+    """
+
+    def post(self, request):
+        school_id = request.data.get("school_id")
+        action = request.data.get("action")  # promote | demote
+        student_id = request.data.get("student_id")
+        student_ids = request.data.get("student_ids", [])
+        if not school_id or action not in ("accept", "reject"):
+            return Response(
+                {"error": "school_id and valid action are required"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if not student_id and not student_ids:
+            return Response(
+                {"error": "student_id or student_ids is required"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if student_id:
+            student_ids = [student_id]
+
+        try:
+            school = School.objects.get(id=school_id)
+        except School.DoesNotExist:
+            return Response(
+                {"error": "Invalid school_id"},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        with transaction.atomic():
+            for user_id in student_ids:
+                try:
+                    profile = (
+                        StudentClassProfile.objects
+                        .select_related("school_class")
+                        .get(
+                            user_id=user_id,
+                            awaiting_acceptance = True,
+                            school=school,
+                            is_current=True,
+                            is_deleted=False,
+                        )
+                    )
+                except StudentClassProfile.DoesNotExist:
+                    pass
+     
+                profile.awaiting_acceptance = False
+                profile.save(
+                    update_fields=[
+                        "awaiting_acceptance",
+                    ]
+                )   
+        students = StudentClassProfileSerializer(StudentClassProfile.objects.filter(
+            school=school_id,
+            user = student_ids,
+            is_deleted=False,
+            is_graduated = False
+        ), many=True).data              
+        return Response(
+            {
+                "status": "success",
+                'profiles': students
+            },
+            status=status.HTTP_200_OK,
+        )

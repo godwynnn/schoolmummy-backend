@@ -556,6 +556,8 @@ class StudentClassProfile(models.Model):
     campus = models.ForeignKey(Campus,on_delete=models.CASCADE,  blank=True, null=True, default=None)
     department = models.ForeignKey(Department,on_delete=models.CASCADE,null=True,  blank=True, default=None)
     is_current = models.BooleanField(default=False)
+    is_graduated = models.BooleanField(default=False)
+    awaiting_acceptance = models.BooleanField(default=False)
     is_deleted = models.BooleanField(default=False)
 
     class Meta:

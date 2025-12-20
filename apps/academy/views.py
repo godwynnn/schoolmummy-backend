@@ -562,6 +562,7 @@ class AssignTeacherToClass(APIView):
             return Response({'status': 'error', 'error': 'Teacher Profile or Campus Profile not found'}, status=status.HTTP_404_NOT_FOUND)
         teacher = getUser(teacher_id)
         print(class_ids)
+        TeacherClassProfile.objects.filter(school=school, is_deleted = False).delete()
         for class_id in class_ids:
             school_class = SchoolClass.objects.get(id=class_id)
             TeacherClassProfile.objects.get_or_create(school=school if school else None, campus=campus if campus else None, 
