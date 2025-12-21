@@ -79,15 +79,18 @@ def campus_admin_teacher_or_school_owner_check_decorator(func):
         else:
             school_id = request.data.get('school_id')
             campus_id = request.data.get('campus_id')
+        print(school_id)
         try:
             # owner of school
             School.objects.get(id=school_id, user=request.user)
-        except Exception:
+
+        except ObjectDoesNotExist:
+            print("Chekcing further")
             # fallback to campus admin
             try:
                 TeacherSchoolProfile.objects.get(school=school_id,user=request.user, is_admin=True, is_deleted=False)
-            except Exception:
-                return Response({'status': 'error', 'error': 'Unauthorized'}, status=status.HTTP_404_NOT_FOUND)
+            except ObjectDoesNotExist:
+                return Response({'status': 'error', 'error': 'Unauthorized'}, status=status.HTTP_400_BAD_REQUEST)
         return func(self, request, *args, **kwargs)
     return wrapper
 
@@ -629,14 +632,14 @@ class StudentReportsView(APIView):
     permission_classes = ([IsAuthenticated])
 
 
-    @campus_admin_teacher_or_school_owner_check_decorator
+    # @campus_admin_teacher_or_school_owner_check_decorator
 
     def get(self, request):
         # teacher view of student's reports
 
+        print(request.GET)
         try:
-            ssp = StudentSchoolProfile.objects.get(user=request.GET.get('user'), is_deleted=False)
-            reports = ReportSerializer(Report.objects.filter(student_school_profile=ssp.id, student_school_profile__school=request.GET.get('school_id')), many=True).data
+            reports = ReportSerializer(Report.objects.filter(user=request.GET.get('student_id'), school=request.GET.get('school_id')), many=True).data
             return Response({'status': 'success', 'reports': reports}, status=status.HTTP_200_OK)
         except ObjectDoesNotExist:
             return Response({'status': 'error', 'error': 'student not found'}, status=status.HTTP_400_BAD_REQUEST)
@@ -1423,7 +1426,7 @@ class StudentProfileView(APIView):
             return Response({'status': 'error', 'error': 'You are not authorized to perform this action'}, status=status.HTTP_403_FORBIDDEN)
 
         try:
-            ssp = StudentSchoolProfile.objects.get(id=student_profile_id, is_deleted=False)
+            ssp = StudentSchoolProfile.objects.get(user=student_profile_id, is_deleted=False)
             return Response({'status': 'success', 'student_profile': StudentSchoolProfileSerializer(ssp).data}, status=status.HTTP_200_OK)
         except ObjectDoesNotExist:
             return Response({'status': 'error', 'error': 'Student profile not found'}, status=status.HTTP_404_NOT_FOUND)
