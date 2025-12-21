@@ -133,6 +133,7 @@ class TestData(APIView):
             emails=request.data.get('participant_emails',None)
             invites_only=request.data.get('invites_only',False)
             score=int(request.data.get('score',1))
+            for_school_class=request.data.get('forSchoolClass',False)
 
 
 
