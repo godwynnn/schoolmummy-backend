@@ -1,9 +1,8 @@
-from datetime import datetime
 from apps.academy.serializers import AcademicCyleSerializer, FacultySerializer, TestTypeSerializer
 from apps.classrooms.serializers import ClassroomSerializer
 from apps.student.serializers import AcademicCycleSerializer
 from rest_framework import serializers
-
+from django.utils import timezone
 from apps.academy.models import AcademicCycle, Campus, Department, Faculty, Lesson, MediaAsset, Module, SchoolClass, School, Section, Session, StudentClassProfile, Subject, TeacherInvite, TestType, Topics
 from apps.account.models import Plan, ProfessionalProfile
 from apps.authentication.models import User
@@ -44,7 +43,7 @@ class SchoolSerializer(serializers.ModelSerializer):
             plan = plans.last()
             plan = PlanSerializer(plan,many=False).data
         representation['plan'] = plan
-        representation['unpaid_invoices'] = Invoice.objects.filter(user=instance.user,expiry_date__lte=datetime.now().date(),payment__is_paid = False).exists()
+        representation['unpaid_invoices'] = Invoice.objects.filter(user=instance.user,expiry_date__lte=timezone.now().date()).filter(Q(payment__is_paid = False) | Q(payment=None)).exists()
         return representation
     
 
