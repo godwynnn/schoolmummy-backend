@@ -1683,7 +1683,6 @@ class StudentPromotionView(APIView):
         action = request.data.get("action")  # promote | demote
         student_id = request.data.get("student_id")
         student_ids = request.data.get("student_ids", [])
-        print(request.data)
         if not school_id or action not in ("promote", "demote"):
             return Response(
                 {"error": "school_id and valid action are required"},

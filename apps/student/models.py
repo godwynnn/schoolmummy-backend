@@ -95,6 +95,8 @@ class StudentSchoolProfile(models.Model):
     school_class = models.ForeignKey(SchoolClass,on_delete=models.SET_NULL,null=True, default=None,)
     is_deleted = models.BooleanField(default=False)
     is_current = models.BooleanField(default=True)
+    is_admin_created = models.BooleanField(default=False)
+    is_parent_created = models.BooleanField(default=False)
 
     class Meta:
         

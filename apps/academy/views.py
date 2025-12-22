@@ -479,7 +479,6 @@ class AssignTeacherToSchool(APIView):
 
 class AssignTeacherToCampus(APIView):
     permission_classes = ([IsAuthenticated])
-    permission_classes = ([IsAuthenticated])
 
     def post(self, request):
         campus_ids = request.data['campus_ids']
@@ -504,6 +503,31 @@ class AssignTeacherToCampus(APIView):
                 print('Got here')
             except ObjectDoesNotExist:
                 pass
+        return Response({'status': 'success', 'profiles': get_all_school_profiles(request)})
+
+
+class AssignStudentToCampus(APIView):
+    permission_classes = ([IsAuthenticated])
+
+    def post(self, request):
+        campus_id = request.data['campus_id']
+        student_id = request.data['student_id']
+        school_id = request.data['school_id']
+        campus = Campus.objects.get(id=campus_id)
+        try:
+            student_school_profile = StudentSchoolProfile.objects.get(user=student_id, school=school_id, is_deleted=False)
+            student_school_profile.campus = campus
+            student_school_profile.save()
+        except ObjectDoesNotExist:
+            return Response({'status': 'error', 'error': 'student Profile not found for this school'}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            student_class_profile = StudentClassProfile.objects.get(user=student_school_profile.user, school=student_school_profile.school,is_current=True, is_deleted=False)
+            student_class_profile.campus = campus
+            student_class_profile.save()
+        except ObjectDoesNotExist:
+            return Response({'status': 'error', 'error': 'No class profile for this student'}, status=status.HTTP_404_NOT_FOUND)
+
+       
         return Response({'status': 'success', 'profiles': get_all_school_profiles(request)})
 
 

@@ -14,9 +14,7 @@ from apps.pay.models import Invoice
 from apps.student.models import PromotionHistory, Report, Score, Student, StudentSchoolProfile
 from .models import AcademicCycle, Department, Faculty, Lesson, MediaAsset, Module, StudentClassProfile, TeacherInvite, TestType, Topics, Organization
 from django.db.models import Q
-
-
-
+from django.core.exceptions import ObjectDoesNotExist
 
 class ClassroomSerializer(serializers.ModelSerializer):
     class Meta:
@@ -58,7 +56,7 @@ class ClassroomSerializer(serializers.ModelSerializer):
         # ➕ ADD: Student & Teacher Classes Related to This Classroom
         school_class_profiles = StudentClassProfile.objects.filter(
             school_class=instance.school_class,
-            is_deleted=False,is_current = True,
+            is_deleted=False, is_current=True,
         )
         representation['students'] = StudentClassProfileSerializer(
             school_class_profiles, many=True
@@ -74,8 +72,7 @@ class ClassroomSerializer(serializers.ModelSerializer):
 
         return representation
 
-  
-  
+
 class TeacherInviteSerializer(serializers.ModelSerializer):
     class Meta:
         model = TeacherInvite
@@ -168,7 +165,8 @@ class ScoreSerializer(serializers.ModelSerializer):
         representation['first_name'] = user.first_name
         representation['last_name'] = user.last_name
         return representation
-    
+
+
 class ScoreSerializer(serializers.ModelSerializer):
     class Meta:
         model = Score
@@ -176,12 +174,18 @@ class ScoreSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-        representation['subject'] = SubjectSerializer(instance.subject,many=False).data
-        representation['student'] = StudentSchoolProfileSerializer(instance.student_school_profile,many=False).data if instance.student_school_profile else None
-        representation['school_class'] = SchoolClassSerializer(instance.school_class,many=False).data if instance.school_class else None
-        representation['user'] = UserSerializer(instance.student_school_profile.user).data if instance.student_school_profile.user else None
-        representation['academic_cycle'] = AcademicCycleSerializer(instance.academic_cycle,many=False).data
+        representation['subject'] = SubjectSerializer(
+            instance.subject, many=False).data
+        representation['student'] = StudentSchoolProfileSerializer(
+            instance.student_school_profile, many=False).data if instance.student_school_profile else None
+        representation['school_class'] = SchoolClassSerializer(
+            instance.school_class, many=False).data if instance.school_class else None
+        representation['user'] = UserSerializer(
+            instance.student_school_profile.user).data if instance.student_school_profile.user else None
+        representation['academic_cycle'] = AcademicCycleSerializer(
+            instance.academic_cycle, many=False).data
         return representation
+
 
 class ReportSerializer(serializers.ModelSerializer):
     class Meta:
@@ -190,13 +194,18 @@ class ReportSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-        representation['scores'] = ScoreSerializer(instance.scores.exclude(Q(subject=None) | Q(total = None) | Q(is_published = False)),many=True).data
-        representation['school_class'] = SchoolClassSerializer(instance.school_class,many=False).data
-        representation['classroom'] = ClassroomSerializer(instance.classroom,many=False).data
+        representation['scores'] = ScoreSerializer(instance.scores.exclude(
+            Q(subject=None) | Q(total=None) | Q(is_published=False)), many=True).data
+        representation['school_class'] = SchoolClassSerializer(
+            instance.school_class, many=False).data
+        representation['classroom'] = ClassroomSerializer(
+            instance.classroom, many=False).data
         # representation['campus'] = CampusSerializer(instance.campus,many=False).data
-        representation['school'] = SchoolSerializer(instance.school,many=False).data
-        representation['user'] = UserSerializer(instance.user,many=False).data
-        representation['academic_cycle'] = AcademicCycleSerializer(instance.academic_cycle,many=False).data
+        representation['school'] = SchoolSerializer(
+            instance.school, many=False).data
+        representation['user'] = UserSerializer(instance.user, many=False).data
+        representation['academic_cycle'] = AcademicCycleSerializer(
+            instance.academic_cycle, many=False).data
         return representation
 
 
@@ -237,7 +246,7 @@ class SchoolClassSerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         representation = super().to_representation(instance)
         return representation
-    
+
 
 class FacultySerializer(serializers.ModelSerializer):
     class Meta:
@@ -247,6 +256,7 @@ class FacultySerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         representation = super().to_representation(instance)
         return representation
+
 
 class DepartmentSerializer(serializers.ModelSerializer):
     class Meta:
@@ -268,8 +278,8 @@ class CampusSerializer(serializers.ModelSerializer):
         representation = super().to_representation(instance)
         representation['teachers'] = TeacherCampusProfileSerializer(
             TeacherCampusProfile.objects.filter(campus=instance, is_deleted=False), many=True).data
-        representation['students'] = StudentSchoolProfileSerializer(
-            StudentSchoolProfile.objects.filter(campus=instance, is_deleted=False), many=True).data
+        # representation['students'] = StudentSchoolProfileSerializer(
+        #     StudentSchoolProfile.objects.filter(campus=instance, is_deleted=False), many=True).data
         return representation
 
 
@@ -340,14 +350,18 @@ class StudentSchoolProfileSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-        # representation['campus'] = CampusSerializer(instance.campus,many=False).data
+        representation['campus'] = CampusSerializer(instance.campus,many=False).data
         representation['user'] = UserSerializer(
             instance.user, many=False).data
         representation['school_class'] = SchoolClassSerializer(
             instance.school_class, many=False).data if instance.school_class else None
-        representation['class_profiles'] = StudentClassProfileSerializer(
-            StudentClassProfile.objects.filter(school = instance.school), many=True).data
-        representation['department'] = DepartmentSerializer(instance.department,).data
+        try:
+            representation['class_profile'] = StudentClassProfileSerializer(
+                StudentClassProfile.objects.get(user= instance.user,school=instance.school, is_deleted=False)).data
+        except ObjectDoesNotExist:
+            representation['class_profile'] = ''
+        representation['department'] = DepartmentSerializer(
+            instance.department,).data
         return representation
 
 
@@ -376,11 +390,11 @@ class SchoolSerializer(serializers.ModelSerializer):
             TeacherCampusProfile.objects.filter(school=instance, is_deleted=False), many=True).data
         # representation['teacher_class_profiles'] = TeacherClassProfileSerializer(TeacherClassProfile.objects.filter(school = instance,is_deleted = False), many=True).data
         representation['classes'] = SchoolClassSerializer(
-            SchoolClass.objects.filter(school = instance), many=True).data
+            SchoolClass.objects.filter(school=instance), many=True).data
         representation['faculties'] = FacultySerializer(
-            Faculty.objects.filter(school = instance), many=True).data
+            Faculty.objects.filter(school=instance), many=True).data
         representation['departments'] = DepartmentSerializer(
-            Department.objects.filter(school = instance), many=True).data
+            Department.objects.filter(school=instance), many=True).data
         representation['subjects'] = SubjectSerializer(
             instance.subjects, many=True).data
         representation['test_types'] = TestTypeSerializer(
@@ -445,6 +459,7 @@ class PromotionRuleSerializer(serializers.ModelSerializer):
         model = PromotionRule
         fields = "__all__"
 
+
 class MediaAssetSerializer(serializers.ModelSerializer):
     class Meta:
         model = MediaAsset
@@ -458,15 +473,16 @@ class TopicSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-        representation['media'] = MediaAssetSerializer(instance.media, many=True).data
+        representation['media'] = MediaAssetSerializer(
+            instance.media, many=True).data
         return representation
+
 
 class OrganizationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Organization
         fields = "__all__"
         extra_kwargs = {'id': {'write_only': False}}
-
 
 
 class ModuleSerializer(serializers.ModelSerializer):
@@ -476,9 +492,10 @@ class ModuleSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-        representation['media'] = MediaAssetSerializer(instance.media, many=True).data
+        representation['media'] = MediaAssetSerializer(
+            instance.media, many=True).data
         return representation
-    
+
 
 class LessonSerializer(serializers.ModelSerializer):
     class Meta:
@@ -487,10 +504,12 @@ class LessonSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-        representation['topics'] = TopicSerializer(instance.topics,many=True).data     
-        representation['media'] = MediaAssetSerializer(instance.media, many=True).data
+        representation['topics'] = TopicSerializer(
+            instance.topics, many=True).data
+        representation['media'] = MediaAssetSerializer(
+            instance.media, many=True).data
         return representation
-    
+
 
 class MediaAssetSerializer(serializers.ModelSerializer):
     class Meta:
@@ -505,7 +524,8 @@ class TopicSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-        representation['media'] = MediaAssetSerializer(instance.media, many=True).data
-        representation['modules'] = ModuleSerializer(instance.modules,many=True).data        
+        representation['media'] = MediaAssetSerializer(
+            instance.media, many=True).data
+        representation['modules'] = ModuleSerializer(
+            instance.modules, many=True).data
         return representation
-    
