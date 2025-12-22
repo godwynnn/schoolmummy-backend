@@ -855,23 +855,23 @@ class InviteParticipantView(APIView):
         # ==========================================
         # 3. Prevent duplicate invites
         # ==========================================
-        if ParticipantInvite.objects.filter(
-            classroom=classroom,
-            email=email,
-            is_accepted=False,
-            is_rejected=False,
-            is_deleted=False
-        ).exists():
-            return Response(
-                {'status': 'error', 'error': 'An invite has already been sent to this email'},
-                status=status.HTTP_400_BAD_REQUEST
-            )
+        # if ParticipantInvite.objects.filter(
+        #     classroom=classroom,
+        #     email=email,
+        #     is_accepted=False,
+        #     is_rejected=False,
+        #     is_deleted=False
+        # ).exists():
+        #     return Response(
+        #         {'status': 'error', 'error': 'An invite has already been sent to this email'},
+        #         status=status.HTTP_400_BAD_REQUEST
+        #     )
 
         # ==========================================
         # 4. Create and send invite
         # ==========================================
         try:
-            invite = ParticipantInvite.objects.create(
+            invite = ParticipantInvite.objects.get_or_create(
                 email=email,
                 classroom=classroom,
                 invited_by=inviter
@@ -880,7 +880,7 @@ class InviteParticipantView(APIView):
             invite_email_template = 'classrooms/participant_invite_email.html'
             context = {
                 'classroom': classroom,
-                'url': f'{settings.HOST_URL}/classroom/{classroom.id}'
+                'url': f'{settings.HOST_URL}/student-area/classroom/{classroom.id}'
             }
             message = render_to_string(invite_email_template, context)
             subject = "Classroom Invitation - SchoolMummy"
