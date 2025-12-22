@@ -28,7 +28,7 @@ from rest_framework.permissions import IsAuthenticated
 from django.conf import settings
 from django.utils import timezone
 from django.db import transaction
-
+from django.db.models import Q
 
 class CustomLoginRequiredMixin(LoginRequiredMixin):
     redirect_field_name = 'go_to'
@@ -1558,11 +1558,9 @@ class UpdateScorePublishStatusView(APIView):
         academic_cycle_id = request.data['academic_cycle_id']
         school_class = request.data['school_class']
         subject_id = request.data['subject_id']
+        school_id = request.data['school_id']
         publish_status = request.data['publish_status']
-        qs = Score.objects.filter(student_school_profile__is_deleted=False,
-                                  school_class=school_class, academic_cycle=academic_cycle_id, subject=subject_id)
-        for score in qs:
-            print(score.is_published)
+        qs = Score.objects.filter(school_class=school_class,school=school_id, academic_cycle=academic_cycle_id, subject=subject_id).filter(~Q(user=None))
         qs.update(is_published = True if publish_status == 'publish' else False)
 
         serialized = ScoreSerializer(qs, many=True).data
@@ -1574,14 +1572,13 @@ class ScoresView(APIView):
 
     def get(self, request):
         academic_cycle_id = request.GET.get('academic_cycle_id')
+        school_id = request.GET.get('school_id')
         school_class = request.GET.get('school_class')
         subject_id = request.GET.get('subject_id')
-        qs = Score.objects.filter(student_school_profile__is_deleted=False)
+        qs = Score.objects.filter(school_class=school_class, school=school_id).filter(~Q(user=None))
 
         if academic_cycle_id:
             qs = qs.filter(academic_cycle=academic_cycle_id)
-        if school_class:
-            qs = qs.filter(school_class=school_class)
         if subject_id:
             qs = qs.filter(subject=subject_id)
 
@@ -1591,13 +1588,13 @@ class ScoresView(APIView):
     def post(self, request):
         # validate student_school_profile exists for school & campus
         try:
-            ssp = StudentSchoolProfile.objects.get(
-                id=request.data['student_school_profile'],
+            ssp = StudentClassProfile.objects.get(
+                user=request.data['user'],
                 school=request.data['school_id'],
                 is_deleted=False
             )
         except ObjectDoesNotExist:
-            return Response({'status': 'error', 'error': 'Student School Profile not found'}, status=status.HTTP_404_NOT_FOUND)
+            return Response({'status': 'error', 'error': 'Student class Profile not found'}, status=status.HTTP_404_NOT_FOUND)
 
         # attach correct PK in payload expected by serializer
         serializer = ScoreSerializer(data=request.data)
@@ -1616,7 +1613,7 @@ class ScoresView(APIView):
                 report.scores.add(score)
 
             scores = ScoreSerializer(Score.objects.filter(school_class=score.school_class, academic_cycle=score.academic_cycle,
-                                     subject=score.subject, student_school_profile__is_deleted=False), many=True).data
+                                     subject=score.subject).filter(~Q(user=None)), many=True).data
             return Response({'status': 'success', 'scores': scores}, status=status.HTTP_200_OK)
         err_text = "Student's Score already added!" if 'unique' in str(
             serializer.errors).lower() else str(serializer.errors)
@@ -1638,7 +1635,7 @@ class ScoresView(APIView):
                     e).lower() else str(e)
                 return Response({'status': 'error', 'error': err_text})
             scores = ScoreSerializer(Score.objects.filter(school_class=score.school_class, academic_cycle=score.academic_cycle,
-                                     subject=score.subject, student_school_profile__is_deleted=False), many=True).data
+                                     subject=score.subject).filter(~Q(user=None)), many=True).data
             return Response({'status': 'success', 'scores': scores})
         return Response({'status': 'error', 'error': serializer.errors})
 
@@ -1649,7 +1646,7 @@ class ScoresView(APIView):
             academic_cycle = score.academic_cycle
             score.delete()
             scores = ScoreSerializer(Score.objects.filter(school_class=school_class, academic_cycle=academic_cycle,
-                                     subject=score.subject, student_school_profile__is_deleted=False), many=True).data
+                                     subject=score.subject).filter(~Q(user=None)), many=True).data
             return Response({'status': 'success', 'scores': scores})
         except ObjectDoesNotExist:
             return Response({'status': 'error', 'error': 'Score does not exist'})

@@ -24,4 +24,4 @@ class ApsConfig(AppConfig):
 
         from .scheduler import start_scheduler
         logger.info("Starting APScheduler (filelock)")
-        start_scheduler()
+        # start_scheduler()

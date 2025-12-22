@@ -1,8 +1,8 @@
 # academy/urls.py
 
 from .views import (
-    AcademicCycleView, AllSessionsView, AssignStudentToCampus, CampusesView, ClassProfileView, ClassView, ClassesView, CreateSubjectView, DepartmentView, FacultyView, InviteStudentView, RemoveClassFromSchoolView, 
-    RemoveSubjectFromSchoolView, SchoolAttendancesView, SchoolSlugCheckView, SchoolTestTypeView, SectionsView, AllSessionsView, CampusesView, ClassProfileView, ClassesView, CreateSubjectView, RemoveClassFromSchoolView, RemoveSubjectFromSchoolView, SectionsView, 
+    AcademicCycleView, AllSessionsView, AssignStudentToCampus, AssignStudentToClass, CampusesView, ClassProfileView, ClassView, ClassesView, CreateSubjectView, DepartmentView, FacultyView, InviteStudentView, RemoveClassFromSchoolView, 
+    RemoveSubjectFromSchoolView, SchoolAttendancesView, SchoolProfileView, SchoolSlugCheckView, SchoolStudentProfilsView, SchoolTeacherCampusProfilesView, SchoolTeacherProfilesView, SchoolTestTypeView, SectionsView, AllSessionsView, CampusesView, ClassProfileView, ClassesView, CreateSubjectView, RemoveClassFromSchoolView, RemoveSubjectFromSchoolView, SectionsView, 
     SessionView, SubjectsView, JoinRequestView, StudentView, RemoveTeacherFromSchool,
     AssignTeacherToSchool, AssignTeacherToCampus, MakeAdminCampus, AssignTeacherToClass,
     AssignSubjectToTeacher, SuggestSchoolSlugView, TeacherCampusProfileView, TeacherInviteView, TeacherProfessional, StudentReportsView, SchoolCampusTeachersView,
@@ -46,6 +46,7 @@ urlpatterns = [
     path('assign-subject',AssignSubjectToTeacher.as_view()),
     path('assign-campus',AssignTeacherToCampus.as_view(), name="assign-teacher-campus"),
     path('student/assign-campus',AssignStudentToCampus.as_view(), name="assign-teacher-campus"),
+    path('student/assign-class',AssignStudentToClass.as_view(), name="assign-teacher-campus"),
     path('make-campus-admin',MakeAdminCampus.as_view(), name="make-admin-campus"),
     path('assign-class',AssignTeacherToClass.as_view(), name="assign-teacher-class"),
     path('teacher-professional',TeacherProfessional.as_view(), name="teacher-professional"),
@@ -64,10 +65,14 @@ urlpatterns = [
     path('schools',SchoolsView.as_view(), name="schools"),
     path('terms',TermsView.as_view(), name="terms"),
     path('student-profile',StudentProfileView.as_view(), name="student-profile"),
+    path('student-profiles',SchoolStudentProfilsView.as_view()),
+    path('school/teacher/campus-profiles',SchoolTeacherCampusProfilesView.as_view()),
+    path('school/teacher/school-profiles',SchoolTeacherProfilesView.as_view()),
     path('class-profile',ClassProfileView.as_view(),),
     path('campus-profile',TeacherCampusProfileView.as_view(),),
     path('feedback',FeedbackView.as_view(), name="feedback"),
     path('school-profiles',SchoolProfilesView.as_view(), name="school-profiles"),
+    path('school-profile',SchoolProfileView.as_view(), name="school-profiles"),
     path('teacher-school-profile',TeacherSchoolProfilesView.as_view(), name="teacher-school-profiles"),
     path('rollover',RolloverView.as_view(), name="rollover"),
     path('promotions/manual',ManualPromotionView.as_view(), name="manual-promotion"),

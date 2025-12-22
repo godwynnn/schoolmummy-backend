@@ -141,7 +141,7 @@ class ReportSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-        representation['scores'] = ScoreSerializer(instance.scores.exclude(Q(subject=None) | Q(total = None) | Q(is_published = False)),many=True).data
+        representation['scores'] = ScoreSerializer(instance.scores.exclude(Q(subject=None) | Q(total = None) | Q(is_published = False)).filter(~Q(user=None)),many=True).data
         representation['school_class'] = SchoolClassSerializer(instance.school_class,many=False).data
         representation['classroom'] = ClassroomSerializer(instance.classroom,many=False).data
         # representation['campus'] = CampusSerializer(instance.campus,many=False).data

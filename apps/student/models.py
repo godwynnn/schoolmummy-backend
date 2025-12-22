@@ -25,8 +25,8 @@ class Student(models.Model):
     date_admitted= models.DateField(auto_now=True,null=True)
     passport_photograph= models.FileField(default='',blank=True,upload_to= upload_student_files)
     last_report_card = models.FileField( default='',blank=True,upload_to= upload_student_files,)
-    sidn = models.CharField(default='',max_length=200,blank=True)
     created_by= models.ForeignKey(User,on_delete=models.SET_NULL,null=True, default='',related_name='created_by')
+    sidn = models.CharField(default='',max_length=200,blank=True)
     password = models.CharField(max_length=100, default='')
     mode = models.CharField(max_length=100, default='')
     is_deleted = models.BooleanField(default=False)
@@ -97,6 +97,10 @@ class StudentSchoolProfile(models.Model):
     is_current = models.BooleanField(default=True)
     is_admin_created = models.BooleanField(default=False)
     is_parent_created = models.BooleanField(default=False)
+    sidn = models.CharField(default='',max_length=200,blank=True)
+    ai_review = models.JSONField(default=dict)
+    password = models.CharField(max_length=100, default='')
+
 
     class Meta:
         
@@ -228,6 +232,7 @@ class Score(models.Model):
         default=generate_custom_id,
         editable=False,
     )
+    user = models.ForeignKey(User,on_delete=models.CASCADE,null=True)
     student_school_profile = models.ForeignKey(StudentSchoolProfile,on_delete=models.CASCADE,null=True)
     subject = models.ForeignKey(Subject,on_delete=models.SET_NULL,null=True, default=None)
     scores = models.JSONField(default=dict)
@@ -240,6 +245,8 @@ class Score(models.Model):
     grade = models.CharField(default='',blank=True,max_length=10)
     comment= models.CharField(default='',max_length=200,blank=True)
     academic_cycle = models.ForeignKey(AcademicCycle, models.CASCADE, default=None, blank=True, null=True)
+    school = models.ForeignKey(School,on_delete=models.CASCADE,null=True,default=None)
+    campus = models.ForeignKey(Campus,on_delete=models.SET_NULL,null=True,default=None)
     school_class = models.ForeignKey(SchoolClass,on_delete=models.SET_NULL,null=True,default=None)
     is_published = models.BooleanField(default=False)
 
