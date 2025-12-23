@@ -227,7 +227,7 @@ class TeacherCampusProfileSerializer(serializers.ModelSerializer):
         representation = super().to_representation(instance)
         representation['user'] = UserSerializer(instance.user).data
         try:
-            # representation['campus'] = CampusSerializer(Campus.objects.get(id= instance.campus.id,is_deleted=False),many=False).data
+            representation['campus'] = CampusSerializer(instance.campus,many=False).data
             representation['teacher_class_profiles'] = TeacherClassProfileSerializer(TeacherClassProfile.objects.filter(campus=instance.campus,
                                                                                                                         user=instance.user, is_deleted=False), many=True).data
         except Exception:
@@ -273,10 +273,6 @@ class CampusSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-        representation['teachers'] = TeacherCampusProfileSerializer(
-            TeacherCampusProfile.objects.filter(campus=instance, is_deleted=False), many=True).data
-        # representation['students'] = StudentSchoolProfileSerializer(
-        #     StudentSchoolProfile.objects.filter(campus=instance, is_deleted=False), many=True).data
         return representation
 
 
@@ -293,6 +289,7 @@ class TeacherClassProfileSerializer(serializers.ModelSerializer):
             instance.subjects, many=True).data
         representation['students'] = StudentSchoolProfileSerializer(StudentSchoolProfile.objects.filter(
             campus=instance.campus, school_class=instance.school_class, is_deleted=False), many=True).data
+        representation['campus'] = CampusSerializer(instance.campus,many=False).data
 
         return representation
 
@@ -307,6 +304,7 @@ class StudentClassProfileSerializer(serializers.ModelSerializer):
         representation['school_class'] = SchoolClassSerializer(
             instance.school_class, many=False).data
         representation['user'] = UserSerializer(instance.user).data
+        representation['campus'] = CampusSerializer(instance.campus).data
 
         return representation
 

@@ -418,6 +418,7 @@ class TeacherProfilesView(APIView):
     permission_classes = ([IsAuthenticated])
 
     def get(self, request):
+        print('Already here')
         return Response({'profiles': getAllTeacherSchoolProfiles(request), 'status': 'success', }, status=status.HTTP_202_ACCEPTED)
     
     
@@ -1431,7 +1432,9 @@ class ClassStudentsView(APIView):
 
     def get(self, request):
         school_id = request.GET.get('school_id')
+        campus_id = request.GET.get('campus_id')
         school_class_id = request.GET.get('school_class_id')
+
 
         # Validate required params
         if not school_id or not school_class_id:
@@ -1439,12 +1442,18 @@ class ClassStudentsView(APIView):
                             status=status.HTTP_400_BAD_REQUEST)
 
         # Check if the user is an active student in this class
-        students = StudentClassProfileSerializer(StudentClassProfile.objects.filter(
+        students = StudentClassProfile.objects.filter(
             school=school_id,
             school_class=school_class_id,
             is_deleted=False,
             is_graduated = False
-        ), many=True).data
+        )
+        print(campus_id)
+        print(students, "Are here")
+        if campus_id:
+            students = students.filter(campus = campus_id)
+        print(students, "New set")
+        students = StudentClassProfileSerializer(students, many=True).data
         return Response({"status": "success", "profiles": students}, status=status.HTTP_200_OK)
     
 class ClassStudentView(APIView):
@@ -1496,6 +1505,7 @@ class ClassMessagesView(APIView):
     def get(self, request):
         user = request.user
         school_id = request.GET.get('school_id')
+        campus_id = request.GET.get('campus_id')
         school_class_id = request.GET.get('school_class_id')
 
         # Validate required params
@@ -1510,7 +1520,7 @@ class ClassMessagesView(APIView):
             school_class_id=school_class_id,
             is_current=True,
             is_deleted=False
-        ).exists()
+        )
 
         # Check if user is a teacher in this class
         active_teacher = TeacherClassProfile.objects.filter(
@@ -1518,7 +1528,13 @@ class ClassMessagesView(APIView):
             school_id=school_id,
             school_class_id=school_class_id,
             is_deleted=False
-        ).exists()
+        )
+        if campus_id:
+            active_teacher = active_teacher.filter(campus=campus_id).exists()
+            active_student = active_student.filter(campus=campus_id).exists()
+        else:
+            active_teacher = active_teacher.exists()
+            active_student = active_student.exists() 
 
         # Deny access if not a member
         if not (active_student or active_teacher):
@@ -1530,7 +1546,8 @@ class ClassMessagesView(APIView):
             school_id=school_id,
             school_class_id=school_class_id, is_deleted=False
         ).select_related("sender")  # optimization
-
+        if campus_id:
+            messages = messages.filter(campus=campus_id)
         data = MessageSerializer(messages, many=True).data
 
         return Response({"status": "success", "messages": data}, status=status.HTTP_200_OK)
@@ -1575,7 +1592,10 @@ class ScoresView(APIView):
         school_id = request.GET.get('school_id')
         school_class = request.GET.get('school_class')
         subject_id = request.GET.get('subject_id')
+        campus_id = request.GET.get('campus_id')
         qs = Score.objects.filter(school_class=school_class, school=school_id).filter(~Q(user=None))
+        if campus_id:
+            qs= qs.filter(campus = campus_id)
 
         if academic_cycle_id:
             qs = qs.filter(academic_cycle=academic_cycle_id)
@@ -1612,7 +1632,7 @@ class ScoresView(APIView):
             if score not in report.scores.all():
                 report.scores.add(score)
 
-            scores = ScoreSerializer(Score.objects.filter(school_class=score.school_class, academic_cycle=score.academic_cycle,
+            scores = ScoreSerializer(Score.objects.filter(school_class=score.school_class,campus=score.campus, academic_cycle=score.academic_cycle,
                                      subject=score.subject).filter(~Q(user=None)), many=True).data
             return Response({'status': 'success', 'scores': scores}, status=status.HTTP_200_OK)
         err_text = "Student's Score already added!" if 'unique' in str(
@@ -1634,7 +1654,7 @@ class ScoresView(APIView):
                 err_text = "Student's Score already added!" if 'unique' in str(
                     e).lower() else str(e)
                 return Response({'status': 'error', 'error': err_text})
-            scores = ScoreSerializer(Score.objects.filter(school_class=score.school_class, academic_cycle=score.academic_cycle,
+            scores = ScoreSerializer(Score.objects.filter(school_class=score.school_class,campus=score.campus, academic_cycle=score.academic_cycle,
                                      subject=score.subject).filter(~Q(user=None)), many=True).data
             return Response({'status': 'success', 'scores': scores})
         return Response({'status': 'error', 'error': serializer.errors})

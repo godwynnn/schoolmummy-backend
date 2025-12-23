@@ -119,6 +119,7 @@ class StudentClassProfilesSerializer(serializers.ModelSerializer):
 
         representation['students'] = UserSerializer(students, many=True).data
         representation['school'] = SchoolSerializer(instance.school).data
+        representation['campus'] = CampusSerializer(instance.campus).data
 
         return representation
 
