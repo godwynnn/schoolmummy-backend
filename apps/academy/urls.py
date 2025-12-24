@@ -1,11 +1,11 @@
 # academy/urls.py
 
 from .views import (
-    AcademicCycleView, AllSessionsView, AssignStudentToCampus, AssignStudentToClass, CampusesView, ClassProfileView, ClassView, ClassesView, CreateSubjectView, DepartmentView, FacultyView, InviteStudentView, RemoveClassFromSchoolView, 
+    AcademicCycleView, AllSessionsView, AssignStudentToCampus, AssignStudentToClass, CampusesView, ClassProfileView, ClassView, ClassesView, CreateSubjectView, DepartmentView, FacultyView, InviteStudentView, MakeRevokeSchoolAdmin, RemoveClassFromSchoolView, 
     RemoveSubjectFromSchoolView, SchoolAttendancesView, SchoolProfileView, SchoolSlugCheckView, SchoolStudentProfilsView, SchoolTeacherCampusProfilesView, SchoolTeacherProfilesView, SchoolTestTypeView, SectionsView, AllSessionsView, CampusesView, ClassProfileView, ClassesView, CreateSubjectView, RemoveClassFromSchoolView, RemoveSubjectFromSchoolView, SectionsView, 
     SessionView, SubjectsView, JoinRequestView, StudentView, RemoveTeacherFromSchool,
     AssignTeacherToSchool, AssignTeacherToCampus, MakeAdminCampus, AssignTeacherToClass,
-    AssignSubjectToTeacher, SuggestSchoolSlugView, TeacherCampusProfileView, TeacherInviteView, TeacherProfessional, StudentReportsView, SchoolCampusTeachersView,
+    AssignSubjectToTeacher, SuggestSchoolSlugView, TeacherCampusProfileView, TeacherProfessional, StudentReportsView, SchoolCampusTeachersView,
     TeacherSchoolCampusProfileView, TeacherClassProfileView, ReportPinView,
     DashboardView, InviteTeacherView, SchoolCampusProfileView, AllSchoolsView, SchoolsView, TeacherSchoolProfilesView,
     TermsView, StudentProfileView, SchoolProfilesView, FeedbackView,
@@ -48,6 +48,7 @@ urlpatterns = [
     path('student/assign-campus',AssignStudentToCampus.as_view(), name="assign-teacher-campus"),
     path('student/assign-class',AssignStudentToClass.as_view(), name="assign-teacher-campus"),
     path('make-campus-admin',MakeAdminCampus.as_view(), name="make-admin-campus"),
+    path('teacher/make-revoke-admin',MakeRevokeSchoolAdmin.as_view(), name="make-admin-campus"),
     path('assign-class',AssignTeacherToClass.as_view(), name="assign-teacher-class"),
     path('teacher-professional',TeacherProfessional.as_view(), name="teacher-professional"),
     path('student/reports',StudentReportsView.as_view(), name="student-reports"),
@@ -83,11 +84,6 @@ urlpatterns = [
     path('suggest-slug',SuggestSchoolSlugView.as_view()),
     path('school/update/slug',UpdateSchoolSlugView.as_view()),
     path('school/check/slug',SchoolSlugCheckView.as_view()),
-    path(
-        "invite",
-        TeacherInviteView.as_view(),
-        name="",
-    ),
     path('organization',OrganizationView.as_view()),
     path('school-attendances',SchoolAttendancesView.as_view()),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
