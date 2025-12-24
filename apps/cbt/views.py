@@ -114,7 +114,7 @@ class TestData(APIView):
         try:
             title=request.data.get('title',None)
             subject_id=request.data.get('subject',None)
-            class_id=request.data.get('class',None)
+            class_id=str(request.data.get('class',None))
             school_id=request.data.get('school',None)
             academic_cycle=request.data.get('academic_cycle',None)
             test_type=request.data.get('test_type',None)
@@ -134,7 +134,7 @@ class TestData(APIView):
             invites_only=request.data.get('invites_only',False)
             score=int(request.data.get('score',1))
             for_school_class=request.data.get('forSchoolClass',False)
-
+            print(request.data)
 
 
             data=[]
@@ -156,24 +156,30 @@ class TestData(APIView):
             subject=None
             campus=None
             classroom=None
-            if class_id not in [' ',None]:
+            if  class_id or class_id.strip():
                 # school=School.objects.get(id=school_id)
-                if None in [class_id,
+                if None in [
                             # academic_cycle,
                             # test_type,
                             subject_id
                             ]:
                     return Response({
-                        'message':'As a school,  Subject, ClassRoom  fields can\'t be empty'
+                        'message':'As a school,  Subject, Classroom  fields can\'t be empty',
+                        'status':'error'
                     },status=status.HTTP_406_NOT_ACCEPTABLE)
                 else:
+                   
                     subject=Subject.objects.get(id=subject_id)
-                    classroom=Classroom.objects.get(id=class_id)
-                    # class_name=SchoolClass.objects.get(id=class_id)
-                    # students=list(map(lambda x: x.user,Student.objects.filter(school_class=class_name)))
-                    # term=AcademicCycle.objects.get(id=academic_cycle)
                     type_of_test=TestType.objects.get(id=test_type)
-                    # campus=Campus.objects.get(id=campus_id)
+                    if for_school_class == True:
+                        print(class_id)
+                        class_name=SchoolClass.objects.get(id=class_id)
+                        students=list(map(lambda x: x.user,StudentSchoolProfile.objects.filter(school_class=class_name)))
+                        # term=AcademicCycle.objects.get(id=academic_cycle)
+                        # campus=Campus.objects.get(id=campus_id)
+                        
+                    else:
+                        classroom=Classroom.objects.get(id=class_id)
                 
             test=Test.objects.create(
                 title=title,
@@ -189,8 +195,8 @@ class TestData(APIView):
                 no_of_options_per_questions=no_of_options_per_questions,
                 score=score
                 )
-            # self.handle_school_students(students=students,test=test)
-            self.handle_organization_students(emails=emails,test=test,invites_only=invites_only)
+            self.handle_school_students(students=students,test=test)
+            # self.handle_organization_students(emails=emails,test=test,invites_only=invites_only)
             
             return Response({
                 'message':'Test created',
