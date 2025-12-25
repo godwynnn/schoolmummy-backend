@@ -10,10 +10,6 @@ from apps.student.models import *
 from .models import *
 import math
 from .decorators import IsParticipant
-from django.utils.decorators import method_decorator
-from django.db import transaction
-from asgiref.sync import sync_to_async
-from django.http import StreamingHttpResponse
 # Create your views here.
 
 

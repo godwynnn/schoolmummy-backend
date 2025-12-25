@@ -351,7 +351,7 @@ class TopicListCreateAPIView(APIView):
             # classroom = Classroom.objects.get(id=request.data['classroom_id'])
             # classroom.save()    
             return Response(
-                {"status": "success", "topic": serializer.data},
+                {"status": "success", "lesson": LessonSerializer(topic.lesson).data},
                 status=status.HTTP_201_CREATED
             )
         else:
@@ -385,7 +385,8 @@ class TopicListCreateAPIView(APIView):
 
         if serializer.is_valid():
             return Response(
-                {"status": "success", "topic": serializer.data,'classroom':getClassroom(request.data['classroom_id'])},
+                {"status": "success", "topic": serializer.data, "lesson": LessonSerializer(topic.lesson).data,
+                 'classroom':getClassroom(request.data['classroom_id'])},
                 status=status.HTTP_200_OK,
             )
         return Response(
@@ -413,7 +414,7 @@ class ModuleListCreateAPIView(APIView):
             # classroom = Classroom.objects.get(id=request.data['classroom_id'])
             # classroom.save()    
             return Response(
-                {"status": "success", "module": serializer.data},
+                {"status": "success", "lesson": LessonSerializer(module.topic.lesson).data},
                 status=status.HTTP_201_CREATED
             )
         else:
@@ -462,7 +463,7 @@ class ModuleListCreateAPIView(APIView):
             module, data=request.data, partial=True
         )
         if serializer.is_valid():
-            serializer.save()
+            module = serializer.save()
             # images = request.FILES.getlist("media[]")
             # for img in images:
             #     asset = MediaAsset.objects.create(
@@ -471,7 +472,7 @@ class ModuleListCreateAPIView(APIView):
             #     )
             #     topic.media.add(asset)
             return Response(
-                {"status": "success", "module": serializer.data},
+                {"status": "success", "lesson": LessonSerializer(module.topic.lesson).data},
                 status=status.HTTP_200_OK,
             )
         print(serializer.errors)

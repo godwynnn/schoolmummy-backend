@@ -10,6 +10,8 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from apps.academy.models import Lesson, School, StudentClassProfile, TeacherInvite, Topics
 from apps.account.email_sender import EmailSender
 from apps.account.threads import EmailThread
+from apps.cbt.models import Test
+from apps.cbt.serializers import TestSerializer
 from apps.classrooms.models import Assignment, AssignmentSubmission, Messages
 from apps.classrooms.serializers import AssignmentSerializer, AssignmentSubmissionSerializer, MessageSerializer
 from rest_framework.response import Response
@@ -946,8 +948,12 @@ class AssignmentListCreateAPIView(APIView):
     def get(self, request):
         school = request.GET.get('school')
         school_class = request.GET.get('school_class')
+        campus_id = request.GET.get('campus_id')
         assignments = Assignment.objects.filter(
-            school=school, school_class=school_class).order_by('due_date')
+            school=school, school_class=school_class)
+        if campus_id:
+            assignments = assignments.filter(campus = campus_id)
+        assignments = assignments.order_by('due_date')
         serializer = AssignmentSerializer(assignments, many=True).data
         return Response({"status": "success", "assignments": serializer, }, status=status.HTTP_200_OK)
 
@@ -980,7 +986,7 @@ class AssignmentListCreateAPIView(APIView):
             assignment = Assignment.objects.get(
                 id=assignment_id,
                 school=school_id,
-                campus=campus_id,
+                # campus=campus_id,
                 school_class=class_id,
             )
         except Assignment.DoesNotExist:
@@ -1347,12 +1353,17 @@ class GradeSubmissionAPIView(APIView):
         try:
             assignment_pk = request.data['assignment']
             submission_pk = request.data['id']
+            campus_id = request.data.get('campus_id')
             assignment = Assignment.objects.get(pk=assignment_pk)
-            try:
-                teacher_class_profile = TeacherClassProfile.objects.get(
-                    user=request.user, school=assignment.school, school_class=assignment.school_class, is_deleted=False)
-            except ObjectDoesNotExist:
-                return Response({"status": "error", "error": "Not authorized"}, status=status.HTTP_403_FORBIDDEN)
+            if campus_id:
+                teacher_class_profile = TeacherClassProfile.objects.filter(campus=campus_id,
+                    user=request.user, school=assignment.school, school_class=assignment.school_class, is_deleted=False).first()
+            else:
+                teacher_class_profile = TeacherClassProfile.objects.filter(
+                    user=request.user, school=assignment.school, school_class=assignment.school_class, is_deleted=False).first()
+                # try:
+                # except ObjectDoesNotExist:
+                #     return Response({"status": "error", "error": "Not authorized"}, status=status.HTTP_403_FORBIDDEN)
 
             submission = AssignmentSubmission.objects.get(
                 assignment_id=assignment_pk, pk=submission_pk)
@@ -1928,6 +1939,56 @@ class StudentAcceptanceView(APIView):
             status=status.HTTP_200_OK,
         )
 
+
+
+
+class TeacherClassTestsView(APIView):
+
+    permission_classes = ([IsAuthenticated])
+
+
+    def get(self,request):
+        school_class_id=request.GET.get('school_class_id')            
+        school_id=request.GET.get('school_id')   
+        tests=Test.objects.filter(school_class=school_class_id, school = school_id)
+        serializer =TestSerializer(tests,many=True).data
+        return Response({
+            'data':serializer,
+            'status':'success'
+            
+        },status=status.HTTP_200_OK)
+
+
+    
+    def post(self,request):
+     
+        try:
+            print('New data',request.data)
+
+            test= TestSerializer(data=request.data, partial = True)
+            if test.is_valid():
+                test = test.save(user = request.user)
+                print(test)
+            
+                return Response({
+                    'message':'Test created',
+                    'data':TestSerializer(test).data,
+                    # 'generate_by_ai':generate_by_ai,
+                    'status':'success'
+                },status=status.HTTP_200_OK)
+            else:
+               
+                return Response({
+                    'error':f"error occured at {e}",
+                    'status':'error'
+                }, status=status.HTTP_400_BAD_REQUEST)
+
+          
+        except Exception as e:
+            return Response({
+                'error':f"error occured at {e}",
+                'status':'error'
+            }, status=status.HTTP_400_BAD_REQUEST)
 
 
 
