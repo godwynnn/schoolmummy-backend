@@ -319,7 +319,6 @@ class StudentView(APIView):
                 school_class_profile,_ = StudentClassProfile.objects.get_or_create(
                     user=user,
                     school=school,
-                    is_deleted=False,
                     campus=campus,
                     is_current = True,
                     school_class=school_class
@@ -327,9 +326,11 @@ class StudentView(APIView):
             student_school_profile,_ = StudentSchoolProfile.objects.get_or_create(
                 user=user,
                 school=school,
-                is_deleted=False,
+                password = password,
+                sidn=sidn,
                 campus=campus,
-                is_admin_created = True
+                is_admin_created = True,
+                department =Department.objects.get(id = request.data['department'])
             )
             return Response({'status': 'success', 'student_school_profile':StudentSchoolProfileSerializer(student_school_profile).data, 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
         except Exception as e:
@@ -406,23 +407,22 @@ class StudentView(APIView):
             except ObjectDoesNotExist:
                 return Response({'error': 'You are not authorized to perform this action', 'status': 'error'}, status=status.HTTP_403_FORBIDDEN)
 
-        student_profiles = StudentSchoolProfile.objects.filter(id=request.data['student_id'], school=school_id, is_deleted=False)
+        student_profiles = StudentSchoolProfile.objects.filter(user=request.data['student_id'], school=school_id, is_deleted=False)
         if not student_profiles.exists():
             return Response({'error': 'Student not found', 'status': 'error'}, status=status.HTTP_404_NOT_FOUND)
 
-        ssp = student_profiles.first()
-        if ssp.is_deleted:
-            return Response({'error': 'Student already removed', 'status': 'error'}, status=status.HTTP_400_BAD_REQUEST)
-        if not ssp.student.user.is_active:
-            return Response({'error': 'Student already removed', 'status': 'error'}, status=status.HTTP_400_BAD_REQUEST)
+        # ssp = student_profiles.first()
+        # if ssp.is_deleted:
+        #     return Response({'error': 'Student already removed', 'status': 'error'}, status=status.HTTP_400_BAD_REQUEST)
+        # if not ssp.user.is_active:
+        #     return Response({'error': 'Student already removed', 'status': 'error'}, status=status.HTTP_400_BAD_REQUEST)
 
-        # if student.created by admin and has no other active profiles -> mark student deleted, else remove profile
-        other_profiles = StudentSchoolProfile.objects.filter(student=ssp.student, is_deleted=False).exclude(school=ssp.school)
-        if ssp.student.is_admin_created and not other_profiles.exists():
-            ssp.student.is_deleted = True
-            ssp.student.save()
+        # # if student.created by admin and has no other active profiles -> mark student deleted, else remove profile
+        # other_profiles = StudentSchoolProfile.objects.filter(user=ssp.user, is_deleted=False).exclude(school=ssp.school)
+        # if ssp.is_admin_created and not other_profiles.exists():
+        #     ssp.delete()
 
-        student_profiles.update(is_deleted=True)
+        student_profiles.delete()
         return Response({'status': 'success', 'profiles': get_all_school_profiles(request)}, status=status.HTTP_202_ACCEPTED)
 
 
