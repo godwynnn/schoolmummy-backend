@@ -438,7 +438,6 @@ class TeacherProfilesView(APIView):
     permission_classes = ([IsAuthenticated])
 
     def get(self, request):
-        print('Already here')
         return Response({'profiles': getAllTeacherSchoolProfiles(request), 'status': 'success', }, status=status.HTTP_202_ACCEPTED)
     
     

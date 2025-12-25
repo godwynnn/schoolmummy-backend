@@ -578,7 +578,7 @@ class StudentClassProfile(models.Model):
     #         pass
 
     #     super(Applications,self).save()
-    def delete(self,*args,**kwargs):
-        self.is_deleted = True
-        super(StudentClassProfile,self).save()
+    # def delete(self,*args,**kwargs):
+    #     self.is_deleted = True
+    #     super(StudentClassProfile,self).save()
 

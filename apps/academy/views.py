@@ -433,14 +433,13 @@ class StudentView(APIView):
 
 class RemoveTeacherFromSchool(APIView):
     permission_classes = ([IsAuthenticated])
-    permission_classes = ([IsAuthenticated])
 
     def delete(self, request):
         # permission: must be school owner/admin (original code had checks)
         try:
-            teacher_school_profiles = TeacherSchoolProfile.objects.filter(id=request.data['teacher_id'], school__user=request.user, school_id=request.data['school_id'], is_deleted=False)
+            teacher_school_profiles = TeacherSchoolProfile.objects.filter(user=request.data['teacher_id'], school__user=request.user, school_id=request.data['school_id'], is_deleted=False)
             teacher_school_profiles.delete()
-            return Response({'profiles': get_all_school_profiles(request), 'status': 'success'}, status=status.HTTP_202_ACCEPTED)
+            return Response({'profile': SchoolSerializer(School.objects.get(id=request.data['school_id'])).data, 'status': 'success'}, status=status.HTTP_202_ACCEPTED)
         except Exception as e:
             return Response({'status': 'error', 'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 

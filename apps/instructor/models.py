@@ -37,9 +37,9 @@ class TeacherSchoolProfile(models.Model):
     #         pass
 
     #     super(Applications,self).save()
-    def delete(self,*args,**kwargs):
-        self.is_deleted = True
-        super(TeacherSchoolProfile,self).save()
+    # def delete(self,*args,**kwargs):
+    #     self.is_deleted = True
+    #     super(TeacherSchoolProfile,self).save()
 
 
 
