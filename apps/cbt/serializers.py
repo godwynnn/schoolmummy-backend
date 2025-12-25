@@ -1,6 +1,8 @@
 from rest_framework import serializers
 from .models import *
 from apps.academy.serializers import *
+from apps.classrooms.models import *
+from apps.classrooms.serializers import *
 
 class TestSerializer(serializers.ModelSerializer):
     class Meta:
@@ -13,6 +15,7 @@ class TestSerializer(serializers.ModelSerializer):
         representation['academic_cycle']=AcademicCyleSerializer(instance.academic_cycle,many=False).data
         representation['school']=SchoolSerializer(instance.school,many=False).data
         representation['school_class']=SchoolClassSerializer(instance.school_class,many=False).data
+        representation['classroom']=ClassroomSerializer(instance.classroom,many=False).data
         representation['subject']=SubjectSerializer(instance.subject,many=False).data
         representation['test_type']=TestTypeSerializer(instance.test_type,many=False).data
         representation['user']=UserSerializer(instance.user,many=False).data
