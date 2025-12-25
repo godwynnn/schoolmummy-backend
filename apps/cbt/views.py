@@ -787,3 +787,53 @@ class MockTestsDetailView(APIView):
         except Exception as e:
             return Response({'error':f'error occured at {e}'
             },status=status.HTTP_400_BAD_REQUEST)
+
+
+
+
+
+class TeacherClassTestsView(APIView):
+
+    permission_classes = ([IsAuthenticated])
+
+
+    def get(self,request):
+        school_class_id=request.GET.get('school_class_id')            
+        school_id=request.GET.get('school_id')   
+        tests=Test.objects.filter(school_class=school_class_id, school = school_id)
+        serializer =TestSerializer(tests,many=True).data
+        return Response({
+            'data':serializer,
+            'status':'success'
+            
+        },status=status.HTTP_200_OK)
+
+
+    
+    def post(self,request):
+     
+        try:
+            test= TestSerializer(data=request.data, partial = True)
+            if test.is_valid():
+                test = test.save(user = request.user)           
+                return Response({
+                    'message':'Test created',
+                    'data':TestSerializer(test).data,
+                    # 'generate_by_ai':generate_by_ai,
+                    'status':'success'
+                },status=status.HTTP_200_OK)
+            else:
+               
+                return Response({
+                    'error':f"error occured at {e}",
+                    'status':'error'
+                }, status=status.HTTP_400_BAD_REQUEST)
+
+          
+        except Exception as e:
+            return Response({
+                'error':f"error occured at {e}",
+                'status':'error'
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+

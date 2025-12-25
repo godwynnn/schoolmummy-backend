@@ -10,8 +10,6 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from apps.academy.models import Lesson, School, StudentClassProfile, TeacherInvite, Topics
 from apps.account.email_sender import EmailSender
 from apps.account.threads import EmailThread
-from apps.cbt.models import Test
-from apps.cbt.serializers import TestSerializer
 from apps.classrooms.models import Assignment, AssignmentSubmission, Messages
 from apps.classrooms.serializers import AssignmentSerializer, AssignmentSubmissionSerializer, MessageSerializer
 from rest_framework.response import Response
@@ -1938,57 +1936,6 @@ class StudentAcceptanceView(APIView):
             },
             status=status.HTTP_200_OK,
         )
-
-
-
-
-class TeacherClassTestsView(APIView):
-
-    permission_classes = ([IsAuthenticated])
-
-
-    def get(self,request):
-        school_class_id=request.GET.get('school_class_id')            
-        school_id=request.GET.get('school_id')   
-        tests=Test.objects.filter(school_class=school_class_id, school = school_id)
-        serializer =TestSerializer(tests,many=True).data
-        return Response({
-            'data':serializer,
-            'status':'success'
-            
-        },status=status.HTTP_200_OK)
-
-
-    
-    def post(self,request):
-     
-        try:
-            print('New data',request.data)
-
-            test= TestSerializer(data=request.data, partial = True)
-            if test.is_valid():
-                test = test.save(user = request.user)
-                print(test)
-            
-                return Response({
-                    'message':'Test created',
-                    'data':TestSerializer(test).data,
-                    # 'generate_by_ai':generate_by_ai,
-                    'status':'success'
-                },status=status.HTTP_200_OK)
-            else:
-               
-                return Response({
-                    'error':f"error occured at {e}",
-                    'status':'error'
-                }, status=status.HTTP_400_BAD_REQUEST)
-
-          
-        except Exception as e:
-            return Response({
-                'error':f"error occured at {e}",
-                'status':'error'
-            }, status=status.HTTP_400_BAD_REQUEST)
 
 
 

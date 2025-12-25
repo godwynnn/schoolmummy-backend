@@ -46,7 +46,6 @@ urlpatterns = [
     ),
     path('school-messages', cviews.ClassMessagesView.as_view()),
     path('school/class/students', cviews.ClassStudentsView.as_view()),
-    path('school/class/tests', cviews.TeacherClassTestsView.as_view()),
     path('school/class/student', cviews.ClassStudentView.as_view()),
     path('school/class/student/promote-demote', cviews.StudentPromotionView.as_view()),
     path('school/class/student/accept', cviews.StudentAcceptanceView.as_view()),
