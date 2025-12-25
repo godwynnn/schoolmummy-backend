@@ -164,18 +164,19 @@ class TestData(APIView):
                             subject_id
                             ]:
                     return Response({
-                        'message':'As a school,  Subject, Classroom  fields can\'t be empty',
+                        'message':'As a  Subject  fields can\'t be empty',
                         'status':'error'
                     },status=status.HTTP_406_NOT_ACCEPTABLE)
                 else:
                    
                     subject=Subject.objects.get(id=subject_id)
-                    type_of_test=TestType.objects.get(id=test_type)
+                    
                     if for_school_class == True:
                         print(class_id)
                         class_name=SchoolClass.objects.get(id=class_id)
                         students=list(map(lambda x: x.user,StudentSchoolProfile.objects.filter(school_class=class_name)))
-                        # term=AcademicCycle.objects.get(id=academic_cycle)
+                        type_of_test=TestType.objects.get(id=test_type)
+                        term=AcademicCycle.objects.get(id=academic_cycle)
                         # campus=Campus.objects.get(id=campus_id)
                         
                     else:
