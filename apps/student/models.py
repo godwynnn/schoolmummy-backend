@@ -357,6 +357,7 @@ class Report(models.Model):
     school_class = models.ForeignKey(SchoolClass,on_delete=models.SET_NULL,null=True,blank=True,default=None)
     classroom = models.ForeignKey(Classroom,on_delete=models.SET_NULL,null=True,blank=True,default=None)
     school = models.ForeignKey(School,on_delete=models.SET_NULL,null=True,blank=True,default=None)
+    campus = models.ForeignKey(Campus,on_delete=models.SET_NULL,null=True,blank=True,default=None)
     comment= models.CharField(default='',max_length=200,blank=True)
     pin = models.ForeignKey(ReportPin,on_delete=models.SET_NULL,null=True,blank=True,default=None)
     days_present = models.IntegerField(default=0)
