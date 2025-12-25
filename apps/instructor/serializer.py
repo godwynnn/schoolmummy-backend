@@ -1,9 +1,8 @@
-from datetime import datetime
 from apps.academy.serializers import AcademicCyleSerializer, FacultySerializer, TestTypeSerializer
 from apps.classrooms.serializers import ClassroomSerializer
 from apps.student.serializers import AcademicCycleSerializer
 from rest_framework import serializers
-
+from django.utils import timezone
 from apps.academy.models import AcademicCycle, Campus, Department, Faculty, Lesson, MediaAsset, Module, SchoolClass, School, Section, Session, StudentClassProfile, Subject, TeacherInvite, TestType, Topics
 from apps.account.models import Plan, ProfessionalProfile
 from apps.authentication.models import User
@@ -44,7 +43,7 @@ class SchoolSerializer(serializers.ModelSerializer):
             plan = plans.last()
             plan = PlanSerializer(plan,many=False).data
         representation['plan'] = plan
-        representation['unpaid_invoices'] = Invoice.objects.filter(user=instance.user,expiry_date__lte=datetime.now().date(),payment__is_paid = False).exists()
+        representation['unpaid_invoices'] = Invoice.objects.filter(user=instance.user,expiry_date__lte=timezone.now().date()).filter(Q(payment__is_paid = False) | Q(payment=None)).exists()
         return representation
     
 
@@ -131,7 +130,7 @@ class TeacherClassProfileSerializer(serializers.ModelSerializer):
         # representation['reports'] = ReportSerializer(Report.objects.filter(school_class=instance.school_class, school = instance.school),many=True).data
         representation['subjects'] = SubjectSerializer(instance.subjects,many=True).data
     
-        # representation['students'] = StudentSchoolProfileSerializer(StudentSchoolProfile.objects.filter(school=instance.school,is_deleted=False),many=True).data
+        # representation['students'] = StudentClassProfileSerializer(StudentClassProfile.objects.filter(school=instance.school, school_class=instance.school_class, is_deleted=False),many=True).data
         # teacher_user_ids = (
         #     TeacherClassProfile.objects
         #     .filter(
@@ -273,7 +272,7 @@ class TeacherSchoolProfileSerializer(serializers.ModelSerializer):
         representation['school'] = SchoolSerializer(School.objects.get(id=instance.school.id),many=False).data
         # representation['campuses'] = CampusSerializer(Campus.objects.filter(school=instance.school),many=True).data
         # representation['class_profiles'] = TeacherClassProfileSerializer(TeacherClassProfile.objects.filter(user=instance.user,school = instance.school, is_deleted = False), many=True).data
-        representation['campus_profiles'] = TeacherCampusProfileSerializer(TeacherCampusProfile.objects.filter(user=instance.user,school=instance.school, is_deleted=False),many=True).data    
+        # representation['campus_profiles'] = TeacherCampusProfileSerializer(TeacherCampusProfile.objects.filter(user=instance.user,school=instance.school, is_deleted=False),many=True).data    
         representation['user'] = UserSerializer(instance.user,many=False).data
 
         return representation
@@ -292,7 +291,7 @@ class ReportSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-        representation['scores'] = ScoreSerializer(instance.scores.exclude(Q(subject=None) | Q(total = None) | Q(is_published = False)),many=True).data
+        representation['scores'] = ScoreSerializer(instance.scores.exclude(Q(subject=None) | Q(total = None) | Q(is_published = False)).filter(~Q(user=None)),many=True).data
         representation['school_class'] = SchoolClassSerializer(instance.school_class,many=False).data
         representation['classroom'] = ClassroomSerializer(instance.classroom,many=False).data
         # representation['campus'] = CampusSerializer(instance.campus,many=False).data
@@ -342,14 +341,10 @@ class ScoreSerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         representation = super().to_representation(instance)
         representation['subject'] = SubjectSerializer(instance.subject,many=False).data
-        representation['student'] = StudentSchoolProfileSerializer(instance.student_school_profile,many=False).data if instance.student_school_profile else None
+        # representation['student'] = StudentSchoolProfileSerializer(instance.student_school_profile,many=False).data if instance.student_school_profile else None
         representation['school_class'] = SchoolClassSerializer(instance.school_class,many=False).data if instance.school_class else None
-        user = UserSerializer(instance.student_school_profile.user).data if instance.student_school_profile.user else None
-        representation['user'] = UserSerializer(instance.student_school_profile.user).data if instance.student_school_profile.user else None
+        representation['user'] = UserSerializer(instance.user).data if instance.user else None
         representation['academic_cycle'] = AcademicCycleSerializer(instance.academic_cycle,many=False).data
-
-        # representation['first_name']=user.first_name
-        # representation['last_name'] = user.last_name
         return representation
 
   

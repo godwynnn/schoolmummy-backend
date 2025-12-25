@@ -8,6 +8,7 @@ urlpatterns=[
     path("chats", ChatsView.as_view(), name="chats"),
     path("room-chats/<str:id>", RoomChatsView.as_view(), name="room-chats"),
     path("summarize", AIPerformanceReportView.as_view(),),
+    path("school-summarize-reports", AISchoolReportOverview.as_view(),),
     path("gen-ai", GenerateWithAI.as_view(), name="gen_ai"),
     path("assist", AiAssistanceView.as_view(), name="ai_assist"),
     

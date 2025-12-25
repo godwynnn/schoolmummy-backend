@@ -84,8 +84,8 @@ class AnalyticsResponse(BaseModel):
 
 def generate_Analytics_report(prompt):
     response = client.models.generate_content(
-    # model="gemini-2.5-flash",
-    model="gemini-2.5-flash-lite",
+    model="gemini-2.5-flash",
+    # model="gemini-2.5-flash-lite",
 
     contents=prompt,
     config={

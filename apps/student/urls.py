@@ -27,7 +27,7 @@ urlpatterns = [
     path('classroom/assignment', cviews.AssignmentAPIView.as_view(),),
     path('classroom/assignment/submit', cviews.SubmitAssignmentAPIView.as_view(),),
     path('', cviews.StudentDashboard.as_view(), name='student_dashboard'),
-    path('schools', cviews.SchoolView.as_view()),
+    path('school-profiles', cviews.SchoolView.as_view()),
     path('school-invite', cviews.StudentInviteView.as_view()),
     path('attach-report-to-pin', cviews.AttachReportToPin.as_view(), name='student_attach_pin'),
 

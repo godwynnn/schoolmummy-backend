@@ -103,7 +103,11 @@ urlpatterns = [
          cviews.UpdateScorePublishStatusView.as_view()),
     path('school/lessons', cviews.LessonListCreateAPIView.as_view()),
     path('school/topics', cviews.TopicListCreateAPIView.as_view()),
-
+    path(
+        "school/invite",
+        cviews.TeacherInviteView.as_view(),
+        name="",
+    ),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 
 urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)

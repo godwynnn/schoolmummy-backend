@@ -2,11 +2,12 @@
 import calendar
 import threading
 from datetime import date, timedelta
+
 from django.utils import timezone
 from django.template.loader import render_to_string
-from django.contrib.auth.models import User
 from django.core.exceptions import ObjectDoesNotExist
 
+from apps.authentication.models import User
 from decouple import config
 from paystackapi.paystack import Paystack
 
@@ -18,14 +19,14 @@ from .threads import TaskRunner
 
 
 # === PAYSTACK CONFIG ===
-ENV = config("ENV")
+ENV = config("ENV", default="dev")
 
 if ENV == "dev":
-    PAYSTACK_PUBLIC_KEY = config("PAYSTACK_TEST_PUBLIC_KEY")
     PAYSTACK_SECRET_KEY = config("PAYSTACK_TEST_SECRET_KEY")
 elif ENV == "prod":
-    PAYSTACK_PUBLIC_KEY = config("PAYSTACK_PUBLIC_KEY")
     PAYSTACK_SECRET_KEY = config("PAYSTACK_SECRET_KEY")
+else:
+    raise ValueError("Invalid ENV value")
 
 paystack = Paystack(secret_key=PAYSTACK_SECRET_KEY)
 
@@ -38,11 +39,13 @@ class SendScheduledEmail:
     """Send queued scheduled emails in background."""
 
     def __init__(self) -> None:
-        self.scheduled_emails = ScheduledEmail.objects.filter(is_completed=False)
-        for scheduled_email in self.scheduled_emails:
+        scheduled_emails = ScheduledEmail.objects.filter(is_completed=False)
+
+        for scheduled_email in scheduled_emails:
             try:
-                paid_invoice = EmailInvoice.objects.get(
-                    scheduled_email=scheduled_email, payment__is_paid=True
+                EmailInvoice.objects.get(
+                    scheduled_email=scheduled_email,
+                    payment__is_paid=True
                 )
                 TaskRunner(self.task, scheduled_email=scheduled_email).start()
             except ObjectDoesNotExist:
@@ -50,51 +53,83 @@ class SendScheduledEmail:
 
     def task(self, scheduled_email: ScheduledEmail = None, **kwargs):
         email = scheduled_email.email
-        receiver_emails = scheduled_email.other_email_addresses.split(",")
-        pending_ids = scheduled_email.pending_ids.split(",")
+
+        receiver_emails = [
+            e.strip() for e in scheduled_email.other_email_addresses.split(",") if e.strip()
+        ]
+        pending_ids = [
+            int(pk) for pk in scheduled_email.pending_ids.split(",") if pk.strip()
+        ]
 
         if not email.is_personalized:
             message = render_to_string("emails/template.html", {})
-            for id in pending_ids:
-                user = User.objects.get(pk=id)
-                receiver_emails.append(user.email)
-            threading.Thread(
-                target=sendmail, args=(receiver_emails[:500], message, message, email.subject)
-            ).start()
-        else:
-            # Personalized sending logic
-            if pending_ids:
-                file_name = email.subject.lower().strip().replace(" ", "_")
-                template_path = f"ads_email/templates/emails/{file_name}.html"
-                with open(template_path, "w") as email_template:
-                    email_template.write("{% autoescape off %}")
-                    email_template.write(email.message)
-                    email_template.write("{% endautoescape %}")
 
-                limit = 500 if ENV == "production" else 50
-                batch_sent = 0
-                for user_id in pending_ids:
-                    if batch_sent <= limit:
-                        if user_id not in scheduled_email.successful_ids_array.split(","):
-                            user = User.objects.get(pk=user_id)
-                            email_context = {"user": user}
-                            message = render_to_string(f"emails/{file_name}.html", email_context)
-                            threading.Thread(
-                                target=sendmail,
-                                args=(receiver_emails, message, message, email.subject),
-                            ).start()
-                            batch_sent += 1
+            users = User.objects.filter(id__in=pending_ids).values_list("email", flat=True)
+            receiver_emails.extend(users)
+
+            threading.Thread(
+                target=sendmail,
+                args=(receiver_emails[:500], message, message, email.subject),
+                daemon=True,
+            ).start()
+
+        else:
+            if not pending_ids:
+                return
+
+            file_name = email.subject.lower().strip().replace(" ", "_")
+            template_path = f"ads_email/templates/emails/{file_name}.html"
+
+            with open(template_path, "w", encoding="utf-8") as tpl:
+                tpl.write("{% autoescape off %}")
+                tpl.write(email.message)
+                tpl.write("{% endautoescape %}")
+
+            limit = 500 if ENV == "prod" else 50
+            batch_sent = 0
+
+            successful_ids = set(
+                scheduled_email.successful_ids_array.split(",")
+                if scheduled_email.successful_ids_array
+                else []
+            )
+
+            for user_id in pending_ids:
+                if batch_sent >= limit:
+                    break
+
+                if str(user_id) in successful_ids:
+                    continue
+
+                try:
+                    user = User.objects.get(pk=user_id)
+                except User.DoesNotExist:
+                    continue
+
+                message = render_to_string(
+                    f"emails/{file_name}.html",
+                    {"user": user}
+                )
+
+                threading.Thread(
+                    target=sendmail,
+                    args=([user.email], message, message, email.subject),
+                    daemon=True,
+                ).start()
+
+                batch_sent += 1
 
 
 # === BILLING TASKS ===
 
 class CreateInvoices:
     """
-    Automatically creates  invoice invoices for all users
-    based on their plan history and billing cycles.
+    Creates invoices for all users based on their plan history and billing cycles.
+    Handles partial first month and full subsequent months.
     """
 
-    def __init__(self) -> None:
+    def __init__(self):
+        print("Creating Invoices")
         TaskRunner(self.task).start()
 
     def task(self, **kwargs):
@@ -105,83 +140,91 @@ class CreateInvoices:
             if not plan_changes.exists():
                 continue
 
-            # Start from the first plan activation
-            invoice_start = plan_changes.first().date_time_added.date()
+            # Process each plan
+            for i, plan in enumerate(plan_changes):
+                plan_start = plan.date_time_added.date()
+                next_change_date = (
+                    plan_changes[i + 1].date_time_added.date() if i + 1 < plan_changes.count() else None
+                )
 
-            # Determine the last month we should invoice for
-            if today.day > 1:
-                target_month, target_year = today.month - 1, today.year
-            else:
-                target_month, target_year = today.month - 2, today.year
-            if target_month <= 0:
-                target_month += 12
-                target_year -= 1
+                # Determine invoice start date
+                # First invoice should be from subscription start if no invoice exists
+                first_month_start = plan_start
+                first_month_end = date(plan_start.year, plan_start.month, calendar.monthrange(plan_start.year, plan_start.month)[1])
 
-            current_year, current_month = invoice_start.year, invoice_start.month
-
-            # Iterate month by month until target
-            while (current_year < target_year) or (
-                current_year == target_year and current_month <= target_month
-            ):
-                last_day = calendar.monthrange(current_year, current_month)[1]
-                invoice_start = date(current_year, current_month, 1)
-                invoice_end = date(current_year, current_month, last_day)
-
-                total_amount = 0
-                # Sum amounts across plan periods overlapping this month
-                for i, plan in enumerate(plan_changes):
-                    plan_start = max(plan.date_time_added.date(), invoice_start)
-                    next_change = (
-                        plan_changes[i + 1].date_time_added.date()
-                        if i + 1 < len(plan_changes)
-                        else None
-                    )
-                    plan_end = min(next_change - timedelta(days=1), invoice_end) if next_change else invoice_end
-
-                    if plan_start > plan_end:
-                        continue
-
-                    days_in_month = last_day
-                    days_used = (plan_end - plan_start).days + 1
-                    daily_rate = plan.price / days_in_month
-                    total_amount += daily_rate * days_used
-
-                if total_amount <= 0:
-                    # Skip months where user had no active paid plan
-                    self._next_month(current_month, current_year)
-                    continue
-
-                # Avoid duplicate invoices
-                if not Invoice.objects.filter(
+                existing_invoice = Invoice.objects.filter(
                     user=user,
-                    start_date=invoice_start,
-                    expiry_date=invoice_end,
-                ).exists():
-                    last_active_plan = plan_changes.filter(date_time_added__lte=invoice_end).last()
+                    start_date__lte=first_month_end,
+                    expiry_date__gte=first_month_start
+                ).exists()
+
+                if not existing_invoice:
+                    # Compute prorated amount
+                    days_in_month = (first_month_end - date(plan_start.year, plan_start.month, 1)).days + 1
+                    days_used = (first_month_end - plan_start).days + 1
+                    daily_rate = plan.price / days_in_month
+                    amount = round(daily_rate * days_used, 2)
+
                     Invoice.objects.create(
                         user=user,
-                        purpose=f"{invoice_start.strftime('%B %Y')}, {last_active_plan.name} Invoice",
-                        amount=round(total_amount, 2),
-                        start_date=invoice_start,
-                        expiry_date=invoice_end,
+                        purpose=f"{first_month_start.strftime('%d %b %Y')} – {first_month_end.strftime('%d %b %Y')} | {plan.name}",
+                        amount=amount,
+                        start_date=first_month_start,
+                        expiry_date=first_month_end
                     )
 
-                current_month, current_year = self._next_month(current_month, current_year)
+                # Now create invoices for full months after the first month
+                current_year = first_month_end.year
+                current_month = first_month_end.month
 
-    @staticmethod
-    def _next_month(month: int, year: int):
-        """Helper to roll over months correctly."""
-        if month == 12:
-            return 1, year + 1
-        return month + 1, year
+                while True:
+                    # move to next month
+                    if current_month == 12:
+                        current_month = 1
+                        current_year += 1
+                    else:
+                        current_month += 1
+
+                    # Don't go beyond last completed month
+                    if date(current_year, current_month, 1) >= today.replace(day=1):
+                        break
+
+                    month_start = date(current_year, current_month, 1)
+                    last_day = calendar.monthrange(current_year, current_month)[1]
+                    month_end = date(current_year, current_month, last_day)
+
+                    # Check if invoice exists
+                    if Invoice.objects.filter(user=user, start_date=month_start, expiry_date=month_end).exists():
+                        continue
+
+                    # Compute amount for full month
+                    amount = round(plan.price, 2)  # full month
+
+                    Invoice.objects.create(
+                        user=user,
+                        purpose=f"{month_start.strftime('%d %b %Y')} – {month_end.strftime('%d %b %Y')} | {plan.name}",
+                        amount=amount,
+                        start_date=month_start,
+                        expiry_date=month_end
+                    )
+
+                    # Stop if next_change_date exists and we reach that month
+                    if next_change_date and month_end >= next_change_date - timedelta(days=1):
+                        break
 
 
-def update_user_subsciption_status():
-    """Deactivate expired invoices and mark them as expired."""
+
+def update_user_subscription_status():
+    """Deactivate expired invoices."""
+    print('Updating Subscriptions')
     today = timezone.now().date()
-    expired_subs = Invoice.objects.filter(expiry_date__lt=today, is_active=True)
-    for sub in expired_subs:
-        sub.is_active = False
-        sub.is_expired = True
-        sub.save(update_fields=["is_active", "is_expired"])
-        print(f"Invoice expired for {sub.user.username}.")
+
+    expired_invoices = Invoice.objects.filter(
+        expiry_date__lt=today,
+        is_active=True
+    )
+
+    for invoice in expired_invoices:
+        invoice.is_active = False
+        invoice.is_expired = True
+        invoice.save(update_fields=["is_active", "is_expired"])

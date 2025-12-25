@@ -1,4 +1,5 @@
 import uuid
+from apps.student.models import StudentSchoolProfile
 from rest_framework.views import APIView
 from .models import *
 from django.core.exceptions import ObjectDoesNotExist
@@ -146,6 +147,81 @@ class AIPerformanceReportView(APIView):
 
             res, raw_response = generate_Analytics_report(prompt)
 
+            return Response(
+                {
+                    "data": res,
+                    "status": "success",
+                },
+                status=status.HTTP_200_OK,
+            )
+
+
+        except Exception as e:
+            return Response({'status': 'failed', 'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+            
+
+class AISchoolReportOverview(APIView):
+    def post(self, request):
+        sender = str(request.data['sender'])
+        data = request.data['data']
+        school_id = request.data['school_id']
+        student_id = request.data['student_id']
+
+        try:
+            condition = f"write the comment as if you're speaking to a {sender}"
+
+            prompt = f"""
+    You are an elite analytics engine.
+
+    Analyze the following raw data (do NOT preprocess or aggregate unless explicitly instructed):
+    {data}
+
+    Rules:
+    - {condition}
+    - Automatically detect the analysis domain (student performance, revenue, fitness, etc.)
+    - Use one natural, encouraging, context-perfect sentence for the comment and include a recommendation where necessary
+    - Return only valid JSON — no markdown, no explanations
+
+    STRICT OUTPUT SCHEMA (must follow exactly):
+
+    {{
+    "comment": string,
+    "metrics": {{
+        "breakdown": [
+        {{
+            "subject": string,
+            "value": number
+        }}
+        ],
+        "derived": [
+        {{
+            "title": string,
+            "insight": {{
+            "label": string,
+            "value": string
+            }}
+        }}
+        ]
+    }}
+    }}
+
+    CRITICAL CONSTRAINTS:
+    - "breakdown" MUST be optimized for direct bar chart plotting
+    - Each breakdown item represents ONE subject/category only
+    - "value" in breakdown MUST be a numeric percentage (do NOT include the % sign)
+    - Individual breakdown values should be percentages of 100 obtained from the data
+    - Do NOT use descriptive keys like "Overall Exam Contribution"
+    - Do NOT nest objects inside breakdown items
+    - "derived.insight.value" MUST include numeric values and % where relevant
+    - Never add extra fields (e.g. highlights, summaries, notes)
+
+    Return ONLY the JSON object.
+    """
+
+            res, raw_response = generate_Analytics_report(prompt)
+            student_school_profile = StudentSchoolProfile.objects.get(school = school_id, user = student_id)
+            student_school_profile.ai_review = res
+            student_school_profile.save()
             return Response(
                 {
                     "data": res,

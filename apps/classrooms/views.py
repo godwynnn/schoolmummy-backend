@@ -351,7 +351,7 @@ class TopicListCreateAPIView(APIView):
             # classroom = Classroom.objects.get(id=request.data['classroom_id'])
             # classroom.save()    
             return Response(
-                {"status": "success", "topic": serializer.data},
+                {"status": "success", "lesson": LessonSerializer(topic.lesson).data},
                 status=status.HTTP_201_CREATED
             )
         else:
@@ -385,7 +385,8 @@ class TopicListCreateAPIView(APIView):
 
         if serializer.is_valid():
             return Response(
-                {"status": "success", "topic": serializer.data,'classroom':getClassroom(request.data['classroom_id'])},
+                {"status": "success", "topic": serializer.data, "lesson": LessonSerializer(topic.lesson).data,
+                 'classroom':getClassroom(request.data['classroom_id'])},
                 status=status.HTTP_200_OK,
             )
         return Response(
@@ -413,7 +414,7 @@ class ModuleListCreateAPIView(APIView):
             # classroom = Classroom.objects.get(id=request.data['classroom_id'])
             # classroom.save()    
             return Response(
-                {"status": "success", "module": serializer.data},
+                {"status": "success", "lesson": LessonSerializer(module.topic.lesson).data},
                 status=status.HTTP_201_CREATED
             )
         else:
@@ -462,7 +463,7 @@ class ModuleListCreateAPIView(APIView):
             module, data=request.data, partial=True
         )
         if serializer.is_valid():
-            serializer.save()
+            module = serializer.save()
             # images = request.FILES.getlist("media[]")
             # for img in images:
             #     asset = MediaAsset.objects.create(
@@ -471,7 +472,7 @@ class ModuleListCreateAPIView(APIView):
             #     )
             #     topic.media.add(asset)
             return Response(
-                {"status": "success", "module": serializer.data},
+                {"status": "success", "lesson": LessonSerializer(module.topic.lesson).data},
                 status=status.HTTP_200_OK,
             )
         print(serializer.errors)
@@ -855,23 +856,23 @@ class InviteParticipantView(APIView):
         # ==========================================
         # 3. Prevent duplicate invites
         # ==========================================
-        if ParticipantInvite.objects.filter(
-            classroom=classroom,
-            email=email,
-            is_accepted=False,
-            is_rejected=False,
-            is_deleted=False
-        ).exists():
-            return Response(
-                {'status': 'error', 'error': 'An invite has already been sent to this email'},
-                status=status.HTTP_400_BAD_REQUEST
-            )
+        # if ParticipantInvite.objects.filter(
+        #     classroom=classroom,
+        #     email=email,
+        #     is_accepted=False,
+        #     is_rejected=False,
+        #     is_deleted=False
+        # ).exists():
+        #     return Response(
+        #         {'status': 'error', 'error': 'An invite has already been sent to this email'},
+        #         status=status.HTTP_400_BAD_REQUEST
+        #     )
 
         # ==========================================
         # 4. Create and send invite
         # ==========================================
         try:
-            invite = ParticipantInvite.objects.create(
+            invite = ParticipantInvite.objects.get_or_create(
                 email=email,
                 classroom=classroom,
                 invited_by=inviter
@@ -880,7 +881,7 @@ class InviteParticipantView(APIView):
             invite_email_template = 'classrooms/participant_invite_email.html'
             context = {
                 'classroom': classroom,
-                'url': f'{settings.HOST_URL}/classroom/{classroom.id}'
+                'url': f'{settings.HOST_URL}/student-area/classroom/{classroom.id}'
             }
             message = render_to_string(invite_email_template, context)
             subject = "Classroom Invitation - SchoolMummy"
