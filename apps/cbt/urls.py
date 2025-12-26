@@ -19,5 +19,6 @@ urlpatterns=[
     path("mock-test",MockTestView.as_view(), name="mock_test"),
     path("mock-test/<str:id>",MockTestsDetailView.as_view(), name="mock_test_detail"),
     path('school/class/tests', TeacherClassTestsView.as_view()),
+    path('classroom/tests', ClassroomTestsView.as_view()),
 
 ]

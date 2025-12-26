@@ -581,7 +581,7 @@ class TakeTestView(APIView):
                     message = 'saved'
                     auto_saved = False
                     #Pull score into student report for that academic cycle
-                    if submit.test.school_class:
+                    if submit.test.school_class and submit.test.test_type.is_graded and  submit.test.test_type.show_on_report:
                         scoreInstance, _ = Score.objects.get_or_create(
                             user=submit.user,
                             school=submit.test.school,
@@ -830,3 +830,46 @@ class TeacherClassTestsView(APIView):
                 'error': f"error occured at {e}",
                 'status': 'error'
             }, status=status.HTTP_400_BAD_REQUEST)
+
+
+class ClassroomTestsView(APIView):
+
+    permission_classes = ([IsAuthenticated])
+
+    def get(self, request):
+        classroom_id = request.GET.get('classroom_id')
+        tests = Test.objects.filter(
+            classroom=classroom_id)
+        serializer = TestSerializer(tests, many=True).data
+        return Response({
+            'data': serializer,
+            'status': 'success'
+
+        }, status=status.HTTP_200_OK)
+
+    def post(self, request):
+
+        try:
+            test = TestSerializer(data=request.data, partial=True)
+            if test.is_valid():
+                test = test.save(user=request.user)
+                return Response({
+                    'message': 'Test created',
+                    'data': TestSerializer(test).data,
+                    # 'generate_by_ai':generate_by_ai,
+                    'status': 'success'
+                }, status=status.HTTP_200_OK)
+            else:
+
+                return Response({
+                    'error': f"error occured at {e}",
+                    'status': 'error'
+                }, status=status.HTTP_400_BAD_REQUEST)
+
+        except Exception as e:
+            return Response({
+                'error': f"error occured at {e}",
+                'status': 'error'
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+

@@ -405,7 +405,7 @@ class StudentView(APIView):
                 teacher_campus_profile = TeacherCampusProfile.objects.get(user=request.user, school=school_id, is_admin = True, campus=request.data['campus_id'], is_deleted=False)
                 school = teacher_campus_profile.school
             except ObjectDoesNotExist:
-                return Response({'error': 'You are not authorized to perform this action', 'status': 'error'}, status=status.HTTP_403_FORBIDDEN)
+                return Response({'error': 'You are not authorized to perform this action', 'status': 'error'}, status=status.HTTP_400_BAD_REQUEST)
 
         student_profiles = StudentSchoolProfile.objects.filter(user=request.data['student_id'], school=school_id, is_deleted=False)
         if not student_profiles.exists():
@@ -498,6 +498,7 @@ class AssignTeacherToCampus(APIView):
         for campus_id in campus_ids:
             try:
                 campus = Campus.objects.get(id=campus_id)
+                teacher_school_profile.campuses.add(campus)
                 TeacherCampusProfile.objects.get_or_create(user=teacher_school_profile.user, campus=campus, school=teacher_school_profile.school, is_deleted=False)
             except ObjectDoesNotExist:
                 pass
@@ -647,7 +648,7 @@ class AssignTeacherToClass(APIView):
             campus = Campus.objects.filter(id=campus_id).first()
 
         try:
-            TeacherSchoolProfile.objects.get(
+            teacher_school_profile = TeacherSchoolProfile.objects.get(
                 user=teacher_id,
                 school=school,
                 is_deleted=False,
@@ -715,6 +716,8 @@ class AssignTeacherToClass(APIView):
                 school_class_id=class_id,
                 is_deleted=False,
             )
+        if campus:
+            teacher_school_profile.campuses.add(campus)
 
         return Response(
             {"status": "success", "profile": SchoolSerializer(school).data},
@@ -791,8 +794,30 @@ class StudentReportsView(APIView):
             return Response({'status': 'error', 'error': 'student not found'}, status=status.HTTP_400_BAD_REQUEST)
 
 
+
+    def put(self, request):
+        # update report (teacher or admin)
+        try:
+            School.objects.get(user=request.user, id=request.data['school_id'])
+        except ObjectDoesNotExist:
+            try:
+                TeacherSchoolProfile.objects.get(user=request.user, school=request.data['school_id'],is_admin =True)
+            except ObjectDoesNotExist:
+                return Response({'status': 'error', 'error': 'You are not authorized to perform this action'}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            report = Report.objects.get(id=request.data['report_id'], user=request.data['student_id'])
+        except ObjectDoesNotExist:
+            return Response({'status': 'error', 'error': 'Report not found'}, status=status.HTTP_404_NOT_FOUND)
+
+        serializer = ReportSerializer(instance=report, data=request.data, partial=True)
+        if serializer.is_valid():
+            report = serializer.save()
+            return Response({'status': 'success','report':ReportSerializer(report).data}, status=status.HTTP_200_OK)
+        return Response({'status': 'error', 'error': str(serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
+
+
+
 class StudentReportEditView(APIView):
-    permission_classes = ([IsAuthenticated])
     permission_classes = ([IsAuthenticated])
 
     def put(self, request):
@@ -802,12 +827,12 @@ class StudentReportEditView(APIView):
             try:
                 School.objects.get(user=request.user, id=request.data['school_id'])
             except ObjectDoesNotExist:
-                return Response({'status': 'error', 'error': 'You are not authorized to perform this action'}, status=status.HTTP_403_FORBIDDEN)
+                return Response({'status': 'error', 'error': 'You are not authorized to perform this action'}, status=status.HTTP_400_BAD_REQUEST)
         else:
             try:
                 TeacherSchoolProfile.objects.get(user=request.user, school=request.data['school_id'], is_deleted=False)
             except ObjectDoesNotExist:
-                return Response({'status': 'error', 'error': 'You are not authorized to perform this action'}, status=status.HTTP_403_FORBIDDEN)
+                return Response({'status': 'error', 'error': 'You are not authorized to perform this action'}, status=status.HTTP_400_BAD_REQUEST)
 
         try:
             report = Report.objects.get(id=request.data['report_id'], student_school_profile=request.data['student_id'])
@@ -1243,7 +1268,7 @@ class UpdateSchoolSlugView(APIView):
         try:
             school = School.objects.get(id=school_id, user=request.user)
         except ObjectDoesNotExist:
-            return Response({'status': 'error', 'error': 'School not found or you are not the owner'}, status=status.HTTP_403_FORBIDDEN)
+            return Response({'status': 'error', 'error': 'School not found or you are not the owner'}, status=status.HTTP_400_BAD_REQUEST)
 
         if School.objects.filter(slug=slug).exclude(id=school_id).exists():
             return Response({'status': 'error', 'error': 'Slug already in use'}, status=status.HTTP_400_BAD_REQUEST)
@@ -1478,7 +1503,7 @@ class TermsView(APIView):
         try:
             school = School.objects.get(id=school_id)
         except ObjectDoesNotExist:
-            return Response({'status': 'error', 'error': 'You are not authorized to create academic_cycle for this school'}, status=status.HTTP_403_FORBIDDEN)
+            return Response({'status': 'error', 'error': 'You are not authorized to create academic_cycle for this school'}, status=status.HTTP_400_BAD_REQUEST)
 
         serializer = TermSerializer(data=request.data)
         if serializer.is_valid():
@@ -1607,6 +1632,9 @@ class SchoolProfileView(APIView):
             profile = SchoolSerializer(school).data
             profile['campuses'] = CampusSerializer(
                 Campus.objects.filter(school=school), many=True).data
+            for campus in profile['campuses']:
+                campus['students'] = StudentSchoolProfileSerializer(StudentSchoolProfile.objects.filter(campus=campus['id'],school = school.id), many=True).data
+                campus['teachers'] = TeacherSchoolProfileSerializer(TeacherSchoolProfile.objects.filter(campuses=campus['id'],school = school.id), many=True).data
             profile['teacher_school_profiles'] = TeacherSchoolProfileSerializer(
                 TeacherSchoolProfile.objects.filter(school=school, is_deleted=False), many=True).data
             profile['teacher_campus_profiles'] = TeacherCampusProfileSerializer(
@@ -2120,14 +2148,14 @@ class SchoolAttendancesView(APIView):
             )
 
         # ✅ Permission: owner OR admin
-        if not (
-            school.user == request.user
-            or school.admins.filter(id=request.user.id).exists()
-        ):
-            return Response(
-                {"error": "You do not have permission to view this school's attendance"},
-                status=403
-            )
+        # if not (
+        #     school.user == request.user
+        #     or school.admins.filter(id=request.user.id).exists()
+        # ):
+        #     return Response(
+        #         {"error": "You do not have permission to view this school's attendance"},
+        #         status=400
+        #     )
 
         # ✅ Base queryset
         queryset = Attendance.objects.filter(
