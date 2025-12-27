@@ -40,6 +40,13 @@ class SubmissionSerializer(serializers.ModelSerializer):
         fields ="__all__"
 
 
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        representation['user']=UserSerializer(instance.user,many=False).data
+
+
+        return representation
+
 class MockTestSerializer(serializers.ModelSerializer):
     class Meta:
         model = MockTest

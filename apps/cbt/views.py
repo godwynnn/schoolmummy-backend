@@ -262,6 +262,44 @@ class TestData(APIView):
             }, status=status.HTTP_400_BAD_REQUEST)
 
 
+class TestQuestions(APIView):
+    permission_classes = [IsAuthenticated]
+    # authentication_classes=[JWTAuthentication]
+
+    def get(self, request):
+        try:
+            test = Test.objects.get(id=request.GET.get('test_id'))
+            serializer = QuestionSerializer(test.questions, many=True).data
+            return Response({
+                'data': serializer,
+                'status': 'success'
+            }, status=status.HTTP_200_OK)
+        except Test.DoesNotExist:
+            return Response({
+                'error': f"Test not found",
+                'status': 'error'
+            }, status=status.HTTP_404_NOT_FOUND)
+        
+
+class TestSubmissions(APIView):
+    permission_classes = [IsAuthenticated]
+    # authentication_classes=[JWTAuthentication]
+
+    def get(self, request):
+        try:
+            test = Test.objects.get(id=request.GET.get('test_id'))
+            serializer = SubmissionSerializer(Submission.objects.filter(test = test.id), many=True).data
+            return Response({
+                'data': serializer,
+                'status': 'success'
+            }, status=status.HTTP_200_OK)
+        except Test.DoesNotExist:
+            return Response({
+                'error': f"Test not found",
+                'status': 'error'
+            }, status=status.HTTP_404_NOT_FOUND)
+
+
 class CreateQuestionsByAiView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -403,7 +441,7 @@ class CreateQuestionsByAiView(APIView):
 
         num_questions = int(request.data.get('numQuestions', 1))
         topics_raw = request.data.get('topics')
-        description = request.data.get('description')
+        description =request.data.get('description') or test.description
         # test.no_of_questions = num_questions
 
         # with transaction.atomic():
@@ -871,5 +909,22 @@ class ClassroomTestsView(APIView):
                 'error': f"error occured at {e}",
                 'status': 'error'
             }, status=status.HTTP_400_BAD_REQUEST)
+        
 
+    def put(self, request):
+        try:
+            test = Test.objects.get(id=request.data.get('test_id'))
+            serializer = TestSerializer(instance = test, data=request.data, partial = True)
 
+            if serializer.is_valid():
+                serializer.save()
+                return Response({
+                    'data': serializer.data,
+                    'status': 'success'
+                }, status=status.HTTP_200_OK)
+        except Test.DoesNotExist:
+            return Response({
+                'error': f"Test not found",
+                'status': 'error'
+            }, status=status.HTTP_404_NOT_FOUND)
+        
