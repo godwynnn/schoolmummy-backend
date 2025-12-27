@@ -330,7 +330,7 @@ class StudentView(APIView):
                 sidn=sidn,
                 campus=campus,
                 is_admin_created = True,
-                department =Department.objects.get(id = request.data['department'])
+                department =Department.objects.get(id = request.data['department']) if request.data['department'] else None
             )
             return Response({'status': 'success', 'student_school_profile':StudentSchoolProfileSerializer(student_school_profile).data, 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
         except Exception as e:
@@ -1390,12 +1390,7 @@ class SuggestSchoolSlugView(APIView):
 class SchoolsView(APIView):
     permission_classes = ([IsAuthenticated])
 
-    def get(self, request):
-        schools = SchoolSerializer(School.objects.all(), many=True).data
-        return Response({'status': 'success', 'profiles': schools}, status=status.HTTP_200_OK)
-
     def post(self, request):
-        serializer = SchoolSerializer(data=request.data, partial = True)
         serializer = SchoolSerializer(data=request.data, partial = True)
         if serializer.is_valid():
             school = serializer.save(user=request.user)

@@ -14,7 +14,7 @@ class Job(models.Model):
         default=generate_custom_id,
         editable=False,
     )
-    user = models.ForeignKey(User,on_delete=models.SET_NULL,null=True, default=None,blank=True)
+    user = models.ForeignKey(User,on_delete=models.CASCADE,null=True, default=None,blank=True)
     title = models.CharField(default='',max_length=200,blank=True)
     description = models.TextField(default='',max_length=1000,blank=True)
     requirements = models.TextField(default='',max_length=1000,blank=True)
@@ -24,7 +24,7 @@ class Job(models.Model):
     gender = models.CharField(default='',max_length=200,blank=True)
     subjects = models.ManyToManyField(Subject,default='',blank=True)
     school = models.ForeignKey(School,on_delete=models.CASCADE,null=True, default=None,blank=True)
-    campus = models.ForeignKey(Campus,on_delete=models.SET_NULL,null=True, default=None,blank=True)
+    campus = models.ForeignKey(Campus,on_delete=models.CASCADE,null=True, default=None,blank=True)
     salary = models.IntegerField(default=0,blank=True)
     is_deleted = models.BooleanField(default=False)
     date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
@@ -40,7 +40,7 @@ class JobApplication(models.Model):
         default=generate_custom_id,
         editable=False,
     )
-    user = models.ForeignKey(User,on_delete=models.SET_NULL,null=True, default=None,blank=False)
+    user = models.ForeignKey(User,on_delete=models.CASCADE,null=True, default=None,blank=False)
     job = models.ForeignKey(Job,on_delete=models.CASCADE, default=None)
     cover_letter = models.TextField(default='',max_length=1000,blank=True)
     is_accepted = models.BooleanField(default=False)

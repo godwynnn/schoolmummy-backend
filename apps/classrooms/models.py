@@ -129,7 +129,7 @@ class Assignment(models.Model):
     due_date = models.DateTimeField()
     date_time_added = models.DateTimeField(auto_now=True)
     user = models.ForeignKey(User, models.CASCADE, default=None, blank=True, null=True)
-    school = models.ForeignKey(School,models.SET_NULL,null=True, default=None, blank=True,)
+    school = models.ForeignKey(School,models.CASCADE,null=True, default=None, blank=True,)
     campus = models.ForeignKey(Campus,models.SET_NULL,null=True, blank=True, default=None)
     subject = models.ForeignKey(Subject,models.SET_NULL,null=True, blank=True, default=None)
     academic_cycle = models.ForeignKey(AcademicCycle, models.DO_NOTHING, default=None, blank=True, null=True)
@@ -162,7 +162,7 @@ class AssignmentSubmission(models.Model):
     classroom = models.ForeignKey(
         Classroom, on_delete=models.CASCADE, related_name="classroom", default=None, null=True,
     )
-    school = models.ForeignKey(School,models.SET_NULL,null=True, default=None, blank=True,)
+    school = models.ForeignKey(School,models.CASCADE,null=True, default=None, blank=True,)
     campus = models.ForeignKey(Campus,models.SET_NULL,null=True, blank=True, default=None)
     # grading
     score = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)

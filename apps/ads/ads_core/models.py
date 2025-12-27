@@ -1,9 +1,7 @@
 from datetime import datetime
-import os
 from django.core.exceptions import ObjectDoesNotExist
 from django.db import models
 from tinymce.models import HTMLField
-from django.contrib.auth.models import User
 from django.utils.crypto import get_random_string
 from apps.ads.ads_pay.models import AdsPayments
 import datetime
@@ -109,7 +107,7 @@ class HostingInvoice(models.Model):
         editable=False,
     )
     
-    payment = models.ForeignKey(AdsPayments,null=True,on_delete=models.SET_NULL,  default='', blank=True,max_length=200)
+    payment = models.ForeignKey(AdsPayments,null=True,on_delete=models.CASCADE,  default='', blank=True,max_length=200)
     payment_ref = models.CharField(max_length=100, default='',blank=True,)
     date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
     start_date = models.DateField(null=True)

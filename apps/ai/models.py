@@ -80,7 +80,7 @@ class Message(models.Model):
     is_prompt = models.BooleanField(default=False)       # True if user prompt that triggered response
     parent_message = models.ForeignKey(
         'self', null=True, blank=True,
-        on_delete=models.SET_NULL,
+        on_delete=models.CASCADE,
         related_name='children'
     )  # Links AI response to a specific user prompt
 

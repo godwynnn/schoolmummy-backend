@@ -189,6 +189,10 @@ class School(models.Model):
     def __str__(self):
         return self.name
 
+    def delete(self,*args,**kwargs):
+        self.is_deleted = True
+        super(School,self).save()
+
 
     def save(self, *args, **kwargs):
         if not self.slug:

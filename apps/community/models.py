@@ -1,8 +1,5 @@
-import string
 from django.db import models
-import secrets
 from apps.authentication.models import User
-from django.core.exceptions import ObjectDoesNotExist
 
 from apps.utils.uuid_generator import generate_custom_id
 
@@ -15,7 +12,7 @@ class Status(models.Model):
         editable=False,
     )
     
-    user = models.ForeignKey(User, on_delete=models.SET_NULL,null=True,)
+    user = models.ForeignKey(User, on_delete=models.CASCADE,null=True,)
     comment = models.TextField(max_length=2000,blank=True,default='')
     date_time_added = models.DateTimeField(auto_now=True,null=True)
     date_time_modified = models.DateTimeField(auto_now=True)
@@ -43,7 +40,7 @@ class Space(models.Model):
         editable=False,
     )
     
-    user = models.ForeignKey(User, on_delete=models.SET_NULL,null=True,)
+    user = models.ForeignKey(User, on_delete=models.CASCADE,null=True,)
     name = models.CharField(default='',max_length=200)
     statuses = models.ManyToManyField(Status,default='',blank=True)
     date_time_added = models.DateTimeField(auto_now=True,null=True)
@@ -74,8 +71,8 @@ class Comment(models.Model):
     )
     
     text = models.TextField(max_length=2000,blank=True,default='')
-    user = models.ForeignKey(User, on_delete=models.SET_NULL,null=True,)
-    status =  models.ForeignKey(Status, on_delete=models.SET_NULL,null=True, related_name='status')
+    user = models.ForeignKey(User, on_delete=models.CASCADE,null=True,)
+    status =  models.ForeignKey(Status, on_delete=models.CASCADE,null=True, related_name='status')
     is_deleted = models.BooleanField(default=False)
     date_time_added = models.DateTimeField(auto_now=True,null=True)
     date_time_modified = models.DateTimeField(auto_now=True)
@@ -105,9 +102,9 @@ class Reply(models.Model):
     )
     
     text = models.TextField(max_length=2000,blank=True,default='')
-    user = models.ForeignKey(User, on_delete=models.SET_NULL,null=True,)
-    comment = models.ForeignKey(Comment, on_delete=models.SET_NULL,null=True,)
-    status =  models.ForeignKey(Status, on_delete=models.SET_NULL,null=True,)
+    user = models.ForeignKey(User, on_delete=models.CASCADE,null=True,)
+    comment = models.ForeignKey(Comment, on_delete=models.CASCADE,null=True,)
+    status =  models.ForeignKey(Status, on_delete=models.CASCADE,null=True,)
     is_deleted = models.BooleanField(default=False)
     date_time_added = models.DateTimeField(auto_now=True,null=True)
     date_time_modified = models.DateTimeField(auto_now=True)
