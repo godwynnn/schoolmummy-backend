@@ -23,6 +23,10 @@ urlpatterns = [
     path('school/assignments', cviews.AssignmentsAPIView.as_view(),),
     path('school/assignment', cviews.AssignmentAPIView.as_view(),),
     path('school/assignment/submit', cviews.SubmitAssignmentAPIView.as_view(),),
+    path('school/lessons', cviews.SchoolLessonListAPIView.as_view()),
+    path('classroom/lessons', cviews.ClassroomLessonListAPIView.as_view()),
+    path("school/mark-module-completed", cviews.MarkModuleCompletedView.as_view()),
+
     path('classroom/assignments', cviews.AssignmentsAPIView.as_view(),),
     path('classroom/assignment', cviews.AssignmentAPIView.as_view(),),
     path('classroom/assignment/submit', cviews.SubmitAssignmentAPIView.as_view(),),

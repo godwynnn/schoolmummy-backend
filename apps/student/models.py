@@ -86,12 +86,11 @@ class StudentSchoolProfile(models.Model):
         default=generate_custom_id,
         editable=False,
     )
-    student = models.ForeignKey(Student, models.CASCADE, default=None, blank=True, null=True)
     user = models.ForeignKey(User, models.CASCADE, default='',)
     school = models.ForeignKey(School,models.CASCADE,null=True, default=None, blank=True,)
     date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
-    campus = models.ForeignKey(Campus,on_delete=models.CASCADE,null=True,  blank=True, default=None)
-    department = models.ForeignKey(Department,on_delete=models.CASCADE,null=True,  blank=True, default=None)
+    campus = models.ForeignKey(Campus,on_delete=models.SET_NULL,null=True,  blank=True, default=None)
+    department = models.ForeignKey(Department,on_delete=models.SET_NULL,null=True,  blank=True, default=None)
     school_class = models.ForeignKey(SchoolClass,on_delete=models.SET_NULL,null=True, default=None,)
     is_deleted = models.BooleanField(default=False)
     is_current = models.BooleanField(default=True)
@@ -136,7 +135,7 @@ class Applications(models.Model):
     user = models.ForeignKey(User, models.CASCADE, default='', blank=True, null=True)
     class_applied_for = models.ForeignKey(SchoolClass, models.CASCADE, default=None, blank=True, null=True,)
     learning_mode = models.CharField(max_length=100, default='',blank=False,choices=(('hybrid','hybrid'),('solo','solo')))
-    session = models.ForeignKey(Session, models.DO_NOTHING, default='', blank=True, null=True)
+    session = models.ForeignKey(Session, models.SET_NULL, default='', blank=True, null=True)
     payment = models.ForeignKey(Payment,null=True,on_delete=models.SET_NULL,  default=None, blank=True, )
     status = models.CharField(max_length=100, default='awaiting payment',blank=False,choices=(('not started','not started'),
                                                                                          ('in progress','in progress'),
@@ -198,8 +197,8 @@ class StudentCourses(models.Model):
         default=generate_custom_id,
         editable=False,
     )
-    user = models.ForeignKey(User, models.DO_NOTHING, default='', blank=True, null=True)
-    session = models.ForeignKey(Session, models.DO_NOTHING, default='', blank=True, null=True)
+    user = models.ForeignKey(User, models.SET_NULL, default='', blank=True, null=True)
+    session = models.ForeignKey(Session, models.SET_NULL, default='', blank=True, null=True)
     status = models.CharField(max_length=100, default='not started',blank=False,choices=(('not started','not started'),
                                                                                          ('in progress','in progress'),
                                                                                          ('completed','completed')))

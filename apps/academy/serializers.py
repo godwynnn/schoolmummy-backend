@@ -306,7 +306,7 @@ class StudentClassProfileSerializer(serializers.ModelSerializer):
             instance.school_class, many=False).data
         representation['user'] = UserSerializer(instance.user).data
         representation['campus'] = CampusSerializer(instance.campus).data
-
+        representation['modules_completed'] = ModuleSerializer(instance.modules_completed,many=True).data      
         return representation
 
 
@@ -356,7 +356,7 @@ class StudentSchoolProfileSerializer(serializers.ModelSerializer):
             representation['class_profile'] = StudentClassProfileSerializer(
                 StudentClassProfile.objects.get(user= instance.user,school=instance.school, is_deleted=False)).data
         except ObjectDoesNotExist:
-            representation['class_profile'] = ''
+            representation['class_profile'] = False
         representation['department'] = DepartmentSerializer(
             instance.department,).data
         return representation

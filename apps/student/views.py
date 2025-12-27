@@ -1,7 +1,9 @@
 import calendar
 import io
 import threading
+from apps.academy.serializers import StudentClassProfileSerializer
 from apps.authentication.serializers import UserSerializer
+from apps.classrooms.serializers import LessonSerializer
 from apps.utils.email_sender import resend_sendmail
 from rest_framework.permissions import IsAuthenticated
 from django.shortcuts import render, redirect
@@ -13,7 +15,7 @@ from django.db.models import Count, Q, F
 from django.contrib import messages
 from django.http import FileResponse, JsonResponse
 from django.views.generic.base import TemplateView
-from apps.academy.models import Section, StudentInvite, Topics
+from apps.academy.models import Module, Section, StudentClassProfile, StudentInvite, Topics
 from apps.classrooms.models import Assignment
 from apps.pay.models import PartnerCommisions
 from apps.student.serializers import (
@@ -506,6 +508,134 @@ class StudentClassrooms( TemplateView):
         context["title"] = "Classrooms | Algoridm Academy"
         context["classrooms"] = classrooms
         return render(request, html, context)
+
+
+
+
+
+class MarkModuleCompletedView(APIView):
+    permission_classes = ([IsAuthenticated])
+
+    def post(self, request):
+        try:
+            school_id = request.data.get("school_id")
+            module_id = request.data.get("module_id")
+            school_class_id = request.data.get("school_class_id")
+
+            if not school_id or not module_id:
+                return Response(
+                    {"status": "error", "error": "school id and module_id are required"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            profile  = StudentClassProfile.objects.get(
+                user=request.user,
+                school =school_id,
+                school_class = school_class_id
+            )
+
+            module = Module.objects.get(id=module_id)
+
+            # Add module to profile if not already completed
+            if module not in profile.modules_completed.all():
+                profile.modules_completed.add(module)
+
+                # Auto-increase points (optional logic)
+                if profile.score is None:
+                    profile.score = 0
+
+                profile.score += module.points  # increment by 1 point
+                profile.save()
+
+            serialized_profile = StudentClassProfileSerializer(profile).data
+
+            return Response(
+                {
+                    "status": "success",
+                    "message": "Module marked as completed",
+                    "profile": serialized_profile
+                },
+                status=status.HTTP_200_OK
+            )
+
+        except Module.DoesNotExist:
+            return Response(
+                {"status": "error", "error": "Module not found"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        except Exception as e:
+            return Response(
+                {"status": "error", "error": str(e)},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+
+class SchoolLessonListAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        school_class_id = request.GET.get("school_class_id")
+        lesson_id = request.GET.get("lesson_id")
+
+        if not school_class_id:
+            return Response(
+                {"status": "error", "error": "class_id is required"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        # Fetch the class (ensures it exists)
+        school_class = SchoolClass.objects.get(id=school_class_id)
+
+        # Base queryset: lessons belonging to this class only
+        lessons_qs = school_class.lessons.all().order_by("index")
+
+        # If a specific lesson is requested, narrow it down
+        serializer = LessonSerializer(lessons_qs, many=True).data
+        if lesson_id:
+            lessons_qs = lessons_qs.get(id=lesson_id)
+            serializer = LessonSerializer(lessons_qs).data
+
+        return Response(
+            {
+                "status": "success",
+                "data": serializer,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+
+class ClassroomLessonListAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        classroom_id = request.GET.get("classroom_id")
+        lesson_id = request.GET.get("lesson_id")
+
+        if not classroom_id:
+            return Response(
+                {"status": "error", "error": "class_id is required"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        # Fetch the class (ensures it exists)
+        classroom = Classroom.objects.get(id=classroom_id)
+
+        # Base queryset: lessons belonging to this class only
+        lessons_qs = classroom.lessons.all().order_by("index")
+
+        # If a specific lesson is requested, narrow it down
+        serializer = LessonSerializer(lessons_qs, many=True).data
+        if lesson_id:
+            lessons_qs = lessons_qs.get(id=lesson_id)
+            serializer = LessonSerializer(lessons_qs).data
+
+        return Response(
+            {
+                "status": "success",
+                "data": serializer,
+            },
+            status=status.HTTP_200_OK,
+        )
 
 
 

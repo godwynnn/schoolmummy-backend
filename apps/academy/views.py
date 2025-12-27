@@ -545,7 +545,7 @@ class AssignStudentToClass(APIView):
         except ObjectDoesNotExist:
             return Response({'status': 'error', 'error': 'student Profile not found for this school'}, status=status.HTTP_404_NOT_FOUND)
         try:
-            student_class_profile = StudentClassProfile.objects.get(user=student_school_profile.user, school=student_school_profile.school,is_current=True, is_deleted=False)
+            student_class_profile,_ = StudentClassProfile.objects.get_or_create(user=student_school_profile.user, school=student_school_profile.school,is_current=True, is_deleted=False)
             student_class_profile.school_class = school_class
             student_class_profile.save()
         except ObjectDoesNotExist:
