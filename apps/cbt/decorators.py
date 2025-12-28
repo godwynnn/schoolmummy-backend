@@ -9,9 +9,10 @@ def IsParticipant(view_func):
         try:
             
             test=Test.objects.get(id=kwargs['id'])
+            
 
             # if test.invites_only:
-            if request.user in test.classroom.participants.all():
+            if test.classroom is not None and request.user in test.classroom.participants:
                 submission,_=Submission.objects.get_or_create(test=test,user=request.user)
                 if submission.is_user_submitted:
                     return Response({
@@ -21,7 +22,17 @@ def IsParticipant(view_func):
                 else:
                     print(kwargs)
                     return view_func(self,request,*args,**kwargs)
-                
+
+            elif test.school_class in list(map(lambda x: x.school_class,request.user.student_class_profile.all())):    
+                submission,_=Submission.objects.get_or_create(test=test,user=request.user)
+                if submission.is_user_submitted:
+                    return Response({
+                    'error':"Test already submitted",
+                    'status':'error'
+                },status=status.HTTP_200_OK)
+                else:
+                    print(kwargs)
+                    return view_func(self,request,*args,**kwargs)
             else:
                 return Response({
                     'error':"you're not a participant of this test",

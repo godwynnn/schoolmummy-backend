@@ -80,7 +80,7 @@ class Test(models.Model): #Please note that this models references both Test and
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
-        return f"{self.subject} - {self.test_type} ({self.academic_cycle})"
+        return f"{self.subject} - {self.user.email}"
 
 
 class Submission(models.Model):

@@ -18,6 +18,7 @@ urlpatterns=[
     path("question/edit/<str:id>", EditQuestionView.as_view(), name="edit_question"),
     path("mock-test",MockTestView.as_view(), name="mock_test"),
     path("mock-test/<str:id>",MockTestsDetailView.as_view(), name="mock_test_detail"),
-    path('school/class/tests', TeacherClassTestsView.as_view()),
+    path('school/class/tests', SchoolClassTestsView.as_view()),
+    path('organization/competition', OrganizationTestView.as_view()),
 
 ]
