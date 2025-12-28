@@ -6,7 +6,6 @@ from apps.authentication.models import User
 from django.utils import timezone
 from apps.academy.models import (Topics,School,Campus,SchoolClass,Subject,
                                  Organization,TestType,AcademicCycle)
-import datetime
 from apps.classrooms.models import Classroom
 from apps.utils.uuid_generator import generate_custom_id
 
@@ -64,6 +63,7 @@ class Test(models.Model): #Please note that this models references both Test and
     questions = models.ManyToManyField(Question,blank=True)
     topics=models.ManyToManyField(Topics,blank=True)
     description = models.TextField(blank=True, null=True)
+    instruction = models.TextField(blank=True, null=True)
     raw_response=models.JSONField(null=True,blank=True,max_length=999999)
     no_of_options_per_questions=models.IntegerField(null=True,blank=True)
     no_of_questions=models.IntegerField(null=True,blank=True)

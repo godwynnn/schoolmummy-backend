@@ -281,6 +281,25 @@ class TestQuestions(APIView):
             }, status=status.HTTP_404_NOT_FOUND)
         
 
+class SchoolTest(APIView):
+    permission_classes = [IsAuthenticated]
+    # authentication_classes=[JWTAuthentication]
+
+    def get(self, request):
+        try:
+            test = Test.objects.get(id=request.GET.get('test_id'), school = request.GET.get('school_id'), school_class = request.GET.get('school_class_id'))
+            serializer = TestSerializer(test).data
+            return Response({
+                'data': serializer,
+                'status': 'success'
+            }, status=status.HTTP_200_OK)
+        except Test.DoesNotExist:
+            return Response({
+                'error': f"Test not found",
+                'status': 'error'
+            }, status=status.HTTP_404_NOT_FOUND)
+        
+
 class TestSubmissions(APIView):
     permission_classes = [IsAuthenticated]
     # authentication_classes=[JWTAuthentication]
@@ -472,7 +491,6 @@ class CreateQuestionView(APIView):
     # authentication_classes=[JWTAuthentication]
 
     def put(self, request, id):
-        print(request.data)
         try:
             test = Test.objects.get(id=id)
 
@@ -747,7 +765,6 @@ class GetSubmissionDataDetailView(APIView):
 class EditQuestionView(APIView):
     def put(self, request, id):
         question = Question.objects.get(id=id)
-        print(request.data)
         serializer = QuestionSerializer(question, data=request.data)
         if serializer.is_valid():
             serializer.save()
@@ -870,6 +887,24 @@ class TeacherClassTestsView(APIView):
             }, status=status.HTTP_400_BAD_REQUEST)
 
 
+
+    def put(self, request):
+        try:
+            test = Test.objects.get(id=request.data.get('test_id'))
+            serializer = TestSerializer(instance = test, data=request.data, partial = True)
+
+            if serializer.is_valid():
+                serializer.save()
+                return Response({
+                    'data': serializer.data,
+                    'status': 'success'
+                }, status=status.HTTP_200_OK)
+        except Test.DoesNotExist:
+            return Response({
+                'error': f"Test not found",
+                'status': 'error'
+            }, status=status.HTTP_404_NOT_FOUND)
+        
 class ClassroomTestsView(APIView):
 
     permission_classes = ([IsAuthenticated])

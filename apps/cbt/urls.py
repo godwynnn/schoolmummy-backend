@@ -6,6 +6,7 @@ from .views import *
 urlpatterns=[
     
     path("tests", TestData.as_view(), name="test_data"),
+    path("student/school/tests", SchoolTest.as_view(), name="test_data"),
     path("test/questions", TestQuestions.as_view()),
     path("test/submissions", TestSubmissions.as_view()),
     path("classroom/tests/<str:id>", GetStudentClassroomTestView.as_view(), name="classroom_tests"),
