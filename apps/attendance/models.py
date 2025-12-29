@@ -18,7 +18,7 @@ class Attendance(models.Model):
     is_clocked_in = models.BooleanField(default=False)
     is_clocked_out = models.BooleanField(default=False)
     campus = models.ForeignKey(Campus,on_delete=models.SET_NULL,blank=False,default=None,null=True)
-    school = models.ForeignKey(School,on_delete=models.SET_NULL,blank=False,default=None,null=True)
+    school = models.ForeignKey(School,on_delete=models.CASCADE,blank=False,default=None,null=True)
 
     def __str__(self) -> str:
         return f'{self.user.get_full_name()} {self.clock_in_date_time}'
@@ -43,7 +43,7 @@ class Event(models.Model):
     end_date_time = models.DateTimeField(null=True, blank=True)
 
     campus = models.ForeignKey(Campus, on_delete=models.SET_NULL, null=True, blank=True)
-    school = models.ForeignKey(School, on_delete=models.SET_NULL, null=True, blank=True)
+    school = models.ForeignKey(School, on_delete=models.CASCADE, null=True, blank=True)
     organizer = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='organized_events')
     attendances = models.ManyToManyField(Attendance, blank=True, related_name='events')
     capacity = models.PositiveIntegerField(null=True, blank=True)
@@ -72,7 +72,7 @@ class AttendanceDay(models.Model):
     date = models.DateField()
     attendances = models.ManyToManyField('Attendance', related_name='attendance_days', blank=True)
     campus = models.ForeignKey(Campus, on_delete=models.SET_NULL, null=True, blank=True)
-    school = models.ForeignKey(School, on_delete=models.SET_NULL, null=True, blank=True)
+    school = models.ForeignKey(School, on_delete=models.CASCADE, null=True, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

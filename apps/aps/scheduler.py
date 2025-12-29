@@ -19,8 +19,6 @@ def start_scheduler():
     PROD:
         - cron-based (fixed time)
     """
-    print('We got here')
-    print(settings.DEBUG)
     scheduler = BackgroundScheduler(timezone=settings.TIME_ZONE)
 
     if settings.DEBUG:

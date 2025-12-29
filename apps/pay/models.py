@@ -105,7 +105,7 @@ class PaymentAttempt(models.Model):
     Represents each attempt to pay for a invoice or any service.
     """
     id = models.CharField(primary_key=True, max_length=50, default=generate_custom_id, editable=False)
-    user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True)
     amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     reference = models.CharField(max_length=100, unique=True, blank=True)
     processor = models.CharField(max_length=20, choices=PROCESSORS, blank=True, default='')
@@ -132,7 +132,7 @@ class PaymentAttempt(models.Model):
 
 class Payment(models.Model):
     id = models.CharField(primary_key=True, max_length=50, default=generate_custom_id, editable=False)
-    user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True)
     amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     name = models.CharField(max_length=100, null=True, blank=True)
     reference = models.CharField(max_length=100, unique=True, blank=True)
@@ -211,7 +211,7 @@ class Invoice(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     
     # The successful payment
-    payment = models.ForeignKey(Payment, null=True, blank=True, on_delete=models.SET_NULL)
+    payment = models.ForeignKey(Payment, null=True, blank=True, on_delete=models.CASCADE)
     
     # All attempts (successful or failed)
     payment_attempts = models.ManyToManyField(PaymentAttempt, blank=True, related_name="invoices")
@@ -294,7 +294,7 @@ class Transfers(models.Model):
         default=generate_custom_id,
         editable=False,
     )
-    user=models.ForeignKey(User,on_delete=models.SET_NULL,null=True,blank=True)
+    user=models.ForeignKey(User,on_delete=models.CASCADE,null=True,blank=True)
     amount = models.IntegerField(default=0,blank=True)
     transfer_ref = models.CharField(max_length=100,default='', blank=True,)
     transfer_id = models.CharField(max_length=100,default='',blank=True,)
@@ -349,7 +349,7 @@ class PartnerCommisions(models.Model):
         default=generate_custom_id,
         editable=False,
     )
-    user=models.ForeignKey(User,on_delete=models.SET_NULL,null=True,blank=False)
+    user=models.ForeignKey(User,on_delete=models.CASCADE,null=True,blank=False)
     amount = models.IntegerField(default=0,blank=True)
     payment_ref = models.CharField(max_length=100,default='',blank=True,)
     date_time_added = models.DateTimeField(auto_now=True)
@@ -358,7 +358,7 @@ class PartnerCommisions(models.Model):
     purpose = models.CharField(default='',max_length=500,blank=True)
     service = models.CharField(default='',max_length=500,blank=True)
     currency = models.CharField(default='',max_length=10,blank=True)
-    payment = models.ForeignKey(Payment,on_delete=models.SET_NULL,null=True,blank=True)
+    payment = models.ForeignKey(Payment,on_delete=models.CASCADE,null=True,blank=True)
     is_paid = models.BooleanField(default=False)
 
 

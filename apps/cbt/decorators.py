@@ -12,7 +12,7 @@ def IsParticipant(view_func):
             
 
             # if test.invites_only:
-            if test.classroom is not None and request.user in test.classroom.participants:
+            if test.classroom is not None and request.user in test.classroom.participants.all():
                 submission,_=Submission.objects.get_or_create(test=test,user=request.user)
                 if submission.is_user_submitted:
                     return Response({

@@ -16,7 +16,7 @@ from rest_framework.response import Response
 from apps.administrator.models import Administrator
 from apps.authentication.serializers import UserSerializer
 from apps.instructor.models import JoinRequest, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
-from apps.instructor.serializer import JoinRequestSerializer, LessonSerializer, ReportSerializer, SchoolSerializer, ScoreSerializer, StudentClassProfileSerializer, StudentSchoolProfileSerializer, TeacherCampusProfileSerializer, TeacherClassProfileSerializer, TeacherInviteSerializer, TeacherSchoolProfileSerializer, TopicSerializer
+from apps.instructor.serializer import JoinRequestSerializer, LessonSerializer, ModuleSerializer, ReportSerializer, SchoolSerializer, ScoreSerializer, StudentClassProfileSerializer, StudentSchoolProfileSerializer, TeacherCampusProfileSerializer, TeacherClassProfileSerializer, TeacherInviteSerializer, TeacherSchoolProfileSerializer, TopicSerializer
 from apps.student.models import *
 from apps.student.serializers import StudentSerializer
 from apps.utils.email_sender import resend_sendmail
@@ -110,13 +110,13 @@ def school_teacher_check_decorator(func):
 
 def getAllTeacherSchoolProfiles(request):
     # try:
-    teacher_profiles = TeacherSchoolProfileSerializer(TeacherSchoolProfile.objects.filter(
+    teacher_profiles = TeacherSchoolProfileSerializer(TeacherSchoolProfile.objects.filter(school__is_deleted = False,
         user=request.user, is_deleted=False), many=True).data
     return teacher_profiles
 
 def getAllTeacherClassProfiles(request):
     # try:
-    teacher_profiles = TeacherClassProfileSerializer(TeacherClassProfile.objects.filter(
+    teacher_profiles = TeacherClassProfileSerializer(TeacherClassProfile.objects.filter(school__is_deleted = False,
         user=request.user, is_deleted=False), many=True).data
     return teacher_profiles
 
@@ -129,6 +129,14 @@ def getTeacherSchoolProfile(request):
     # except Exception as e:
     #     print(e)
     #     return []
+
+def getSchool(request):
+    try:
+        school = SchoolSerializer(School.objects.get(
+            id=request.data['school_id'], is_deleted=False)).data
+        return school
+    except ObjectDoesNotExist:
+        return False
 
 
 class TeachACourse(InstructorCheck, TemplateView):
@@ -438,7 +446,6 @@ class TeacherProfilesView(APIView):
     permission_classes = ([IsAuthenticated])
 
     def get(self, request):
-        print('Already here')
         return Response({'profiles': getAllTeacherSchoolProfiles(request), 'status': 'success', }, status=status.HTTP_202_ACCEPTED)
     
     
@@ -1097,9 +1104,47 @@ class LessonListCreateAPIView(APIView):
         try:
             Lesson.objects.get(
                 id=request.data['lesson_id']).delete()
-            return Response({'status': 'success', 'school': getschool(request.data['school_id'])}, status=status.HTTP_200_OK)
+            return Response({'status': 'success', 'school': getSchool(request)}, status=status.HTTP_200_OK)
         except ObjectDoesNotExist:
             return Response({'status': 'error', 'error': 'Lesson not found'}, status=status.HTTP_400_BAD_REQUEST)
+
+
+
+
+
+class ClassroomLessonListAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        classroom_id = request.GET.get("classroom_id")
+        lesson_id = request.GET.get("lesson_id")
+
+        if not classroom_id:
+            return Response(
+                {"status": "error", "error": "class_id is required"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        # Fetch the class (ensures it exists)
+        classroom = Classroom.objects.get(id=classroom_id)
+
+        # Base queryset: lessons belonging to this class only
+        lessons_qs = classroom.lessons.all().order_by("index")
+
+        # If a specific lesson is requested, narrow it down
+        serializer = LessonSerializer(lessons_qs, many=True).data
+        if lesson_id:
+            lessons_qs = lessons_qs.get(id=lesson_id)
+            serializer = LessonSerializer(lessons_qs).data
+
+        return Response(
+            {
+                "status": "success",
+                "data": serializer,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
 
 
 class TopicListCreateAPIView(APIView):
@@ -1121,7 +1166,7 @@ class TopicListCreateAPIView(APIView):
             # school = school.objects.get(id=request.data['school_id'])
             # school.save()
             return Response(
-                {"status": "success", "topic": serializer.data,
+                {"status": "success", "data": serializer.data,
                     'profile': getTeacherSchoolProfile(request)},
                 status=status.HTTP_201_CREATED
             )
@@ -1175,17 +1220,18 @@ class TopicListCreateAPIView(APIView):
             return Response({'status': 'error', 'error': 'Topic not found'}, status=status.HTTP_400_BAD_REQUEST)
 
 
+
 class ModuleListCreateAPIView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
-        serializer = ModuleSerializer(data=request.data, partial=True)
+        serializer = ModuleSerializer(data=request.data, partial = True)
         if serializer.is_valid():
-            module = serializer.save(created_by=request.user)
-            # school = school.objects.get(id=request.data['school_id'])
-            # school.save()
+            module = serializer.save(created_by = request.user)
+            # classroom = Classroom.objects.get(id=request.data['classroom_id'])
+            # classroom.save()    
             return Response(
-                {"status": "success", "module": serializer.data},
+                {"status": "success", "data": LessonSerializer(module.topic.lesson).data},
                 status=status.HTTP_201_CREATED
             )
         else:
@@ -1197,13 +1243,13 @@ class ModuleListCreateAPIView(APIView):
     def put(self, request, *args, **kwargs):
         topic_id = request.data["topic"]
         module_id = request.data["module"]
-
+    
         if not topic_id:
             return Response(
                 {"status": "error", "error": "Topic_id is required"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-
+    
         if not module_id:
             return Response(
                 {"status": "error", "error": "module id is required"},
@@ -1234,7 +1280,7 @@ class ModuleListCreateAPIView(APIView):
             module, data=request.data, partial=True
         )
         if serializer.is_valid():
-            serializer.save()
+            module = serializer.save()
             # images = request.FILES.getlist("media[]")
             # for img in images:
             #     asset = MediaAsset.objects.create(
@@ -1243,7 +1289,7 @@ class ModuleListCreateAPIView(APIView):
             #     )
             #     topic.media.add(asset)
             return Response(
-                {"status": "success", "module": serializer.data},
+                {"status": "success", "lesson": LessonSerializer(module.topic.lesson).data},
                 status=status.HTTP_200_OK,
             )
         print(serializer.errors)

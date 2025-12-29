@@ -1,21 +1,10 @@
-import secrets
-import smtplib
-import ssl
-import string
 import threading
-from time import sleep
-from typing import Iterable
 from django.db import models
 from tinymce.models import HTMLField
 from django.contrib.auth.models import User
-from django.template.loader import render_to_string
 from apps.ads.ads_pay.models import AdsPayments
 from apps.dashboard.models import Profile
-from apps.pay.models import Payment
-from apps.utils.email_sender import login_server, prepare_message, send_personalized_broadcast_mail, sendmail
 from apps.utils.uuid_generator import generate_custom_id
-from bluemaxacademy import settings
-from django.core.exceptions import ObjectDoesNotExist
 # Create your models here.
 
 
@@ -190,8 +179,8 @@ class EmailInvoice(models.Model):
         editable=False,
     )
     
-    scheduled_email = models.ForeignKey(ScheduledEmail,null=True,on_delete=models.SET_NULL,  default='', blank=True,max_length=200)
-    payment = models.ForeignKey(AdsPayments,null=True,on_delete=models.SET_NULL,  default='', blank=True,max_length=200)
+    scheduled_email = models.ForeignKey(ScheduledEmail,null=True,on_delete=models.CASCADE,  default='', blank=True,max_length=200)
+    payment = models.ForeignKey(AdsPayments,null=True,on_delete=models.CASCADE,  default='', blank=True,max_length=200)
     payment_ref = models.CharField(max_length=100, default='',blank=True,)
     date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
     is_active = models.BooleanField(default=False)

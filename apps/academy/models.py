@@ -189,6 +189,10 @@ class School(models.Model):
     def __str__(self):
         return self.name
 
+    # def delete(self,*args,**kwargs):
+    #     self.is_deleted = True
+    #     super(School,self).save()
+
 
     def save(self, *args, **kwargs):
         if not self.slug:
@@ -550,8 +554,8 @@ class StudentClassProfile(models.Model):
         editable=False,
     )
     user = models.ForeignKey(User, models.CASCADE, default='',related_name='student_class_profile')
-    school = models.ForeignKey(School,models.CASCADE,null=True, default='', blank=True,)
-    school_class = models.ForeignKey(SchoolClass,models.CASCADE,null=True, default='', blank=True,)
+    school = models.ForeignKey(School,models.CASCADE,null=True, default=None, blank=True,)
+    school_class = models.ForeignKey(SchoolClass,models.CASCADE,null=True, default=None, blank=True,)
     date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
     campus = models.ForeignKey(Campus,on_delete=models.CASCADE,  blank=True, null=True, default=None)
     department = models.ForeignKey(Department,on_delete=models.CASCADE,null=True,  blank=True, default=None)
@@ -559,7 +563,10 @@ class StudentClassProfile(models.Model):
     is_graduated = models.BooleanField(default=False)
     awaiting_acceptance = models.BooleanField(default=False)
     is_deleted = models.BooleanField(default=False)
-
+    modules_completed = models.ManyToManyField(Module, default=None, blank=True)
+    score = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    percentage_progress = models.PositiveIntegerField(default=0)
+    
     class Meta:
         
         db_table = 'student_class_profiles'
@@ -578,7 +585,7 @@ class StudentClassProfile(models.Model):
     #         pass
 
     #     super(Applications,self).save()
-    def delete(self,*args,**kwargs):
-        self.is_deleted = True
-        super(StudentClassProfile,self).save()
+    # def delete(self,*args,**kwargs):
+    #     self.is_deleted = True
+    #     super(StudentClassProfile,self).save()
 

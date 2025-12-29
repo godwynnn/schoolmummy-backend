@@ -17,7 +17,7 @@ class Plan(models.Model):
         editable=False,
     )
     
-    user=models.ForeignKey(User,on_delete=models.SET_NULL,null=True,blank=False)
+    user=models.ForeignKey(User,on_delete=models.CASCADE,null=True,blank=False)
     name = models.CharField(default='',max_length=50)
     date_time_added = models.DateTimeField(auto_now=True)
     is_active = models.BooleanField(default=True)

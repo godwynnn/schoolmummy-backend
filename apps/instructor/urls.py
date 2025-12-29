@@ -102,7 +102,9 @@ urlpatterns = [
     path('school/scores/update-publish-status',
          cviews.UpdateScorePublishStatusView.as_view()),
     path('school/lessons', cviews.LessonListCreateAPIView.as_view()),
+    path('classroom/lessons', cviews.ClassroomLessonListAPIView.as_view()),
     path('school/topics', cviews.TopicListCreateAPIView.as_view()),
+  path("school/modules", cviews.ModuleListCreateAPIView.as_view()),
     path(
         "school/invite",
         cviews.TeacherInviteView.as_view(),

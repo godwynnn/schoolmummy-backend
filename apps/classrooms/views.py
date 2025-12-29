@@ -315,7 +315,7 @@ class LessonListCreateAPIView(APIView):
         if serializer.is_valid():
             serializer.save()
             return Response(
-                {"status": "success", "lesson": serializer.data, 'classroom':getClassroom(request.data['classroom_id'])},
+                {"status": "success", "data": serializer.data, 'classroom':getClassroom(request.data['classroom_id'])},
                 status=status.HTTP_200_OK,
             )
         return Response(
@@ -385,7 +385,7 @@ class TopicListCreateAPIView(APIView):
 
         if serializer.is_valid():
             return Response(
-                {"status": "success", "topic": serializer.data, "lesson": LessonSerializer(topic.lesson).data,
+                {"status": "success", "topic": serializer.data, "data": LessonSerializer(topic.lesson).data,
                  'classroom':getClassroom(request.data['classroom_id'])},
                 status=status.HTTP_200_OK,
             )
@@ -414,7 +414,7 @@ class ModuleListCreateAPIView(APIView):
             # classroom = Classroom.objects.get(id=request.data['classroom_id'])
             # classroom.save()    
             return Response(
-                {"status": "success", "lesson": LessonSerializer(module.topic.lesson).data},
+                {"status": "success", "data": LessonSerializer(module.topic.lesson).data},
                 status=status.HTTP_201_CREATED
             )
         else:
@@ -472,7 +472,7 @@ class ModuleListCreateAPIView(APIView):
             #     )
             #     topic.media.add(asset)
             return Response(
-                {"status": "success", "lesson": LessonSerializer(module.topic.lesson).data},
+                {"status": "success", "data": LessonSerializer(module.topic.lesson).data},
                 status=status.HTTP_200_OK,
             )
         print(serializer.errors)
@@ -1006,6 +1006,7 @@ class GenericMediaView(APIView):
         Dynamically fetches a model and its instance using string model name.
         It searches all installed apps to find the model.
         """
+        print(model_name, object_id)
         try:
             # Search all registered models for a matching model name (case-insensitive)
             model = None
@@ -1019,7 +1020,7 @@ class GenericMediaView(APIView):
 
             return model.objects.get(id=object_id)
 
-        except model.DoesNotExist:
+        except ObjectDoesNotExist:
             raise ValueError(f"{model_name} object with id {object_id} does not exist.")
 
     def post(self, request):

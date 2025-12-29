@@ -36,8 +36,8 @@ class Classroom(models.Model):
     school = models.ForeignKey(School, models.CASCADE, default=None, blank=True, null=True)
     campus = models.ForeignKey(Campus, models.CASCADE, default=None, blank=True, null=True)
     school_class = models.ForeignKey(SchoolClass, models.CASCADE, default=None, blank=True, null=True,related_name='school_class')
-    session = models.ForeignKey(Session, models.DO_NOTHING, default=None, blank=True, null=True)
-    academic_cycle = models.ForeignKey(AcademicCycle, models.DO_NOTHING, default=None, blank=True, null=True)
+    session = models.ForeignKey(Session, models.SET_NULL, default=None, blank=True, null=True)
+    academic_cycle = models.ForeignKey(AcademicCycle, models.SET_NULL, default=None, blank=True, null=True)
     user = models.ForeignKey(User, models.CASCADE, default=None,null=True)
     participants = models.ManyToManyField(User, default=None, blank=True,related_name='participants')
     admins = models.ManyToManyField(User, default=None, blank=True,related_name='classrooms')
@@ -82,10 +82,10 @@ class Messages(models.Model):
     )
     school = models.ForeignKey(School, models.CASCADE, default=None, blank=True, null=True)
     school_class = models.ForeignKey(SchoolClass, models.CASCADE, default=None, blank=True, null=True, related_name='messages')
-    campus = models.ForeignKey(Campus, models.DO_NOTHING, default=None, blank=True, null=True)
+    campus = models.ForeignKey(Campus, models.SET_NULL, default=None, blank=True, null=True)
     sender = models.ForeignKey(User, models.CASCADE, default=None, blank=True, null=True, related_name='messages')
-    academic_cycle = models.ForeignKey(AcademicCycle, models.DO_NOTHING, default=None, blank=True, null=True)
-    classroom = models.ForeignKey(Classroom, models.DO_NOTHING, default=None, blank=True, null=True)
+    academic_cycle = models.ForeignKey(AcademicCycle, models.SET_NULL, default=None, blank=True, null=True)
+    classroom = models.ForeignKey(Classroom, models.SET_NULL, default=None, blank=True, null=True)
     text = models.TextField(max_length=2000, default=None,blank=False,)
     file = models.FileField(default=None,upload_to=upload_classroom_files,blank=True,null=True)
     is_sent = models.BooleanField(default=True)
@@ -129,10 +129,10 @@ class Assignment(models.Model):
     due_date = models.DateTimeField()
     date_time_added = models.DateTimeField(auto_now=True)
     user = models.ForeignKey(User, models.CASCADE, default=None, blank=True, null=True)
-    school = models.ForeignKey(School,models.SET_NULL,null=True, default=None, blank=True,)
+    school = models.ForeignKey(School,models.CASCADE,null=True, default=None, blank=True,)
     campus = models.ForeignKey(Campus,models.SET_NULL,null=True, blank=True, default=None)
     subject = models.ForeignKey(Subject,models.SET_NULL,null=True, blank=True, default=None)
-    academic_cycle = models.ForeignKey(AcademicCycle, models.DO_NOTHING, default=None, blank=True, null=True)
+    academic_cycle = models.ForeignKey(AcademicCycle, models.SET_NULL, default=None, blank=True, null=True)
     attachment = models.FileField(default=None,upload_to=upload_classroom_files,blank=True,null=True)
     
     def __str__(self):
@@ -162,7 +162,7 @@ class AssignmentSubmission(models.Model):
     classroom = models.ForeignKey(
         Classroom, on_delete=models.CASCADE, related_name="classroom", default=None, null=True,
     )
-    school = models.ForeignKey(School,models.SET_NULL,null=True, default=None, blank=True,)
+    school = models.ForeignKey(School,models.CASCADE,null=True, default=None, blank=True,)
     campus = models.ForeignKey(Campus,models.SET_NULL,null=True, blank=True, default=None)
     # grading
     score = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)

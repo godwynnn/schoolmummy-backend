@@ -1,7 +1,7 @@
 from apps.instructor.models import TeacherClassProfile
 from rest_framework import serializers
 from django.db.models import Q
-from apps.academy.models import School, Section, StudentClassProfile, StudentInvite, TestType
+from apps.academy.models import MediaAsset, Module, School, Section, StudentClassProfile, StudentInvite, TestType
 from apps.authentication.serializers import UserSerializer
 from apps.classrooms.models import Assignment, AssignmentSubmission, Classroom
 from .models import *
@@ -9,6 +9,13 @@ from .models import *
 
 
 
+
+class MediaAssetSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = MediaAsset
+        fields = "__all__"
+
+        
 class SubjectSerializer(serializers.ModelSerializer):
     class Meta:
         model = Subject
@@ -61,6 +68,17 @@ class SchoolSerializer(serializers.ModelSerializer):
         representation['test_types'] = TestTypeSerializer(TestType.objects.filter(school = instance),many=True).data
         return representation
     
+class ModuleSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Module
+        fields = '__all__'
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        representation['media'] = MediaAssetSerializer(instance.media, many=True).data
+        return representation
+    
+
 
 class TeacherClassProfileSerializer(serializers.ModelSerializer):
     class Meta:
@@ -120,6 +138,7 @@ class StudentClassProfilesSerializer(serializers.ModelSerializer):
         representation['students'] = UserSerializer(students, many=True).data
         representation['school'] = SchoolSerializer(instance.school).data
         representation['campus'] = CampusSerializer(instance.campus).data
+        representation['modules_completed'] = ModuleSerializer(instance.modules_completed,many=True).data        
 
         return representation
 
@@ -174,7 +193,10 @@ class StudentSchoolProfileSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-        representation['class_profile'] = StudentClassProfilesSerializer(StudentClassProfile.objects.get(school = instance.school,user=instance.user, is_deleted = False),many=False).data
+        try:
+            representation['class_profile'] = StudentClassProfilesSerializer( StudentClassProfile.objects.get(school = instance.school,user=instance.user, is_deleted = False),many=False).data
+        except ObjectDoesNotExist:
+            representation['class_profile'] = ''
         representation['campus'] = CampusSerializer(instance.campus,many=False).data
         representation['school'] = SchoolSerializer(instance.school,many=False).data
         representation['user']  = UserSerializer(instance.user,many=False).data
