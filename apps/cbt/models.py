@@ -85,8 +85,8 @@ class Test(models.Model): #Please note that this models references both Test and
 
 class Submission(models.Model):
     """Stores each user's response to a test."""
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='submissions')
-    test = models.ForeignKey(Test, on_delete=models.CASCADE, related_name='submissions')
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='submissions',blank=True,null=True)
+    test = models.ForeignKey(Test, on_delete=models.CASCADE, related_name='submissions_test',blank=True,null=True)
     countdown=models.IntegerField(null=True,blank=True)
     # Store answers as JSON (e.g., {"Q1": "A", "Q2": "C"})
     response = models.JSONField(default=dict, blank=True)

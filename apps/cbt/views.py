@@ -453,8 +453,9 @@ class TakeTestView(APIView):
 
             auto_saved = request.data.get('auto_save', True)
             response = request.data.get('response', None)
-            countdown = int(request.data.get('countdown'))
-            score = int(request.data.get('score', 0))
+            countdown = int(request.data.get('countdown') or 0)
+            score = int(request.data.get('score') or 0)
+            print(request.data)
 
             try:
                 submit, _ = Submission.objects.get_or_create(
@@ -472,16 +473,18 @@ class TakeTestView(APIView):
                         submit.save()
                         data = SubmissionSerializer(submit).data
                         message = 'auto saved'
+                        print(submit)
 
                     else:
                         submit.countdown = countdown
                         submit.response = response
-                        submit.score = score
+                        # submit.score = int(score)
                         submit.mark_submitted()
                         submit.save()
                         data = SubmissionSerializer(submit).data
                         message = 'saved'
                         auto_saved = False
+                        print(submit)
                     return Response({
                         'data': data,
                         'message': message,
@@ -497,34 +500,11 @@ class TakeTestView(APIView):
                     data = SubmissionSerializer(submit).data
                     message = 'saved'
                     auto_saved = False
-                    #Pull score into student report for that academic cycle
-                    # if submit.test.school_class and submit.test.test_type.is_graded and  submit.test.test_type.show_on_report:
-                    #     scoreInstance, _ = Score.objects.get_or_create(
-                    #         user=submit.user,
-                    #         school=submit.test.school,
-                    #         subject=submit.test.subject,
-                    #         campus=submit.test.campus,
-                    #         academic_cycle=submit.test.academic_cycle,
-                    #         school_class=submit.test.school_class,
-                    #     )
-
-                    #     scores = scoreInstance.scores or {}
-                    #     scores[submit.test.test_type.code] = score
-                    #     scoreInstance.scores = scores
-                    #     scoreInstance.save()
-
-                    #     report, _ = Report.objects.get_or_create(
-                    #         user=submit.user,
-                    #         campus=submit.test.campus,
-                    #         school=submit.test.school,
-                    #         academic_cycle=submit.test.academic_cycle,
-                    #         school_class=submit.test.school_class,
-                    #     )
-
-                    #     report.scores.add(scoreInstance)
+                    print(submit)
+                    
 
 
-                    return Response({'data': data, 'saved': True, 'auto_saved': auto_saved}, status=status.HTTP_200_OK)
+                return Response({'data': data, 'saved': True, 'auto_saved': auto_saved}, status=status.HTTP_200_OK)
 
             except Submission.DoesNotExist:
                 return Response({
