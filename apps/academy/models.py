@@ -482,7 +482,7 @@ class TeacherInvite(models.Model):
         return self.email + ' '+ str(self.school.name)
 
     # def save(self,*args,**kwargs):
-    #     if self.name == 'Premium':
+    #     if self.name == 'Standard':
     #         self.price=5000
     #     super(JoinRequest,self).save()
 
@@ -516,7 +516,7 @@ class StudentInvite(models.Model):
         return self.email + ' '+ str(self.school.name)
 
     # def save(self,*args,**kwargs):
-    #     if self.name == 'Premium':
+    #     if self.name == 'Standard':
     #         self.price=5000
     #     super(JoinRequest,self).save()
 

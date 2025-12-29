@@ -266,7 +266,7 @@ class ParticipantInvite(models.Model):
         return self.email + ' '+ str(self.classroom.name)
 
     # def save(self,*args,**kwargs):
-    #     if self.name == 'Premium':
+    #     if self.name == 'Standard':
     #         self.price=5000
     #     super(JoinRequest,self).save()
 

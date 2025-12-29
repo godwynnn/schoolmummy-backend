@@ -8,6 +8,7 @@ from django.template.loader import render_to_string
 from django.core.exceptions import ObjectDoesNotExist
 
 from apps.authentication.models import User
+from apps.utils.email_sender import resend_sendmail
 from decouple import config
 from paystackapi.paystack import Paystack
 
@@ -31,6 +32,40 @@ else:
 paystack = Paystack(secret_key=PAYSTACK_SECRET_KEY)
 
 BLUEMAX_ACADEMY_TEXT = "Bluemax Academy"
+
+
+from django.conf import settings
+from django.template.loader import render_to_string
+from django.utils import timezone
+from datetime import timedelta
+import threading
+
+def create_invoice_and_notify(*, user, purpose, amount, start_date, expiry_date):
+    invoice = Invoice.objects.create(
+        user=user,
+        purpose=purpose,
+        amount=amount,
+        start_date=start_date,
+        expiry_date=expiry_date,
+    )
+
+    context = {
+        "user": user,
+        "invoice": invoice,
+        "invoice_url": f"{settings.HOST_URL}/pay/make-payment/{invoice.id}",
+        "year": timezone.now().year,
+    }
+
+    message = render_to_string("aps/invoice_created.html", context)
+    subject = "Invoice Notification - SchoolMummy"
+
+    threading.Thread(
+        target=resend_sendmail,
+        args=(subject, [user.email], message),
+        daemon=True,
+    ).start()
+
+    return invoice
 
 
 # === EMAIL TASKS ===
@@ -165,12 +200,12 @@ class CreateInvoices:
                     daily_rate = plan.price / days_in_month
                     amount = round(daily_rate * days_used, 2)
 
-                    Invoice.objects.create(
+                    create_invoice_and_notify(
                         user=user,
                         purpose=f"{first_month_start.strftime('%d %b %Y')} – {first_month_end.strftime('%d %b %Y')} | {plan.name}",
                         amount=amount,
                         start_date=first_month_start,
-                        expiry_date=first_month_end
+                        expiry_date=first_month_end,
                     )
 
                 # Now create invoices for full months after the first month
@@ -200,12 +235,12 @@ class CreateInvoices:
                     # Compute amount for full month
                     amount = round(plan.price, 2)  # full month
 
-                    Invoice.objects.create(
+                    create_invoice_and_notify(
                         user=user,
                         purpose=f"{month_start.strftime('%d %b %Y')} – {month_end.strftime('%d %b %Y')} | {plan.name}",
                         amount=amount,
                         start_date=month_start,
-                        expiry_date=month_end
+                        expiry_date=month_end,
                     )
 
                     # Stop if next_change_date exists and we reach that month

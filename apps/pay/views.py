@@ -89,7 +89,7 @@ def activate_plan(_invoice:Invoice):
         if plan:
             if plan.name == 'Free':
                 pass
-            elif plan.name == 'Premium':
+            elif plan.name == 'Standard':
                 unpaid_invoices = Invoice.objects.filter(user=admin.user,payment__is_paid=False, expiry_date__lt=timezone.now().date() ).count()
                 if unpaid_invoices > 0:
                     plan.is_expired=True
@@ -578,7 +578,7 @@ class InitiatePaymentView(APIView):
     authentication_classes=[JWTAuthentication]
     def post(self,request):
         # try:
-            if request.data.get('name') not in ['basic','premium','free']:
+            if request.data.get('name') not in ['basic','standard','free']:
                 return Response({
                     'message':'invalid package selected'
                 },status=status.HTTP_406_NOT_ACCEPTABLE)

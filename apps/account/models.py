@@ -35,7 +35,7 @@ class Plan(models.Model):
     def save(self,*args,**kwargs):
         if self.name.lower() == 'basic':
             self.price=6000
-        elif self.name.lower() == 'premium':
+        elif self.name.lower() == 'standard':
             self.price=9000
         super(Plan,self).save()
 

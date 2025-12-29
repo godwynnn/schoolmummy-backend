@@ -7,7 +7,7 @@ from django.template.loader import render_to_string
 from django.contrib import messages
 from django.views.generic.base import TemplateView
 from django.contrib.auth.mixins import LoginRequiredMixin
-from apps.academy.models import Lesson, School, StudentClassProfile, TeacherInvite, Topics
+from apps.academy.models import Lesson, Module, School, StudentClassProfile, TeacherInvite, Topics
 from apps.account.email_sender import EmailSender
 from apps.account.threads import EmailThread
 from apps.classrooms.models import Assignment, AssignmentSubmission, Messages
@@ -1269,7 +1269,6 @@ class ModuleListCreateAPIView(APIView):
             module = Module.objects.get(
                 id=module_id,
             )
-            print('module found')
         except Module.DoesNotExist:
             return Response(
                 {"status": "error", "error": "module not found"},
@@ -1281,18 +1280,10 @@ class ModuleListCreateAPIView(APIView):
         )
         if serializer.is_valid():
             module = serializer.save()
-            # images = request.FILES.getlist("media[]")
-            # for img in images:
-            #     asset = MediaAsset.objects.create(
-            #         file=img,
-            #         media_type=MediaAsset.MediaType.IMAGE,
-            #     )
-            #     topic.media.add(asset)
             return Response(
-                {"status": "success", "lesson": LessonSerializer(module.topic.lesson).data},
+                {"status": "success", "data": LessonSerializer(module.topic.lesson).data},
                 status=status.HTTP_200_OK,
             )
-        print(serializer.errors)
         return Response(
             {"status": "error", "error": str(serializer.errors)},
             status=status.HTTP_400_BAD_REQUEST,

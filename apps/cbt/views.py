@@ -9,7 +9,6 @@ from apps.academy.serializers import TopicSerializer
 from apps.student.models import *
 from .models import *
 import math
-from .decorators import IsParticipant
 # Create your views here.
 
 
@@ -69,10 +68,10 @@ class TestData(APIView):
             for student in students:
                 test.participants.add(student)
             test.save()
-        else: pass
-           
-    
-    def get(self,request):
+        else:
+            pass
+
+    def get(self, request):
         try:
             q = request.GET.get('q', None)
 
@@ -98,23 +97,23 @@ class TestData(APIView):
     def post(self, request):
 
         try:
-            
-            test= TestSerializer(data=request.data, partial = True)
+
+            test = TestSerializer(data=request.data, partial=True)
             if test.is_valid():
-                test = test.save(user = request.user)
-                # self.handle_organization_students(emails=emails,test=test,invites_only=invites_only)           
+                test = test.save(user=request.user)
+                # self.handle_organization_students(emails=emails,test=test,invites_only=invites_only)
                 return Response({
-                    'message':'Test created',
-                    'data':TestSerializer(test).data,
+                    'message': 'Test created',
+                    'data': TestSerializer(test).data,
                     # 'generate_by_ai':generate_by_ai,
-                    'status':'success'
-                },status=status.HTTP_200_OK)
+                    'status': 'success'
+                }, status=status.HTTP_200_OK)
             else:
-               
+
                 return Response({
-                    'error':f"error occured at {e}",
-                    'status':'error'
-                }, status=status.HTTP_400_BAD_REQUEST)  
+                    'error': f"error occured at {e}",
+                    'status': 'error'
+                }, status=status.HTTP_400_BAD_REQUEST)
 
         except Exception as e:
             return Response({
@@ -140,7 +139,7 @@ class TestQuestions(APIView):
                 'error': f"Test not found",
                 'status': 'error'
             }, status=status.HTTP_404_NOT_FOUND)
-        
+
 
 class SchoolTest(APIView):
     permission_classes = [IsAuthenticated]
@@ -148,7 +147,8 @@ class SchoolTest(APIView):
 
     def get(self, request):
         try:
-            test = Test.objects.get(id=request.GET.get('test_id'), school = request.GET.get('school_id'), school_class = request.GET.get('school_class_id'))
+            test = Test.objects.get(id=request.GET.get('test_id'), school=request.GET.get(
+                'school_id'), school_class=request.GET.get('school_class_id'))
             serializer = TestSerializer(test).data
             return Response({
                 'data': serializer,
@@ -159,7 +159,7 @@ class SchoolTest(APIView):
                 'error': f"Test not found",
                 'status': 'error'
             }, status=status.HTTP_404_NOT_FOUND)
-        
+
 
 class TestSubmissions(APIView):
     permission_classes = [IsAuthenticated]
@@ -168,7 +168,8 @@ class TestSubmissions(APIView):
     def get(self, request):
         try:
             test = Test.objects.get(id=request.GET.get('test_id'))
-            serializer = SubmissionSerializer(Submission.objects.filter(test = test.id), many=True).data
+            serializer = SubmissionSerializer(
+                Submission.objects.filter(test=test.id), many=True).data
             return Response({
                 'data': serializer,
                 'status': 'success'
@@ -321,7 +322,7 @@ class CreateQuestionsByAiView(APIView):
 
         num_questions = int(request.data.get('numQuestions', 1))
         topics_raw = request.data.get('topics')
-        description =request.data.get('description') or test.description
+        description = request.data.get('description') or test.description
         # test.no_of_questions = num_questions
 
         # with transaction.atomic():
@@ -408,7 +409,7 @@ class TakeTestView(APIView):
     permission_classes = [IsAuthenticated]
     # authentication_classes=[JWTAuthentication]
 
-    @IsParticipant
+    # @IsParticipant
     def get(self, request, id):
         try:
             test = Test.objects.get(id=id)
@@ -454,9 +455,8 @@ class TakeTestView(APIView):
             auto_saved = request.data.get('auto_save', True)
             response = request.data.get('response', None)
             countdown = int(request.data.get('countdown') or 0)
-            score = int(request.data.get('score') or 0)
-            print(request.data)
-
+            score = int(request.data.get('score',0))
+            message = ''
             try:
                 submit, _ = Submission.objects.get_or_create(
                     test__id=id, user=request.user)
@@ -473,7 +473,6 @@ class TakeTestView(APIView):
                         submit.save()
                         data = SubmissionSerializer(submit).data
                         message = 'auto saved'
-                        print(submit)
 
                     else:
                         submit.countdown = countdown
@@ -484,12 +483,11 @@ class TakeTestView(APIView):
                         data = SubmissionSerializer(submit).data
                         message = 'saved'
                         auto_saved = False
-                        print(submit)
-                    return Response({
-                        'data': data,
-                        'message': message,
-                        'auto_saved': auto_saved
-                    }, status=status.HTTP_200_OK)
+                    # return Response({
+                    #     'data': data,
+                    #     'message': message,
+                    #     'auto_saved': auto_saved
+                    # }, status=status.HTTP_200_OK)
 
                 else:
                     submit.countdown = 0
@@ -500,11 +498,31 @@ class TakeTestView(APIView):
                     data = SubmissionSerializer(submit).data
                     message = 'saved'
                     auto_saved = False
-                    print(submit)
-                    
+                if submit.test.school_class and submit.test.test_type.is_graded and submit.test.test_type.show_on_report:
+                    scoreInstance, _ = Score.objects.get_or_create(
+                        user=submit.user,
+                        school=submit.test.school,
+                        subject=submit.test.subject,
+                        campus=submit.test.campus,
+                        academic_cycle=submit.test.academic_cycle,
+                        school_class=submit.test.school_class,
+                    )
+                    scores = scoreInstance.scores or {}
+                    scores[submit.test.test_type.code] = score
+                    scoreInstance.scores = scores
+                    scoreInstance.save()
 
+                    report, _ = Report.objects.get_or_create(
+                        user=submit.user,
+                        campus=submit.test.campus,
+                        school=submit.test.school,
+                        academic_cycle=submit.test.academic_cycle,
+                        school_class=submit.test.school_class,
+                    )
 
-                return Response({'data': data, 'saved': True, 'auto_saved': auto_saved}, status=status.HTTP_200_OK)
+                    report.scores.add(scoreInstance)
+                
+                return Response({'data': data, 'saved': True,'message':message, 'auto_saved': auto_saved}, status=status.HTTP_200_OK)
 
             except Submission.DoesNotExist:
                 return Response({
@@ -728,74 +746,75 @@ class SchoolClassTestsView(APIView):
             }, status=status.HTTP_400_BAD_REQUEST)
 
 
-
 class OrganizationTestView(APIView):
-    def handle_organization_students(self,emails,test,invites_only):
-        test.invites_only=invites_only
-        if emails not in [' ',None]:
+    def handle_organization_students(self, emails, test, invites_only):
+        test.invites_only = invites_only
+        if emails not in [' ', None]:
 
-            students_emails=str(emails).split(',')
-            test.email_address=students_emails
+            students_emails = str(emails).split(',')
+            test.email_address = students_emails
             test.save()
-        else: pass
-    def get(self,request):
+        else:
+            pass
+
+    def get(self, request):
         try:
-            organization_id=request.GET.get('organization_id')
-            tests=Test.objects.filter(organization__id=organization_id)
-            serializer =TestSerializer(tests,many=True).data
+            organization_id = request.GET.get('organization_id')
+            tests = Test.objects.filter(organization__id=organization_id)
+            serializer = TestSerializer(tests, many=True).data
             return Response({
-                'data':serializer,
-                'status':'success'
-                
-            },status=status.HTTP_200_OK)
-        
+                'data': serializer,
+                'status': 'success'
+
+            }, status=status.HTTP_200_OK)
+
         except ObjectDoesNotExist:
             return Response({
-                'data':[],
-                'status':'error'
-                
-            },status=status.HTTP_200_OK)
-        
+                'data': [],
+                'status': 'error'
+
+            }, status=status.HTTP_200_OK)
+
         except Exception as e:
             return Response({
-                'error':f"error occured at {e}",
-                'status':'error'
+                'error': f"error occured at {e}",
+                'status': 'error'
             }, status=status.HTTP_400_BAD_REQUEST)
-        
-    def post(self,request):
-     
+
+    def post(self, request):
+
         try:
-            emails=request.data.get('participant_emails',None)
-            invites_only=request.data.get('invites_only',False)
-            test= TestSerializer(data=request.data, partial = True)
+            emails = request.data.get('participant_emails', None)
+            invites_only = request.data.get('invites_only', False)
+            test = TestSerializer(data=request.data, partial=True)
             if test.is_valid():
-                test = test.save(user = request.user)
-                self.handle_organization_students(emails=emails,test=test,invites_only=invites_only)           
+                test = test.save(user=request.user)
+                self.handle_organization_students(
+                    emails=emails, test=test, invites_only=invites_only)
                 return Response({
-                    'message':'Test created',
-                    'data':TestSerializer(test).data,
+                    'message': 'Test created',
+                    'data': TestSerializer(test).data,
                     # 'generate_by_ai':generate_by_ai,
-                    'status':'success'
-                },status=status.HTTP_200_OK)
+                    'status': 'success'
+                }, status=status.HTTP_200_OK)
             else:
-               
+
                 return Response({
-                    'error':f"error occured at {e}",
-                    'status':'error'
+                    'error': f"error occured at {e}",
+                    'status': 'error'
                 }, status=status.HTTP_400_BAD_REQUEST)
 
-          
         except Exception as e:
             return Response({
-                'error':f"error occured at {e}",
-                'status':'error'
+                'error': f"error occured at {e}",
+                'status': 'error'
             }, status=status.HTTP_400_BAD_REQUEST)
-
 
     def put(self, request):
         try:
             test = Test.objects.get(id=request.data.get('test_id'))
-            serializer = TestSerializer(instance = test, data=request.data, partial = True)
+            serializer = TestSerializer(
+                instance=test, data=request.data, partial=True)
 
             if serializer.is_valid():
                 serializer.save()
@@ -808,7 +827,8 @@ class OrganizationTestView(APIView):
                 'error': f"Test not found",
                 'status': 'error'
             }, status=status.HTTP_404_NOT_FOUND)
-        
+
+
 class ClassroomTestsView(APIView):
 
     permission_classes = ([IsAuthenticated])
@@ -848,12 +868,12 @@ class ClassroomTestsView(APIView):
                 'error': f"error occured at {e}",
                 'status': 'error'
             }, status=status.HTTP_400_BAD_REQUEST)
-        
 
     def put(self, request):
         try:
             test = Test.objects.get(id=request.data.get('test_id'))
-            serializer = TestSerializer(instance = test, data=request.data, partial = True)
+            serializer = TestSerializer(
+                instance=test, data=request.data, partial=True)
 
             if serializer.is_valid():
                 serializer.save()
@@ -866,4 +886,3 @@ class ClassroomTestsView(APIView):
                 'error': f"Test not found",
                 'status': 'error'
             }, status=status.HTTP_404_NOT_FOUND)
-        

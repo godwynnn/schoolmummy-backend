@@ -174,7 +174,7 @@ class Payment(models.Model):
             plan = self.name.lower().strip()
             if plan == 'basic':
                 self.amount = 4000
-            elif plan == 'premium':
+            elif plan == 'standard':
                 self.amount = 7000
 
         # Generate unique reference if missing
