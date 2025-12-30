@@ -1,6 +1,10 @@
 import uuid
 from apps.student.models import StudentSchoolProfile
 from rest_framework.views import APIView
+
+from django.utils import timezone
+
+from .models import DailyTokenUsage, MonthlyTokenUsage
 from .models import *
 from django.core.exceptions import ObjectDoesNotExist
 from rest_framework.response import Response
@@ -33,6 +37,43 @@ def generate_id():
         return generate_id
 
 
+
+
+class TokenUsageSummaryView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        today = timezone.now().date()
+        now = timezone.now()
+
+        daily = DailyTokenUsage.objects.filter(
+            user=request.user,
+            date=today,
+        ).first()
+
+        monthly = MonthlyTokenUsage.objects.filter(
+            user=request.user,
+            year=now.year,
+            month=now.month,
+        ).first()
+
+        return Response({
+            "status": "success",
+            "data": {
+                "daily": {
+                    "prompt_tokens": daily.prompt_tokens if daily else 0,
+                    "completion_tokens": daily.completion_tokens if daily else 0,
+                    "total_tokens": daily.total_tokens if daily else 0,
+                    "date": str(today),
+                },
+                "monthly": {
+                    "prompt_tokens": monthly.prompt_tokens if monthly else 0,
+                    "completion_tokens": monthly.completion_tokens if monthly else 0,
+                    "total_tokens": monthly.total_tokens if monthly else 0,
+                    "month": f"{now.year}-{now.month}",
+                },
+            },
+        })
 class IndexView(APIView):
     permission_classes = ([IsAuthenticated])
 
@@ -257,12 +298,9 @@ class GenerateWithAI(APIView):
 class AiAssistanceView(APIView):
     def post(self,request):
         text=request.data.get('prompt')
-        print(text)
         try:
             prompt= f'{text}. Write not more than 200 words. You can insert paragraphs with new line character'
             res, raw_reponse=ai_assistance(prompt)
-            print(res)
-
             return Response({
                 'data': res,
                 'status':'success'

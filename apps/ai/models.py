@@ -1,7 +1,7 @@
 from django.db import models
 from apps.authentication.models import User
 from apps.utils.uuid_generator import generate_custom_id
-
+from django.utils import timezone
 # class AIChat(models.Model):
 #     user=models.ForeignKey(User,on_delete=models.CASCADE,null=True,blank=True)
 #     prompt=models.CharField(max_length=9999999,null=True,blank=True)
@@ -91,3 +91,56 @@ class Message(models.Model):
         return f"{self.role} @ {self.timestamp}"
 
 
+
+
+class AITokenUsageBase(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    prompt_tokens = models.PositiveIntegerField(default=0)
+    completion_tokens = models.PositiveIntegerField(default=0)
+    total_tokens = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        abstract = True
+
+
+class DailyTokenUsage(AITokenUsageBase):
+    date = models.DateField(default=timezone.now)
+
+    class Meta:
+        unique_together = ("user", "date")
+        indexes = [
+            models.Index(fields=["user", "date"]),
+        ]
+
+
+class MonthlyTokenUsage(AITokenUsageBase):
+    year = models.PositiveIntegerField()
+    month = models.PositiveIntegerField()
+
+    class Meta:
+        unique_together = ("user", "year", "month")
+        indexes = [
+            models.Index(fields=["user", "year", "month"]),
+        ]
+
+
+class AIUsageLog(models.Model):
+    """
+    Optional but HIGHLY recommended for audit, analytics, and disputes
+    """
+    PROVIDER_CHOICES = (
+        ("gemini", "Gemini"),
+        ("hf", "HuggingFace"),
+    )
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    provider = models.CharField(max_length=20, choices=PROVIDER_CHOICES)
+    model = models.CharField(max_length=100)
+
+    prompt_tokens = models.PositiveIntegerField()
+    completion_tokens = models.PositiveIntegerField()
+    total_tokens = models.PositiveIntegerField()
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    metadata = models.JSONField(blank=True, null=True)
