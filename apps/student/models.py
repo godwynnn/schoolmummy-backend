@@ -264,33 +264,22 @@ class Score(models.Model):
 
     def set_grade(self):
         total = self.total
-        if total > 85:
-            if total > 89:
-                self.grade = 'A1'
-            else:
-                self.grade = 'A2'
-        elif total > 70:
-            if total > 77:
-                self.grade = 'B3'
-            else:
-                self.grade = 'B4'
-        elif total > 55:
-            if total > 62:
-                self.grade = 'C5'
-            else:
-                self.grade = 'C6'
-        elif total > 39:
-            if total > 47:
-                self.grade = 'D7'
-            else:
-                self.grade = 'D8'
+
+        if total >= 70:
+            self.grade = 'A'
+        elif total >= 60:
+            self.grade = 'B'
+        elif total >= 50:
+            self.grade = 'C'
+        elif total >= 45:
+            self.grade = 'D'
         else:
             self.grade = 'F'
+
 
     def save(self,*args,**kwargs):
         if isinstance(self.scores, dict):
             self.total = sum(self.scores.values())
-            # self.scores['total'] = self.total
         else:
             self.total = 0
         self.set_grade()

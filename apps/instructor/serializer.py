@@ -160,7 +160,6 @@ class StudentSchoolProfileSerializer(serializers.ModelSerializer):
     
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-        representation['student'] = StudentSerializer(instance.student,many=False).data
         representation['campus'] = CampusSerializer(instance.campus,many=False).data
         representation['school'] = SchoolSerializer(instance.school,many=False).data
         representation['user'] = UserSerializer(instance.user,many=False).data

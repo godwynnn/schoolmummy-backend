@@ -417,12 +417,10 @@ class TakeTestView(APIView):
                                                          user=request.user,
                                                          )
 
-            if submit.is_user_submitted and submit.countdown == 0:
-                pass
-            elif submit.is_user_submitted and submit.countdown > 0:
+            if submit.is_user_submitted or submit.is_auto_submitted:
                 pass
             else:
-                if submit.is_auto_submitted:
+                if submit.countdown:
                     pass
                 else:
                     submit.countdown = test.duration*60
@@ -457,6 +455,7 @@ class TakeTestView(APIView):
             countdown = int(request.data.get('countdown') or 0)
             score = int(request.data.get('score',0))
             message = ''
+            print(request.data)
             try:
                 submit, _ = Submission.objects.get_or_create(
                     test__id=id, user=request.user)
@@ -468,7 +467,6 @@ class TakeTestView(APIView):
                     if countdown > 0:
                         submit.countdown = countdown
                         submit.response = response
-                        submit.is_auto_submitted = True
                         # submit.score=score
                         submit.save()
                         data = SubmissionSerializer(submit).data
@@ -476,8 +474,10 @@ class TakeTestView(APIView):
 
                     else:
                         submit.countdown = countdown
+                        submit.is_auto_submitted = True
                         submit.response = response
                         # submit.score = int(score)
+
                         submit.mark_submitted()
                         submit.save()
                         data = SubmissionSerializer(submit).data
@@ -493,6 +493,7 @@ class TakeTestView(APIView):
                     submit.countdown = 0
                     submit.response = response
                     submit.score = score
+                    submit.is_user_submitted = True
                     submit.mark_submitted()
                     submit.save()
                     data = SubmissionSerializer(submit).data
@@ -522,10 +523,11 @@ class TakeTestView(APIView):
 
                     report.scores.add(scoreInstance)
                 
-                return Response({'data': data, 'saved': True,'message':message, 'auto_saved': auto_saved}, status=status.HTTP_200_OK)
+                return Response({'status':'success','data': data, 'saved': True,'message':message, 'auto_saved': auto_saved}, status=status.HTTP_200_OK)
 
             except Submission.DoesNotExist:
                 return Response({
+                    'status':'error',
                     'data': [],
                     'error': 'not found'
                 }, status=status.HTTP_404_NOT_FOUND)
