@@ -259,7 +259,7 @@ class AISchoolReportOverview(APIView):
     Return ONLY the JSON object.
     """
 
-            res, raw_response = generate_Analytics_report(prompt)
+            res, raw_response = generate_analytics_report(prompt, request.user)
             student_school_profile = StudentSchoolProfile.objects.get(school = school_id, user = student_id)
             student_school_profile.ai_review = res
             student_school_profile.save()
