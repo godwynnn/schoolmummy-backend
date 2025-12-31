@@ -409,7 +409,7 @@ class TakeTestView(APIView):
     permission_classes = [IsAuthenticated]
     # authentication_classes=[JWTAuthentication]
 
-    # @IsParticipant
+    # @IsParticipant_and_submit_check
     def get(self, request, id):
         try:
             test = Test.objects.get(id=id)
@@ -453,7 +453,7 @@ class TakeTestView(APIView):
             auto_saved = request.data.get('auto_save', True)
             response = request.data.get('response', None)
             countdown = int(request.data.get('countdown') or 0)
-            score = int(request.data.get('score',0))
+            score = int(request.data.get('score',0) or 0)
             message = ''
             print(request.data)
             try:
@@ -476,7 +476,7 @@ class TakeTestView(APIView):
                         submit.countdown = countdown
                         submit.is_auto_submitted = True
                         submit.response = response
-                        # submit.score = int(score)
+                        submit.score = score
 
                         submit.mark_submitted()
                         submit.save()
@@ -499,30 +499,31 @@ class TakeTestView(APIView):
                     data = SubmissionSerializer(submit).data
                     message = 'saved'
                     auto_saved = False
-                if submit.test.school_class and submit.test.test_type.is_graded and submit.test.test_type.show_on_report:
-                    scoreInstance, _ = Score.objects.get_or_create(
-                        user=submit.user,
-                        school=submit.test.school,
-                        subject=submit.test.subject,
-                        campus=submit.test.campus,
-                        academic_cycle=submit.test.academic_cycle,
-                        school_class=submit.test.school_class,
-                    )
-                    scores = scoreInstance.scores or {}
-                    scores[submit.test.test_type.code] = score
-                    scoreInstance.scores = scores
-                    scoreInstance.save()
+                    print(submit.test)
+                    if submit.test.school_class and submit.test.test_type.is_graded and submit.test.test_type.show_on_report:
+                        scoreInstance, _ = Score.objects.get_or_create(
+                            user=submit.user,
+                            school=submit.test.school,
+                            subject=submit.test.subject,
+                            campus=submit.test.campus,
+                            academic_cycle=submit.test.academic_cycle,
+                            school_class=submit.test.school_class, #this line needs to be modified for class room test
+                        )
+                        scores = scoreInstance.scores or {}
+                        scores[submit.test.test_type.code] = score
+                        scoreInstance.scores = scores
+                        scoreInstance.save()
 
-                    report, _ = Report.objects.get_or_create(
-                        user=submit.user,
-                        campus=submit.test.campus,
-                        school=submit.test.school,
-                        academic_cycle=submit.test.academic_cycle,
-                        school_class=submit.test.school_class,
-                    )
+                        report, _ = Report.objects.get_or_create(
+                            user=submit.user,
+                            campus=submit.test.campus,
+                            school=submit.test.school,
+                            academic_cycle=submit.test.academic_cycle,
+                            school_class=submit.test.school_class,
+                        )
 
-                    report.scores.add(scoreInstance)
-                
+                        report.scores.add(scoreInstance)
+                    
                 return Response({'status':'success','data': data, 'saved': True,'message':message, 'auto_saved': auto_saved}, status=status.HTTP_200_OK)
 
             except Submission.DoesNotExist:
