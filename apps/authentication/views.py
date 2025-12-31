@@ -280,20 +280,19 @@ class SetEmail(APIView):
 
     queryset = Security.objects.all()
     serializer_class = SecuritySerializer
-    permission_classes = ()
+    permission_classes = ([IsAuthenticated])
 
 
     def post(self, request):
         verification_code = request.data['code']
         email = request.data['email']
-        # '154914'
-        if request.user.is_authenticated:
-                user= request.user
-        else:
-            try:
-                user= User.objects.get(email=email)
-            except ObjectDoesNotExist:
-                return Response({'status':'error','error':'User not found'},status=status.HTTP_404_NOT_FOUND)
+
+        try:
+            user= User.objects.get(email=email)
+            return Response({'status':'error','error':'Email already taken'},status=status.HTTP_400_BAD_REQUEST)
+
+        except ObjectDoesNotExist:
+            pass
 
         try:
             verification = VerificationCode.objects.get(user=user)
