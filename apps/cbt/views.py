@@ -208,7 +208,7 @@ class CreateQuestionsByAiView(APIView):
         # Fetch all again in one query
         return list(Topics.objects.filter(title__in=titles))
 
-    def generate_questions_by_topics(self, test, description, num_questions):
+    def generate_questions_by_topics(self, request, test, description, num_questions ):
         """Generate or fetch questions for each topic (optimized for speed)."""
 
         data = []
@@ -250,7 +250,7 @@ class CreateQuestionsByAiView(APIView):
                     remaining = num_questions - len(data)
                     allowed = min(per_topic, remaining)
                     to_create = []
-                    for generated in generate_from_prompt(prompt):
+                    for generated in generate_from_prompt(prompt, request.user):
                         if len(to_create) >= allowed:
                             break
 
@@ -277,13 +277,13 @@ class CreateQuestionsByAiView(APIView):
         print('data ', data)
         return data, len(data)
 
-    def generate_questions_without_topics(self, test, description, num_questions):
+    def generate_questions_without_topics(self, request, test, description, num_questions):
         print('no topics')
         data = []
         prompt = self.build_prompt(
             num_questions, test.subject, None, description)
         to_create = []
-        for generated in generate_from_prompt(prompt):
+        for generated in generate_from_prompt(prompt, request.user):
             if len(to_create) >= num_questions:
                 break
             to_create.append(
@@ -335,10 +335,10 @@ class CreateQuestionsByAiView(APIView):
         # data = []
 
         if test.topics.exists():
-            gen, length = self.generate_questions_by_topics(
-                test, description, num_questions)
+            gen, length = self.generate_questions_by_topics(request,
+                test, description, num_questions )
         else:
-            gen, length = self.generate_questions_without_topics(
+            gen, length = self.generate_questions_without_topics( request,
                 test, description, num_questions)
 
         return Response({
@@ -642,6 +642,7 @@ class MockTestView(APIView):
             tests = MockTest.objects.filter(user=request.user)
             return Response({
                 'data': MockTestSerializer(tests, many=True).data,
+                'quota':{'today':tests.filter(date_created__date = timezone.now().date()).count()},
                 'status': 'success'
             }, status=status.HTTP_200_OK)
 
@@ -652,7 +653,7 @@ class MockTestView(APIView):
     def post(self, request):
         try:
             prompt = f'generate {request.data.get('numQuestions', 1)} question {request.data.get('description')}'
-            response = generate_from_prompt(prompt)
+            response = generate_from_prompt(prompt, request.user)
             questions = []
             for item in response:
                 questions.append(item)
@@ -664,6 +665,7 @@ class MockTestView(APIView):
 
             return Response({
                 'data': MockTestSerializer(data).data,
+                'quota':{'today':MockTest.objects.filter(user = request.user, date_created__date = timezone.now().date()).count()},
                 'status': 'success'
             }, status=status.HTTP_200_OK)
 

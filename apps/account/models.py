@@ -33,10 +33,14 @@ class Plan(models.Model):
         return self.user.get_full_name() + ' '+ str(self.name)
 
     def save(self,*args,**kwargs):
-        if self.name.lower() == 'basic':
-            self.price=6000
+        if self.name.lower() == 'studentlite':
+            self.price=3000
+        elif self.name.lower() == 'studentpro':
+            self.price=5000
+        elif self.name.lower() == 'basic':
+            self.price=7000
         elif self.name.lower() == 'standard':
-            self.price=9000
+            self.price=11000
         super(Plan,self).save()
 
 
