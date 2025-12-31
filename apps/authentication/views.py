@@ -246,6 +246,37 @@ class SetPassword(APIView):
 
     queryset = Security.objects.all()
     serializer_class = SecuritySerializer
+    permission_classes = ([IsAuthenticated])
+
+    def post(self, request):
+        verification_code = request.data['code']
+        # '154914'
+        try:
+            user= request.user
+            try:
+                verification = VerificationCode.objects.get(user=user)
+                if check_password(verification_code,verification.code):
+                    user.set_password(request.data['password'])
+                    user.save()
+                    verification.delete()
+                    return Response({'status':'success'},status=status.HTTP_202_ACCEPTED)
+                else:
+                    data= {'error':'Invalid verification code','status':'error'}
+                return Response(data,status=status.HTTP_202_ACCEPTED)
+
+            except ObjectDoesNotExist:
+                return Response({'status':'error','error':'Invalid code'},status=status.HTTP_404_NOT_FOUND)
+
+
+        except ObjectDoesNotExist:
+            return Response({'status':'error','error':'User not found'},status=status.HTTP_404_NOT_FOUND)
+
+
+
+class ChangePassword(APIView):
+
+    queryset = Security.objects.all()
+    serializer_class = SecuritySerializer
     authentication_classes = ()
     permission_classes = ()
 
@@ -286,7 +317,7 @@ class SetEmail(APIView):
     def post(self, request):
         verification_code = request.data['code']
         email = request.data['email']
-
+        user = request.user
         try:
             user= User.objects.get(email=email)
             return Response({'status':'error','error':'Email already taken'},status=status.HTTP_400_BAD_REQUEST)
@@ -311,22 +342,22 @@ class SetEmail(APIView):
 
 
 
-class ChangePassword(APIView):
-    permission_classes = ([IsAuthenticated])
-    queryset = Security.objects.all()
-    serializer_class = SecuritySerializer
+# class ChangePassword(APIView):
+#     permission_classes = ([IsAuthenticated])
+#     queryset = Security.objects.all()
+#     serializer_class = SecuritySerializer
 
 
-    def post(self, request):
-        try:
-            user = request.user
-            user.set_password(request.data['password'].strip())
-            user.save()
-            response = {}       
-            response['status'] = 'success'              
-            return Response(response,status=status.HTTP_202_ACCEPTED)
-        except Exception as e:
-            return Response({'status':'error','error':str(e)},status=status.HTTP_400_BAD_REQUEST)
+#     def post(self, request):
+#         try:
+#             user = request.user
+#             user.set_password(request.data['password'].strip())
+#             user.save()
+#             response = {}       
+#             response['status'] = 'success'              
+#             return Response(response,status=status.HTTP_202_ACCEPTED)
+#         except Exception as e:
+#             return Response({'status':'error','error':str(e)},status=status.HTTP_400_BAD_REQUEST)
 
 
 

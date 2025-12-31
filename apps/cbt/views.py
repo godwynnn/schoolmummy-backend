@@ -12,6 +12,31 @@ import math
 # Create your views here.
 
 
+
+def recordTestResult(user,submission:Submission):
+    if submission.test.school_class and submission.test.test_type.is_graded and submission.test.test_type.show_on_report:
+        scoreInstance, _ = Score.objects.get_or_create(
+            user=submission.user,
+            school=submission.test.school,
+            subject=submission.test.subject,
+            campus=submission.test.campus,
+            academic_cycle=submission.test.academic_cycle,
+            school_class=submission.test.school_class,
+        )
+        scores = scoreInstance.scores or {}
+        scores[submission.test.test_type.code] = submission.score
+        scoreInstance.scores = scores
+        scoreInstance.save()
+
+        report, _ = Report.objects.get_or_create(
+            user=submission.user,
+            campus=submission.test.campus,
+            school=submission.test.school,
+            academic_cycle=submission.test.academic_cycle,
+            school_class=submission.test.school_class,
+        )
+
+        report.scores.add(scoreInstance)
 class GetTopicsView(APIView):
     def get(self, request):
         try:
@@ -467,7 +492,7 @@ class TakeTestView(APIView):
                     if countdown > 0:
                         submit.countdown = countdown
                         submit.response = response
-                        # submit.score=score
+                        submit.score=score
                         submit.save()
                         data = SubmissionSerializer(submit).data
                         message = 'auto saved'
@@ -476,10 +501,10 @@ class TakeTestView(APIView):
                         submit.countdown = countdown
                         submit.is_auto_submitted = True
                         submit.response = response
-                        # submit.score = int(score)
-
+                        submit.score = int(score)
                         submit.mark_submitted()
                         submit.save()
+                        recordTestResult(submit.user, submit)
                         data = SubmissionSerializer(submit).data
                         message = 'saved'
                         auto_saved = False
@@ -496,32 +521,11 @@ class TakeTestView(APIView):
                     submit.is_user_submitted = True
                     submit.mark_submitted()
                     submit.save()
+                    recordTestResult(submit.user, submit)
                     data = SubmissionSerializer(submit).data
                     message = 'saved'
                     auto_saved = False
-                if submit.test.school_class and submit.test.test_type.is_graded and submit.test.test_type.show_on_report:
-                    scoreInstance, _ = Score.objects.get_or_create(
-                        user=submit.user,
-                        school=submit.test.school,
-                        subject=submit.test.subject,
-                        campus=submit.test.campus,
-                        academic_cycle=submit.test.academic_cycle,
-                        school_class=submit.test.school_class,
-                    )
-                    scores = scoreInstance.scores or {}
-                    scores[submit.test.test_type.code] = score
-                    scoreInstance.scores = scores
-                    scoreInstance.save()
 
-                    report, _ = Report.objects.get_or_create(
-                        user=submit.user,
-                        campus=submit.test.campus,
-                        school=submit.test.school,
-                        academic_cycle=submit.test.academic_cycle,
-                        school_class=submit.test.school_class,
-                    )
-
-                    report.scores.add(scoreInstance)
                 
                 return Response({'status':'success','data': data, 'saved': True,'message':message, 'auto_saved': auto_saved}, status=status.HTTP_200_OK)
 
