@@ -266,7 +266,7 @@ class RequestVericationCodeView(APIView):
 
     queryset = Security.objects.all()
     serializer_class = SecuritySerializer
-    permission_classes = ([IsAuthenticated])
+    permission_classes = ()
 
     def post(self,request):
         email =request.data['email']
@@ -349,7 +349,6 @@ class ChangePassword(APIView):
         verification_code = request.data['code']
         email = request.data['email']
         # '154914'
-        print(request.data)
         try:
             user= User.objects.get(email=email)
             try:
@@ -364,7 +363,7 @@ class ChangePassword(APIView):
                 return Response(data,status=status.HTTP_202_ACCEPTED)
 
             except ObjectDoesNotExist:
-                return Response({'status':'error','error':'Invalid code'},status=status.HTTP_404_NOT_FOUND)
+                return Response({'status':'error','error':'Invalid code'},status=status.HTTP_400_BAD_REQUEST)
 
 
         except ObjectDoesNotExist:
@@ -430,7 +429,7 @@ class VerifyCode(APIView):
 
     queryset = Security.objects.all()
     serializer_class = SecuritySerializer
-    permission_classes = ([IsAuthenticated])
+    permission_classes = ()
 
     def post(self, request):
         verification_code = str(request.data['code']).strip()
