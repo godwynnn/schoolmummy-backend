@@ -29,7 +29,7 @@ from django.utils import timezone
 # ------------------------------
 class Chat(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='chats',null=True,blank=True)
-    id=models.CharField(max_length=5000,editable=False,primary_key=True)
+    id=models.CharField(max_length=255,editable=False,primary_key=True)
     title = models.CharField(max_length=255, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

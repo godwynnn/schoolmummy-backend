@@ -29,7 +29,7 @@ class Migration(migrations.Migration):
         migrations.CreateModel(
             name='Chat',
             fields=[
-                ('id', models.CharField(editable=False, max_length=5000, primary_key=True, serialize=False)),
+                ('id', models.CharField(editable=False, max_length=255, primary_key=True, serialize=False)),
                 ('title', models.CharField(blank=True, max_length=255)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
