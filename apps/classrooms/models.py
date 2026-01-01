@@ -3,24 +3,24 @@ from django.db import models
 from apps.academy.models import  AcademicCycle, Campus, Lesson, Module, SchoolClass, School, Session, Subject, Topics
 from apps.authentication.models import User
 from apps.utils.uuid_generator import generate_custom_id
-
-
+from django.utils import timezone
 
 def upload_class_message_files(instance, filename):
     """ this function has to return the location to upload the file """
  
-    return os.path.join('classroom\\attachments\\'+instance.school.name+'\\', filename)
+    return os.path.join('classroom\\attachments\\'+str(timezone.now().date())+'\\', filename)
 
 
 def upload_school_assignment_files(instance, filename):
     """ this function has to return the location to upload the file """
+    folder_name = ''
  
-    return os.path.join('classroom\\attachments\\'+instance.assignment.school.name+'\\', filename)
+    return os.path.join('school\\attachments\\'+str(timezone.now().date())+'\\', filename)
 
 def upload_classroom_files(instance, filename):
     """ this function has to return the location to upload the file """
  
-    return os.path.join('classroom\\attachments\\'+instance.classroom.name+'\\', filename)
+    return os.path.join('classroom\\attachments\\'+str(timezone.now().date())+'\\', filename)
 
 
 

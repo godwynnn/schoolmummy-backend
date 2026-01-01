@@ -107,8 +107,8 @@ class Submission(models.Model):
     class Meta:
         ordering = ['-date_time_started']
 
-    def __str__(self):
-        return f"{self.user.username} - {self.test.subject}"
+    # def __str__(self):
+    #     return f"{self.user.username} - {self.test.subject}"
 
     def mark_submitted(self, auto=False):
         """Mark submission as completed."""

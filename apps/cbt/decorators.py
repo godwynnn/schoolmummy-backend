@@ -4,7 +4,7 @@ from functools import wraps
 from .models import *
 
 
-def IsParticipant(view_func):
+def IsParticipant_and_submit_check(view_func):
     def wrapper_func(self,request,*args,**kwargs):
         try:
             

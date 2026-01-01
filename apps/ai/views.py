@@ -186,7 +186,7 @@ class AIPerformanceReportView(APIView):
     Return ONLY the JSON object.
     """
 
-            res, raw_response = generate_Analytics_report(prompt)
+            res, raw_response = generate_analytics_report(prompt, request.user)
 
             return Response(
                 {
@@ -300,7 +300,7 @@ class AiAssistanceView(APIView):
         text=request.data.get('prompt')
         try:
             prompt= f'{text}. Write not more than 200 words. You can insert paragraphs with new line character'
-            res, raw_reponse=ai_assistance(prompt)
+            res, raw_reponse=ai_assistance(prompt, request.user)
             return Response({
                 'data': res,
                 'status':'success'

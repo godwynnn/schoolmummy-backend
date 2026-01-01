@@ -19,7 +19,6 @@ import secrets
 import string
 from django.utils.decorators import method_decorator
 from social_django.utils import psa
-from django.conf import settings
 
 
 def getUserData(request):
@@ -31,99 +30,168 @@ def getUserData(request):
     return serialized_user
 
 
-class CustomTokenObtainPairView(TokenObtainPairView, APIView):
+class CustomTokenObtainPairView(TokenObtainPairView):
     def post(self, request, *args, **kwargs):
         try:
-            email = str(request.data["email"]).lower().strip()
-            password = str(request.data["password"]).strip()
+            email = str(request.data.get("email", "")).lower().strip()
+            password = str(request.data.get("password", "")).strip()
+
+            if not email or not password:
+                return Response(
+                    {"status": "error", "error": "Email and password required"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
             try:
-                user = User.objects.get(email = email,is_deleted = False)
+                user = User.objects.get(is_deleted=False, email=email)
             except ObjectDoesNotExist:
                 try:
-                    user = User.objects.get(username=email, is_deleted=False)
+                    user = User.objects.get(is_deleted=False, username=email)
                 except ObjectDoesNotExist:
-                    print('Here')
-                    return Response({'status':'error','error':'Invalid credentials'},status=status.HTTP_404_NOT_FOUND)
-         
-            
-            if check_password(password,user.password):
-                # request_data = 
-                if not user.is_active: 
-                    return Response({'status':'success','in_active':True,'user':UserSerializer(user,many=False).data},status=status.HTTP_200_OK)
-                # request.data['email'] = user.email
-                request.data['email'] = user.email
-                response = super().post(request, *args, **kwargs)
-                
-                user = authenticate(request, email=user.email, password=password)
-                # login(request, user)
-                login(request, user,backend=settings.AUTHENTICATION_BACKENDS[-1])
-                tokens = response.data
-                access_token = tokens['access']
-                refresh_token = tokens['refresh']
-                res = Response()
-                res.data = {}
-                res.data['status'] = 'success'
-                res.data['user'] = UserSerializer(user,many=False).data
-                res.data['access_token']=access_token
-                res.data['refresh_token']=refresh_token
-                res.data['tokens']={'access_token':access_token,'refresh_token':refresh_token}
-                res.set_cookie(
-                    key='access_token',
-                    value=str(access_token),
-                    httponly=True,
-                    secure=True,
-                    samesite='None',
-                    path='/'
+                    return Response(
+                        {"status": "error", "error": "Invalid credentials"},
+                        status=status.HTTP_401_UNAUTHORIZED,
+                    )
+
+            if not user.check_password(password):
+                return Response(
+                    {"status": "error", "error": "Invalid credentials"},
+                    status=status.HTTP_401_UNAUTHORIZED,
                 )
 
-                res.set_cookie(
-                    key='refresh_token',
-                    value=str(refresh_token),
-                    httponly=True,
-                    secure=True,
-                    samesite='None',
-                    path='/'
+            if not user.is_active:
+                return Response(
+                    {
+                        "status": "success",
+                        "in_active": True,
+                        "user": UserSerializer(user).data,
+                    },
+                    status=status.HTTP_200_OK,
                 )
-                # res.data.update(tokens)
-                return res
-            
-            return Response({'status':'error','error':'Invalid credentials'},status=status.HTTP_404_NOT_FOUND)
 
-        except Exception as e:
+            # Let SimpleJWT generate tokens
+            request.data["email"] = user.email
+            jwt_response = super().post(request, *args, **kwargs)
 
-            return Response({'status':'error','error':str(e)},status=status.HTTP_409_CONFLICT)
-        
-class CustomTokenRefreshView(TokenRefreshView, APIView):
-    def post(self, request, *args, **kwargs):
-        try:
-            refresh_token = request.COOKIES.get('refresh_token')
-            pre_access_token = request.COOKIES.get('access_token')
-            request.data['refresh'] = refresh_token
+            tokens = jwt_response.data
+            access_token = tokens["access"]
+            refresh_token = tokens["refresh"]
 
-            response = super().post(request, *args, **kwargs)
-            
-            tokens = response.data
-            access_token = tokens['access']
-            res = Response()
+            # Authenticate ONCE for session usage (React app)
+            authenticated_user = authenticate(
+                request,
+                email=user.email,
+                password=password,
+            )
 
-            res.data = {'refreshed': True}
+            if authenticated_user:
+                login(
+                    request,
+                    authenticated_user,
+                    backend="django.contrib.auth.backends.ModelBackend",
+                )
 
+            res = Response(
+                {
+                    "status": "success",
+                    "user": UserSerializer(user).data,
+                    "tokens": {
+                        "access_token": access_token,
+                        "refresh_token": refresh_token,
+                    },
+                },
+                status=status.HTTP_200_OK,
+            )
+
+            # HTTP-only cookies for web
             res.set_cookie(
-                key='access_token',
+                key="access_token",
                 value=str(access_token),
                 httponly=True,
                 secure=True,
-                samesite='None',
-                path='/'
+                samesite="None",
+                path="/",
             )
-            # res.data.update(tokens)
-            login(request, request.user)
+
+            res.set_cookie(
+                key="refresh_token",
+                value=str(refresh_token),
+                httponly=True,
+                secure=True,
+                samesite="None",
+                path="/",
+            )
+
             return res
 
         except Exception as e:
-            print('failed',e)
-            return Response({'refreshed': False,'error':str(e),'status':'error'},status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"status": "error", "error": str(e)},
+                status=status.HTTP_409_CONFLICT,
+            )
 
+
+
+class CustomTokenRefreshView(TokenRefreshView):
+    def post(self, request, *args, **kwargs):
+        try:
+            refresh_token = request.COOKIES.get("refresh_token")
+
+            if not refresh_token:
+                return Response(
+                    {
+                        "status": "error",
+                        "refreshed": False,
+                        "error": "Refresh token missing",
+                    },
+                    status=status.HTTP_401_UNAUTHORIZED,
+                )
+
+            # Inject refresh token for SimpleJWT
+            request.data["refresh"] = refresh_token
+
+            response = super().post(request, *args, **kwargs)
+
+            access_token = response.data.get("access")
+
+            if not access_token:
+                return Response(
+                    {
+                        "status": "error",
+                        "refreshed": False,
+                        "error": "Token refresh failed",
+                    },
+                    status=status.HTTP_401_UNAUTHORIZED,
+                )
+
+            res = Response(
+                {
+                    "status": "success",
+                    "refreshed": True,
+                },
+                status=status.HTTP_200_OK,
+            )
+
+            res.set_cookie(
+                key="access_token",
+                value=str(access_token),
+                httponly=True,
+                secure=True,
+                samesite="None",
+                path="/",
+            )
+
+            return res
+
+        except Exception as e:
+            return Response(
+                {
+                    "status": "error",
+                    "refreshed": False,
+                    "error": str(e),
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
 @method_decorator(ensure_csrf_cookie,'get')
 class SetCSRFCookie(APIView):
@@ -198,8 +266,7 @@ class RequestVericationCodeView(APIView):
 
     queryset = Security.objects.all()
     serializer_class = SecuritySerializer
-    authentication_classes = ()
-    permission_classes = ()
+    permission_classes = ([IsAuthenticated])
 
     def post(self,request):
         email =request.data['email']
@@ -244,8 +311,6 @@ class ChangeUsername(APIView):
 
 class SetPassword(APIView):
 
-    queryset = Security.objects.all()
-    serializer_class = SecuritySerializer
     permission_classes = ([IsAuthenticated])
 
     def post(self, request):
@@ -259,10 +324,10 @@ class SetPassword(APIView):
                     user.set_password(request.data['password'])
                     user.save()
                     verification.delete()
-                    return Response({'status':'success'},status=status.HTTP_202_ACCEPTED)
+                    return Response({'status':'success'},status=status.HTTP_200_OK)
                 else:
                     data= {'error':'Invalid verification code','status':'error'}
-                return Response(data,status=status.HTTP_202_ACCEPTED)
+                return Response(data,status=status.HTTP_404_NOT_FOUND)
 
             except ObjectDoesNotExist:
                 return Response({'status':'error','error':'Invalid code'},status=status.HTTP_404_NOT_FOUND)
@@ -365,8 +430,7 @@ class VerifyCode(APIView):
 
     queryset = Security.objects.all()
     serializer_class = SecuritySerializer
-    authentication_classes = ()
-    permission_classes = ()
+    permission_classes = ([IsAuthenticated])
 
     def post(self, request):
         verification_code = str(request.data['code']).strip()
@@ -375,10 +439,15 @@ class VerifyCode(APIView):
         try:
             user= User.objects.get(email=email)
             try:
-                code = VerificationCode.objects.get(user=user)
-                if check_password(verification_code,code.code):
-                    return Response({'status':'success'},status=status.HTTP_202_ACCEPTED)
-
+                codes = VerificationCode.objects.filter(user=user)
+                if codes.count() > 1:
+                    codes.delete()
+                    return Response({'error':'Security check failed. Request for new code','status':'error'},status=status.HTTP_404_NOT_FOUND)
+                elif codes.count() == 1:
+                    if check_password(verification_code,codes[0].code):
+                        return Response({'status':'success'},status=status.HTTP_200_OK)
+                    else:
+                        return Response({'error':'Invalid verification code','status':'error'},status=status.HTTP_404_NOT_FOUND)
                 else:
                     return Response({'error':'Invalid verification code','status':'error'},status=status.HTTP_404_NOT_FOUND)
             except ObjectDoesNotExist:

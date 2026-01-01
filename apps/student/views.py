@@ -949,7 +949,6 @@ class SubmitAssignmentAPIView(APIView):
             submission_serializer = AssignmentSubmissionSerializer(data= request.data,partial = True)
             if submission_serializer.is_valid():
                 assignment_submission = submission_serializer.save(user=request.user)
-                print(request.data)
                 serializer = AssignmentSerializer(assignment_submission.assignment, context={'request':request})
                 return Response({"status": "success", "assignment": serializer.data})
             else:
@@ -957,7 +956,7 @@ class SubmitAssignmentAPIView(APIView):
 
         except Exception as e:
             print(e)
-            return Response({"status": "error", "error": str(e)}, status=status.HTTP_404_NOT_FOUND)
+            return Response({"status": "error", "error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 
 
