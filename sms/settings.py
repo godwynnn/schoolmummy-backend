@@ -34,6 +34,7 @@ ENV = config('ENV')
 
 ALLOWED_HOSTS = [
     config('ALLOWED_HOST'),
+    "api.schoolmummy.com",
     '127.0.0.1',
     'localhost',
     'ln7c3tgm-8000.uks1.devtunnels.ms'
