@@ -47,10 +47,12 @@ CSRF_TRUSTED_ORIGINS = [
      'https://127.0.0.1:5173','https://localhost:5173',
    'wss://ln7c3tgm-8000.uks1.devtunnels.ms','ws://127.0.0.1:8000',
 "https://test-app.schoolmummy.com",
+"https://schoolmummy.com",
 ]
 
 CORS_ALLOWED_ORIGINS = [
     "https://test-app.schoolmummy.com",
+    "https://schoolmummy.com",
     "https://localhost:5173",
 'https://127.0.0.1:5173',
    f'wss://{config('ALLOWED_FRONTEND')}',
