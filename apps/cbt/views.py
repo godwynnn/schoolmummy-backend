@@ -530,12 +530,7 @@ class TakeTestView(APIView):
                         submit.countdown = countdown
                         submit.is_auto_submitted = True
                         submit.response = response
-<<<<<<< HEAD
                         submit.score = int(score)
-=======
-                        submit.score = score
-
->>>>>>> d47a6f41f4a81f93f658b2319cd7c90f6bdcdc2d
                         submit.mark_submitted()
                         submit.save()
                         recordTestResult(submit.user, submit)
@@ -560,15 +555,10 @@ class TakeTestView(APIView):
                     data = SubmissionSerializer(submit).data
                     message = 'saved'
                     auto_saved = False
-<<<<<<< HEAD
-
-                
-=======
                     createStudentReport(submit=submit,score=score)
                    
                     
                     
->>>>>>> d47a6f41f4a81f93f658b2319cd7c90f6bdcdc2d
                 return Response({'status':'success','data': data, 'saved': True,'message':message, 'auto_saved': auto_saved}, status=status.HTTP_200_OK)
 
             except Submission.DoesNotExist:
