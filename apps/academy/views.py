@@ -779,6 +779,16 @@ class TeacherProfessional(APIView):
 # ---------------------------------------------------------
 # Student reports / report endpoints (merged)
 # ---------------------------------------------------------
+class VerifyStudentReportView(APIView):
+    def get(self, request):
+        # teacher view of student's reports
+        try:
+            report = ReportSerializer(Report.objects.get(id=request.GET.get('report_id'))).data
+            return Response({'status': 'success', 'data': report}, status=status.HTTP_200_OK)
+        except ObjectDoesNotExist:
+            return Response({'status': 'error', 'error': 'student not found'}, status=status.HTTP_404_NOT_FOUND)
+        
+
 class StudentReportsView(APIView):
     permission_classes = ([IsAuthenticated])
 

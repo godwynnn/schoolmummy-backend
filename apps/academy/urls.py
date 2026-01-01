@@ -12,7 +12,7 @@ from .views import (
     StudentReportsView, StudentReportEditView,
     RolloverView,
     ManualPromotionView, PromotionHistoryView,
-    GenerateReportView, GenerateReportsForTermView, RankingsView,OrganizationView, TestTypesView, UpdateSchoolSlugView
+    GenerateReportView, GenerateReportsForTermView, RankingsView,OrganizationView, TestTypesView, UpdateSchoolSlugView, VerifyStudentReportView
 )
 from django.conf import settings
 from django.conf.urls.static import static
@@ -51,7 +51,8 @@ urlpatterns = [
     path('teacher/make-revoke-admin',MakeRevokeSchoolAdmin.as_view(), name="make-admin-campus"),
     path('assign-class',AssignTeacherToClass.as_view(), name="assign-teacher-class"),
     path('teacher-professional',TeacherProfessional.as_view(), name="teacher-professional"),
-    path('student/reports',StudentReportsView.as_view(), name="student-reports"),
+    path('student/reports',StudentReportsView.as_view()),
+    path('verify-report',VerifyStudentReportView.as_view()),
     path('student/report/edit',StudentReportEditView.as_view(), name="student-report-edit"),
     path('school-campus-teachers',SchoolCampusTeachersView.as_view(), name="school-campus-teachers"),
     path('teacher-school-campus-profile',TeacherSchoolCampusProfileView.as_view(), name="teacher-school-campus-profile"),
