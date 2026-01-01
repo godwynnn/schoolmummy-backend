@@ -9,32 +9,61 @@ from django.core.mail import EmailMessage, get_connection
 from django.conf import settings
 
 
-def send(subject, recipient_list, message, from_email):
+import threading
+from django.core.mail import EmailMessage, get_connection
+from django.conf import settings
+
+def send(subject, recipient_list, message, from_email, sender_name="SchoolMummy Team"):
+    """
+    Sends an email via SMTP with a custom sender name.
+    
+    Args:
+        subject (str): Email subject
+        recipient_list (list): List of recipient emails
+        message (str): HTML message body
+        from_email (str): Email address
+        sender_name (str, optional): Display name for sender. Defaults to "SchoolMummy Team"
+    """
     with get_connection(
         host=settings.RESEND_SMTP_HOST,
         port=settings.RESEND_SMTP_PORT,
         username=settings.RESEND_SMTP_USERNAME,
         password=settings.RESEND_API_KEY,
         use_tls=True,
-        ) as connection:
-            r = EmailMessage(
-                  subject=subject,
-                  body=message,
-                  to=recipient_list,
-                  from_email=from_email,
-                  connection=connection)
-            r.content_subtype = 'html'
-            r.send()
-    print('Sent')
+    ) as connection:
+        # Format sender with name
+        display_from = f"{sender_name} <{from_email}>"
+        
+        email = EmailMessage(
+            subject=subject,
+            body=message,
+            to=recipient_list,
+            from_email=display_from,
+            connection=connection
+        )
+        email.content_subtype = 'html'
+        email.send()
+
+    print(f"Sent to {recipient_list} from {display_from}")
     return True
 
-def resend_sendmail(subject,recipient_list,message):
 
-    subject = subject
-    recipient_list = recipient_list
+def resend_sendmail(subject, recipient_list, message, sender_name="SchoolMummy Team"):
+    """
+    Starts a thread to send email asynchronously.
+    
+    Args:
+        subject (str): Email subject
+        recipient_list (list): List of recipient emails
+        message (str): HTML message body
+        sender_name (str, optional): Display name for sender. Defaults to "SchoolMummy Team"
+    """
     from_email = "team@schoolmummy.com"
-    message = message
-    threading.Thread(target=send,args=(subject,recipient_list, message,from_email)).start()   
+    threading.Thread(
+        target=send,
+        args=(subject, recipient_list, message, from_email, sender_name)
+    ).start()
+
 
 
 

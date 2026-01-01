@@ -222,7 +222,7 @@ class AssignmentListCreateAPIView(APIView):
             )
 
     def put(self, request, *args, **kwargs):
-        assignment_id = request.data["id"]
+        assignment_id = request.data["assignment_id"]
         school_id = request.data["school"]
         campus_id = request.data["campus"]
         class_id = request.data["school_class"]
@@ -260,6 +260,73 @@ class AssignmentListCreateAPIView(APIView):
             {"status": "error", "error": str(serializer.errors)},
             status=status.HTTP_400_BAD_REQUEST,
         )
+
+
+class ClassroomAssignmentListCreateAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        classroom_id = request.GET.get('classroom_id')
+        assignments = Assignment.objects.filter(
+            classroom=classroom_id).order_by('due_date')
+        serializer = AssignmentSerializer(assignments, many=True).data
+        classroom = ClassroomSerializer(
+            Classroom.objects.get(id=classroom_id)).data
+        return Response({"status": "success", "assignments": serializer, 'classroom': classroom}, status=status.HTTP_200_OK)
+
+    def post(self, request):
+        user = request.user
+        serializer = AssignmentSerializer(data=request.data, partial = True)
+
+        if serializer.is_valid():
+            serializer.save(user = request.user)
+            return Response(
+                {"status": "success", "data": serializer.data},
+                status=status.HTTP_201_CREATED
+            )
+        else:
+            return Response(
+                {"status": "error", "error": str(serializer.errors)},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+    def put(self, request, *args, **kwargs):
+        assignment_id = request.data["assignment_id"]
+        classroom_id = request.data["classroom_id"]
+
+        if not assignment_id:
+            return Response(
+                {"status": "error", "error": "assignment_id is required"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            assignment = Assignment.objects.get(
+                id=assignment_id,
+                classroom=classroom_id,
+            )
+        except Assignment.DoesNotExist:
+            return Response(
+                {"status": "error", "error": "Assignment not found"},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        serializer = AssignmentSerializer(
+            assignment, data=request.data, partial=True
+        )
+
+        if serializer.is_valid():
+            serializer.save()
+            return Response(
+                {"status": "success", "data": serializer.data},
+                status=status.HTTP_200_OK,
+            )
+        return Response(
+            {"status": "error", "error": str(serializer.errors)},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+
 
 class LessonListCreateAPIView(APIView):
     permission_classes = [IsAuthenticated]

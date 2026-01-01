@@ -18,7 +18,8 @@ urlpatterns = [
 
     # path('classroom-assigments', cviews.ClassroomAssignmentsView.as_view(),
     #      name='classroom_assignments'),
-  path("assignments", cviews.AssignmentListCreateAPIView.as_view(), name="assignment-list-create"),
+  path("school/assignments", cviews.AssignmentListCreateAPIView.as_view(), name="assignment-list-create"),
+  path("assignments", cviews.ClassroomAssignmentListCreateAPIView.as_view(), name="assignment-list-create"),
   path("lessons", cviews.LessonListCreateAPIView.as_view()),
   path("topics", cviews.TopicListCreateAPIView.as_view()),
   path("modules", cviews.ModuleListCreateAPIView.as_view()),

@@ -960,7 +960,7 @@ class AssignmentListCreateAPIView(APIView):
             assignments = assignments.filter(campus = campus_id)
         assignments = assignments.order_by('due_date')
         serializer = AssignmentSerializer(assignments, many=True).data
-        return Response({"status": "success", "assignments": serializer, }, status=status.HTTP_200_OK)
+        return Response({"status": "success", "data": serializer, }, status=status.HTTP_200_OK)
 
     def post(self, request):
         user = request.user
@@ -968,7 +968,8 @@ class AssignmentListCreateAPIView(APIView):
 
         if serializer.is_valid():
             serializer.save(user=request.user)
-            return self.get(request)
+            return Response({"status": "success", "data": serializer.data, }, status=status.HTTP_200_OK)
+
         else:
             return Response(
                 {"status": "error", "error": str(serializer.errors)},
@@ -1007,7 +1008,7 @@ class AssignmentListCreateAPIView(APIView):
         if serializer.is_valid():
             serializer.save()
             return Response(
-                {"status": "success", "assignment": serializer.data},
+                {"status": "success", "data": serializer.data},
                 status=status.HTTP_200_OK,
             )
         return Response(
