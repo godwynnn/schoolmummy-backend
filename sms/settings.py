@@ -28,7 +28,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = config('SECRET_KEY')
 
 SECRET_KEY = config('SECRET_KEY')
-DEBUG = bool(config('DEBUG'))
+DEBUG = bool(int(config('DEBUG')))
 ENV = config('ENV')
 
 

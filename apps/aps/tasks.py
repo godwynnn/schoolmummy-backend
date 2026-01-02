@@ -310,7 +310,7 @@ def send_unpaid_invoice_reminders():
     invoices = Invoice.objects.filter(
         is_paid=False,
         is_reminder_sent=False,
-        created_at__date__lte=reminder_threshold,
+        date_time_added__date__lte=reminder_threshold,
     )
 
     for invoice in invoices:
