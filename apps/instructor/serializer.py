@@ -42,6 +42,8 @@ class SchoolSerializer(serializers.ModelSerializer):
         if plans:
             plan = plans.last()
             plan = PlanSerializer(plan,many=False).data
+        else:
+            plan = {'name':'free'}
         representation['plan'] = plan
         representation['unpaid_invoices'] = Invoice.objects.filter(user=instance.user,expiry_date__lte=timezone.now().date()).filter(Q(payment__is_paid = False) | Q(payment=None)).exists()
         return representation
