@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Invoice Payment Reminder</title>
+</head>
+<body style="margin:0; padding:0; font-family: Arial, sans-serif; background-color:#f6f8fb;">
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f6f8fb">
+    <tr>
+      <td align="center">
+        <table width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="border-collapse:collapse; margin-top:20px;">
+          
+          <!-- Header -->
+          <tr>
+            <td bgcolor="#0d9488" style="padding:20px; text-align:center; color:#ffffff; font-size:24px; font-weight:bold;">
+              Payment Reminder
+            </td>
+          </tr>
+
+          <!-- Content -->
+          <tr>
+            <td style="padding:30px; color:#333333; font-size:14px; line-height:20px;">
+              <p>Hello {{ user.first_name|default:"there" }},</p>
+
+              <p>
+                This is a friendly reminder that the invoice below has not yet been paid.
+                If you have already made payment, please disregard this message.
+              </p>
+
+              <!-- Invoice Box -->
+              <table width="100%" cellpadding="10" cellspacing="0" border="0" bgcolor="#f9fafc" style="border:1px solid #e5e7eb; border-collapse:collapse; margin:20px 0;">
+                <tr>
+                  <td><strong>Invoice Period:</strong></td>
+                  <td>{{ invoice.purpose }}</td>
+                </tr>
+                <tr>
+                  <td><strong>Amount Due:</strong></td>
+                  <td>₦{{ invoice.amount|intcomma }}</td>
+                </tr>
+                <tr>
+                  <td><strong>Invoice Date:</strong></td>
+                  <td>{{ invoice.created_at|date:"d M Y" }}</td>
+                </tr>
+                <tr>
+                  <td><strong>Status:</strong></td>
+                  <td>Unpaid</td>
+                </tr>
+              </table>
+
+              <p>
+                To complete your payment, please click the button below:
+              </p>
+
+              <p style="text-align:center; margin:20px 0;">
+                <a href="{{ invoice_url }}" style="background-color:#0d9488; color:#ffffff; padding:12px 20px; text-decoration:none; font-weight:bold; border-radius:4px; display:inline-block;">
+                  Pay Invoice
+                </a>
+              </p>
+
+              <p>
+                If you have any questions or require assistance, feel free to contact our support team.
+              </p>
+
+              <p>
+                Thank you for choosing SchoolMummy.<br>
+                <strong>SchoolMummy Team</strong>
+              </p>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td bgcolor="#f1f3f6" style="padding:20px; text-align:center; font-size:12px; color:#777777;">
+              &copy; {{ year }} SchoolMummy. All rights reserved.
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

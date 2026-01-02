@@ -225,7 +225,7 @@ class Invoice(models.Model):
     is_used = models.BooleanField(default=False)
     expire_notification_sent = models.BooleanField(default=False)
     date_time_added = models.DateTimeField(default=timezone.now)
-
+    is_reminder_sent = models.BooleanField(default=False)
 
     def __str__(self):
         return f"{self.user} - {self.start_date} to {self.expiry_date}"
@@ -383,3 +383,5 @@ class PartnerCommisions(models.Model):
                     exist = False
                     break
         super(PartnerCommisions,self).save()
+
+

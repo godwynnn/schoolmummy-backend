@@ -3,6 +3,7 @@ from django.conf import settings
 from apscheduler.schedulers.background import BackgroundScheduler
 
 from apps.aps.tasks import (
+    send_unpaid_invoice_reminders,
     update_user_subscription_status,
     CreateInvoices,
 )
@@ -44,7 +45,16 @@ def start_scheduler():
             max_instances=1,
             coalesce=True,
         )
-
+        
+        scheduler.add_job(
+            send_unpaid_invoice_reminders,
+            trigger="interval",
+            minutes=0.5,
+            id="send_invoice_reminders_dev",
+            replace_existing=True,
+            max_instances=1,
+            coalesce=True,
+        )
         logger.info("APScheduler started in DEVELOPMENT mode (interval triggers).")
 
     else:
@@ -74,6 +84,16 @@ def start_scheduler():
             coalesce=True,
         )
 
+        scheduler.add_job(
+            send_unpaid_invoice_reminders,
+            trigger="cron",
+            hour=6,
+            minute=0,
+            id="send_invoice_reminders_prod",
+            replace_existing=True,
+            max_instances=1,
+            coalesce=True,
+        )
         logger.info("APScheduler started in PRODUCTION mode (cron triggers).")
 
     scheduler.start()

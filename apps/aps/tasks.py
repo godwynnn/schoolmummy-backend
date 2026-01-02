@@ -18,6 +18,8 @@ from apps.email.email_sender import sendmail
 from apps.pay.models import Invoice
 from .threads import TaskRunner
 
+from django.conf import settings
+
 
 # === PAYSTACK CONFIG ===
 ENV = config("ENV", default="dev")
@@ -34,11 +36,18 @@ paystack = Paystack(secret_key=PAYSTACK_SECRET_KEY)
 BLUEMAX_ACADEMY_TEXT = "Bluemax Academy"
 
 
-from django.conf import settings
-from django.template.loader import render_to_string
-from django.utils import timezone
-from datetime import timedelta
-import threading
+def end_of_month(d: date) -> date:
+    return date(d.year, d.month, calendar.monthrange(d.year, d.month)[1])
+
+
+def start_of_month(d: date) -> date:
+    return date(d.year, d.month, 1)
+
+
+def last_completed_month_end(today: date) -> date:
+    first_of_this_month = today.replace(day=1)
+    return first_of_this_month - timedelta(days=1)
+
 
 def create_invoice_and_notify(*, user, purpose, amount, start_date, expiry_date):
     invoice = Invoice.objects.create(
@@ -159,93 +168,98 @@ class SendScheduledEmail:
 
 class CreateInvoices:
     """
-    Creates invoices for all users based on their plan history and billing cycles.
-    Handles partial first month and full subsequent months.
+    Creates invoices strictly for USED periods only.
+    Billing is backward-looking and never generates future invoices.
     """
 
     def __init__(self):
-        print("Creating Invoices")
+        print("Creating Invoices (Backward Billing)")
         TaskRunner(self.task).start()
 
     def task(self, **kwargs):
         today = timezone.now().date()
+        billing_ceiling = last_completed_month_end(today)
 
         for user in User.objects.all():
-            plan_changes = Plan.objects.filter(user=user).order_by("date_time_added")
-            if not plan_changes.exists():
+            plans = (
+                Plan.objects
+                .filter(user=user)
+                .order_by("date_time_added")
+            )
+
+            if not plans.exists():
                 continue
 
-            # Process each plan
-            for i, plan in enumerate(plan_changes):
+            for idx, plan in enumerate(plans):
                 plan_start = plan.date_time_added.date()
-                next_change_date = (
-                    plan_changes[i + 1].date_time_added.date() if i + 1 < plan_changes.count() else None
+
+                next_plan_start = (
+                    plans[idx + 1].date_time_added.date()
+                    if idx + 1 < plans.count()
+                    else None
                 )
 
-                # Determine invoice start date
-                # First invoice should be from subscription start if no invoice exists
-                first_month_start = plan_start
-                first_month_end = date(plan_start.year, plan_start.month, calendar.monthrange(plan_start.year, plan_start.month)[1])
+                plan_end = min(
+                    billing_ceiling,
+                    next_plan_start - timedelta(days=1)
+                    if next_plan_start else billing_ceiling
+                )
 
-                existing_invoice = Invoice.objects.filter(
+                if plan_start > plan_end:
+                    continue
+
+                # ---- FIRST (PARTIAL) MONTH ----
+                first_month_end = end_of_month(plan_start)
+                first_invoice_end = min(first_month_end, plan_end)
+
+                if not Invoice.objects.filter(
                     user=user,
-                    start_date__lte=first_month_end,
-                    expiry_date__gte=first_month_start
-                ).exists()
+                    start_date=plan_start,
+                    expiry_date=first_invoice_end,
+                ).exists():
 
-                if not existing_invoice:
-                    # Compute prorated amount
-                    days_in_month = (first_month_end - date(plan_start.year, plan_start.month, 1)).days + 1
-                    days_used = (first_month_end - plan_start).days + 1
+                    days_in_month = calendar.monthrange(
+                        plan_start.year,
+                        plan_start.month
+                    )[1]
+
+                    days_used = (first_invoice_end - plan_start).days + 1
                     daily_rate = plan.price / days_in_month
                     amount = round(daily_rate * days_used, 2)
 
                     create_invoice_and_notify(
                         user=user,
-                        purpose=f"{first_month_start.strftime('%d %b %Y')} – {first_month_end.strftime('%d %b %Y')} | {plan.name}",
+                        purpose=f"{plan_start:%d %b %Y} – {first_invoice_end:%d %b %Y} | {plan.name}",
                         amount=amount,
-                        start_date=first_month_start,
-                        expiry_date=first_month_end,
+                        start_date=plan_start,
+                        expiry_date=first_invoice_end,
                     )
 
-                # Now create invoices for full months after the first month
-                current_year = first_month_end.year
-                current_month = first_month_end.month
+                # ---- FULL MONTHS ----
+                cursor = start_of_month(first_month_end + timedelta(days=1))
 
-                while True:
-                    # move to next month
-                    if current_month == 12:
-                        current_month = 1
-                        current_year += 1
-                    else:
-                        current_month += 1
+                while cursor <= plan_end:
+                    month_start = cursor
+                    month_end = end_of_month(cursor)
 
-                    # Don't go beyond last completed month
-                    if date(current_year, current_month, 1) >= today.replace(day=1):
+                    if month_end > plan_end:
                         break
 
-                    month_start = date(current_year, current_month, 1)
-                    last_day = calendar.monthrange(current_year, current_month)[1]
-                    month_end = date(current_year, current_month, last_day)
-
-                    # Check if invoice exists
-                    if Invoice.objects.filter(user=user, start_date=month_start, expiry_date=month_end).exists():
-                        continue
-
-                    # Compute amount for full month
-                    amount = round(plan.price, 2)  # full month
-
-                    create_invoice_and_notify(
+                    if not Invoice.objects.filter(
                         user=user,
-                        purpose=f"{month_start.strftime('%d %b %Y')} – {month_end.strftime('%d %b %Y')} | {plan.name}",
-                        amount=amount,
                         start_date=month_start,
                         expiry_date=month_end,
-                    )
+                    ).exists():
 
-                    # Stop if next_change_date exists and we reach that month
-                    if next_change_date and month_end >= next_change_date - timedelta(days=1):
-                        break
+                        create_invoice_and_notify(
+                            user=user,
+                            purpose=f"{month_start:%d %b %Y} – {month_end:%d %b %Y} | {plan.name}",
+                            amount=round(plan.price, 2),
+                            start_date=month_start,
+                            expiry_date=month_end,
+                        )
+
+                    cursor = start_of_month(month_end + timedelta(days=1))
 
 
 
@@ -263,3 +277,43 @@ def update_user_subscription_status():
         invoice.is_active = False
         invoice.is_expired = True
         invoice.save(update_fields=["is_active", "is_expired"])
+
+
+def send_invoice_reminder(invoice):
+    context = {
+        "user": invoice.user,
+        "invoice": invoice,
+        "invoice_url": f"{settings.HOST_URL}/pay/make-payment/{invoice.id}",
+        "year": timezone.now().year,
+    }
+
+    message = render_to_string("aps/invoice_reminder.html", context)
+    subject = "Payment Reminder - SchoolMummy"
+
+    threading.Thread(
+        target=resend_sendmail,
+        args=(subject, [invoice.user.email], message),
+        daemon=True,
+    ).start()
+
+
+def send_unpaid_invoice_reminders():
+    """
+    Sends reminder emails for unpaid invoices older than 7 days.
+    Ensures no invoice is missed even if the scheduler was down.
+    """
+    print("Sending unpaid invoice reminders...")
+    today = timezone.now().date()
+    reminder_threshold = today - timedelta(days=7)
+
+    # Get all unpaid invoices older than 7 days that haven't been reminded yet
+    invoices = Invoice.objects.filter(
+        is_paid=False,
+        is_reminder_sent=False,
+        created_at__date__lte=reminder_threshold,
+    )
+
+    for invoice in invoices:
+        send_invoice_reminder(invoice)
+        invoice.is_reminder_sent = True
+        invoice.save(update_fields=["is_reminder_sent"])

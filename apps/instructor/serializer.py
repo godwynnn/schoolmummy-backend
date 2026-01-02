@@ -1,3 +1,4 @@
+from datetime import timedelta
 from apps.academy.serializers import AcademicCyleSerializer, FacultySerializer, TestTypeSerializer
 from apps.classrooms.serializers import ClassroomSerializer
 from apps.student.serializers import AcademicCycleSerializer
@@ -45,7 +46,13 @@ class SchoolSerializer(serializers.ModelSerializer):
         else:
             plan = {'name':'free'}
         representation['plan'] = plan
-        representation['unpaid_invoices'] = Invoice.objects.filter(user=instance.user,expiry_date__lte=timezone.now().date()).filter(Q(payment__is_paid = False) | Q(payment=None)).exists()
+        seven_days_ago = timezone.now().date() - timedelta(days=7)
+        representation['unpaid_invoices'] = Invoice.objects.filter(
+            user=instance.user,
+            expiry_date__lte=seven_days_ago
+        ).filter(
+            Q(payment__is_paid=False) | Q(payment=None)
+        ).exists()
         return representation
     
 
