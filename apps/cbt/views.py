@@ -737,6 +737,7 @@ class MockTestsDetailView(APIView):
         try:
             test = MockTest.objects.get(user=request.user, id=id)
             test.score = int(score)
+            test.is_submitted=True
             test.save()
             return Response({
                 'data': MockTestSerializer(test).data,
