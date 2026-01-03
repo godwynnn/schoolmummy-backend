@@ -1,0 +1,77 @@
+
+
+{% for message in messages %}
+{% if message.user != user %}
+<div>
+<div class="uk-width-3-4">
+    <div class="uk-child-width-expand uk-grid-small pe-5 uk-grid uk-width-1-1 m-0" uk-grid>
+        <div class="m-0 p-1 uk-width-1-6">
+            <div class="uk-text-right">
+                <button style="height: 40px;width: 40px;"
+                    class="btn p-0 rounded-circle bg-light btn-light">
+                    {% if message.user.avatar %}
+                    <img src="{{message.user.avatar.url}}" alt="" class="rounded-circle border">
+                    {% else %}
+                    <span class="uk-text-bold text-primary"
+                        style="font-size: 18px;">{{message.user.first_name.0}}</span>
+                    {% endif %}
+
+                </button>
+
+            </div>
+
+        </div>
+        <div class="p-1">
+            <div class="my-1 rounded-3 bg-primary-blue-lighter p-2" id="message-{{message.id}}">
+                <p>{{message.message}}</p>
+
+                    <div class="uk-text-left">
+
+                        <p><span class="text-gray-dark font-sm-10">{{message.date_time_added}}</span><i class="fa fa-check-double text-primary-green" ></i></p>
+                        </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+</div>
+{% else %}
+
+<div class="uk-flex uk-flex-right">
+<div class="uk-width-3-4 ">
+    <div class="uk-child-width-expand uk-grid-small uk-grid uk-width-1-1 m-0 " uk-grid>
+        
+        <div class="p-1 uk-flex uk-flex-right">
+            <div class="my-1 rounded-4 bg-primary-yellow-light p-2 uk-width-1-1 uk-width-max-content" id="message-{{message.id}}">
+                <p>{{message.message}}</p>
+                    <div class="uk-text-right">
+
+                    <p><span class="text-gray-dark font-sm-10">{{message.date_time_added}}</span><i class="fa fa-check-double text-primary-green" ></i></p>
+                    </div>
+            </div>
+        </div>
+
+        <div class="m-0 p-1 uk-width-1-6">
+            <div class="uk-text-left">
+                <button style="height: 40px;width: 40px;"
+                    class="btn p-0 rounded-circle bg-light btn-light">
+                    {% if user.avatar %}
+                    <img src="{{user.avatar.url}}" alt="" class="rounded-circle border">
+                    {% else %}
+                    <span class="uk-text-bold text-primary"
+                        style="font-size: 18px;">{{user.first_name.0}}</span>
+                    {% endif %}
+
+                </button>
+
+            </div>
+
+        </div>
+    </div>
+</div>
+
+</div>
+{% endif %}
+{% endfor %}
+
+

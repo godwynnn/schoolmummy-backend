@@ -1,0 +1,38 @@
+<div class="tab-pane  show p-2 " id="nav-sent" role="tabpanel" aria-labelledby="nav-sent-tab">
+{% if completed_scheduled_emails %}
+{% for scheduled_email in completed_scheduled_emails %}
+
+<div class="uk-width-1-1">
+  <div class="p-1">
+      <a href="">
+    <div class="rounded-4 uk-card-hover {% cycle 'bg-light' 'bg-white'   %}">
+      <div href="" class="btn-sm uk-width-1-1 uk-text-left uk-display-block p-1 px-2 border rounded-4 uk-position-relative">
+        <span class="uk-margin-remove uk-display-block uk-text-bold uk-text-primary">{{scheduled_email.email.subject}}</span>
+
+          <p class="m-0">
+            <span class="">{{scheduled_email.email.message|truncatechars:50}}</span>
+          </p>
+          <p class="m-0">
+            Batch sent:<span class="uk-text-bold">{{scheduled_email.email_sent}}</span>
+          </p>
+             
+
+      </div>
+    </div>            
+      </a>
+
+  </div>
+
+</div>
+
+
+    
+{% endfor %}
+{% else %}
+
+<div class="uk-text-center">
+    <p class="mt-4">No email has been completely sent.</p>
+
+</div>
+{% endif %}
+</div>

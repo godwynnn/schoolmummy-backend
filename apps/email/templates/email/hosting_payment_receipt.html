@@ -1,0 +1,24 @@
+{% load humanize %}
+<!DOCTYPE html>
+<html>
+
+<body
+  style="max-width: 600px; text-align: justify;font-size: 17;font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">
+  <div class="email-container">
+    <p style="" class="uk-text-bold">Dear <b style="text-transform:capitalize;">{{name}}</b> ,</p>
+    <p style="">Your payment for Web hosting for your website <span class=""
+        style="color: #1e87f0;"><b>{{website.business_name}}</b> </span>was received. </p>
+    <p>Your website should continue to run normally if there are no uncleared invoices</p>
+    <p>Below are details for your payment</p>
+    <h2 style="margin-top: 30px;">Invoice</h2>
+    <p style="margin-top: 20px;"> <b>Service:</b> <span>Web Hosting</span> </p>
+    <p> <b>Amount paid: </b> <span> ₦{{payment.amount|floatformat:2|intcomma}}</span> </p>
+    <p><b>Date of payment: </b><span>{{payment.date_time_approved.date}}</span> </p>
+    <p><b>Service running from: </b><span>{{payment.start_date}}</span> </p>
+    <p><b>Service expires on: </b><span>{{payment.expiry_date}}</span> </p> <br> <br>
+    <p><i>Team Algoridm</i> </p>
+    <p><b>Algoridm Digitial Services</b> </p>
+  </div>
+</body>
+
+</html>

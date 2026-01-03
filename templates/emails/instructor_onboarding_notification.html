@@ -1,0 +1,8 @@
+<p>
+    Hi Admin,
+
+    {{instructor.user.get_full_name}} just applied to teach {{instructor.course.name}}.
+
+    {% if instructor.user.gender == 'female' %} Her {% elif instructor.user.gender == 'male' %} His {% endif %}
+    appraisal video link is located at {{ instructor.appraisal_video_link }}
+</p>

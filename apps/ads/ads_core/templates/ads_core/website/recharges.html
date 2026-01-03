@@ -1,0 +1,50 @@
+<div class="tab-pane  show p-2" id="nav-services" role="tabpanel"
+aria-labelledby="nav-services-tab">
+
+
+
+<div class="mt-4">
+    <!-- <div class="border-bottom">
+        <p class="uk-text-bold">Services</p>
+
+    </div> -->
+    {% if services %}
+    <div class="uk-child-width-expand uk-grid-small m-0" uk-grid>
+        {% for service in services %}
+        {% include 'ads/service.html' %}
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="uk-text-center">
+        <p class="mt-4">You have no service attached to this website yet.</p>
+
+    </div>
+    {% endif %}
+
+
+</div>
+
+
+<div class="mt-4">
+    <div class="border-bottom">
+        <p class="uk-text-bold">Required Addons</p>
+
+    </div>
+    {% if addons %}
+    <div class="uk-child-width-expand uk-grid-small m-0" uk-grid>
+        {% for addon in addons %}
+        {% include 'ads/website_addons.html' %}
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="uk-text-center">
+        <p class="mt-4">You have no addon for this website yet. We will attach one for you if needed</p>
+
+    </div>
+    {% endif %}
+
+
+</div>
+
+
+</div>

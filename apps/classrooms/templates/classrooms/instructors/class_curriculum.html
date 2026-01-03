@@ -1,0 +1,42 @@
+<div class="tab-pane  position-relative  uk-height-1-1 uk-width-1-1" id="nav-curriculum" role="tabpanel" aria-labelledby="nav-curriculum-tab">
+
+    <div id="modules-container" class="uk-position-absolute bottom-0 top-0  mt-3 pb-3 uk-overflow-auto p-2
+uk-width-1-1">
+    </div>
+
+</div>
+
+
+<script>
+    $(window).ready(function (e) {
+        $.ajax({
+            beforeSend: function () {
+                showProgress()
+            },
+            complete: function () {
+
+                showProgress(value = 100)
+
+            },
+
+            url: "{% url 'classroom_modules' %}",
+            type: 'GET',
+            data: { 'classroom_id': '{{classroom.id}}' },
+            success: function (response) {
+
+                if (response['success']) {
+                    $('#modules-container').append(response['modules'])
+
+                }
+
+            },
+            error: function (xhr, status, error) {
+
+            }
+        });
+
+
+    })
+
+
+</script>

@@ -1,0 +1,53 @@
+{% extends 'partners/base.html' %}
+{% block content %}
+
+
+<section class="section-instructors section-padding pt-5">
+    <div class="container">
+        <div>
+
+            <div uk-alert class="bg-info-light p-4 rounded-3 uk-animation-fade uk-animation-slide-left-small">
+                <a class="uk-alert-close text-dark" uk-close></a>
+                <p class="uk-text-lead text-dark uk-text-bold">Join thousands of our partners around the globe</p>
+                <p class="text-dark">With our several products and services, you will never run out of what to work
+                    with.</p>
+                <p class="text-dark">Invite your family and friends to the family of <b>Algoridm apps and services</b> and
+                    enjoy lifelong benefits. <Br></Br><b>Below is your personal invitation link</b> </p>
+                <div class="uk-position-relative row uk-width-1-1">
+                    <div class="col">
+                        <input type="text" style="" class="form-control bg-white rounded-3 uk-display-inline-block"
+                            value="{{request.scheme}}://{{request.get_host}}{% url 'signup' %}?ref_code={{user.user_id}}">
+
+                    </div>
+                    <div class="col">
+                        <button copytext="{{request.scheme}}://{{request.get_host}}{% url 'signup' %}?ref_code={{user.user_id}}"
+                            class="uk-box-shadow-hover-xlarge btn btn-primary rounded-3 btn-sm-2"
+                            onclick="copyToClipboard(this)">
+                           Copy
+                        </button>
+                    </div>
+                    <span
+                        class="text-dark uk-text-bold uk-margin-left uk-hidden copied btn-warning p-2 rounded-3 uk-position-center-right">Copied!</span>
+                </div>
+
+            </div>
+
+        </div>
+        <p class="uk-text-lead">Platforms</p>
+        <div class="row">
+            <div class="col-lg-3 col-md-6 col-sm-6 mt-2">
+                <a href="{% url 'partner_students' %}" class="btn btn-light rounded-3 ">
+                    <i class="fa fa-book-reader m-2"></i>
+
+                    <span>Academy</span>
+                </a>
+            </div>
+
+
+        </div>
+
+    </div>
+</section>
+</section>
+
+{% endblock content %}

@@ -1,0 +1,30 @@
+<div class="uk-animation-fade uk-animation-shake">
+    <div class="rounded-5 p-4 overflow-hidden bg-info-light">
+
+        <div class="uk-text-center p-2">
+            <div class="justify-content-center">
+                {% if user_not_found %}
+                <i class="fa fa-times-circle fa-4x text-danger"> </i>
+                {% else %}
+                <div class="uk-position-relative uk-width-max-content uk-display-inline-block">
+                    {% if user.avatar %}
+                    <img src="{{user.avatar.url}}" width="85px" height="85px" alt="" class="rounded-circle">
+                    <i class="fa fa-check-circle fa-4x text-success"> </i>
+                    {% else %}
+                    <div style="height: 85px;width: 85px;" class="bg-primary-blue-light rounded-circle p-4 ">
+                        <p class="mt-1 m-0 uk-text-bold text-primary " style="font-size: 30px;">
+                            {{user.first_name.0}}</p>
+                    </div>
+                    {% endif %}
+
+                </div>
+                {% endif %}
+            </div>
+            <p class="uk-text-center mt-2" style="font-size: 18px;">
+                <span class="uk-text-lead">Hi,
+                    {{user.get_full_name}}</span> <br>
+                <span> {{message}}</span>
+            </p>
+        </div>
+    </div>
+</div>

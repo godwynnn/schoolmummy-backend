@@ -1,0 +1,123 @@
+{% load static %}
+
+
+<div id="password-comfirm-modal" class="uk-flex-top" uk-modal tabindex="-1">
+    <div
+        class="uk-modal-dialog bg-transparent uk-padding-large uk-modal-body uk-margin-auto-vertical rounded-5 uk-overflow-hidden">
+        <div class="uk-padding-large bg-white rounded-5">
+            <p class="uk-text-bold uk-text-center">Enter your password to proceed</p>
+            <form action="" autocomplete="off">
+
+                <p class="woocommerce-form-row woocommerce-form-row--wide form-row form-row-wide">
+                    <!-- <label for="level">Password &nbsp;<span class="required">*</span></label> -->
+                    <input class="form-control" type="password" name="password" id="password"
+                        placeholder="Enter password">
+                </p>
+                <div class="uk-child-width-1-2 uk-grid">
+                    <div class="uk-text-center">
+                        <button class="btn btn-outline-dark btn-radius uk-modal-close"
+                            type="button">Cancel</button>
+
+                    </div>
+                    <div class="uk-text-center">
+                        <button class="btn btn-primary btn-radius uk-modal-close" id="password-form-submit-btn"
+                            target-form="">Submit</button>
+
+                    </div>
+                </div>
+            </form>
+        </div>
+
+    </div>
+</div>
+
+<div id="danger-message-modal" class="uk-flex-top" uk-modal tabindex="-1" style="">
+    <div
+        class="uk-modal-dialog bg-transparent uk-padding-large uk-modal-body uk-margin-auto-vertical rounded-5 uk-overflow-hidden">
+        <div class="uk-padding-large bg-white rounded-5 uk-text-center">
+            <i class="fa fa-3x fa-times-circle text-danger"></i>
+            <p id="danger-modal-message" class="text-dark uk-text-lead"></p>
+            <div class="uk-text- mt-5">
+                <button class="btn btn-outline-dark btn-radius uk-modal-close" type="button">Close</button>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<div id="success-message-modal" class="uk-flex-top" uk-modal tabindex="-1" style="">
+    <div
+        class="uk-modal-dialog bg-transparent uk-padding-large uk-modal-body uk-margin-auto-vertical rounded-5 uk-overflow-hidden">
+        <div class="uk-padding-large bg-white rounded-5 uk-text-center">
+            <i class="fa fa-3x fa-check-circle text-success"></i>
+            <p id="success-modal-message" class="text-dark uk-text-lead"></p>
+            <div class="uk-text-center mt-5">
+                <button class="btn btn-outline-dark btn-radius uk-modal-close" type="button">Close</button>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+<script src="{% static 'base/uikit/js/uikit.min.js' %}"></script>
+<script src="{% static 'base/uikit/js/uikit-icons.min.js' %}"></script>
+<!-- Bootstrap 5:0 -->
+<script src="{% static 'base/vendors/bootstrap/js/bootstrap.js' %}"></script>
+<!-- Counterup -->
+<script src="{% static 'base/vendors/counterup/waypoint.js' %}"></script>
+<script src="{% static 'base/vendors/counterup/jquery.counterup.min.js' %}"></script>
+<!--  Owl Carousel -->
+<script src="{% static 'base/vendors/owl/owl.carousel.min.js' %}"></script>
+<!-- Isotope -->
+<script src="{% static 'base/vendors/isotope/jquery.isotope.js' %}"></script>
+<script src="{% static 'base/vendors/isotope/imagelaoded.min.js' %}"></script>
+<!-- Animated Headline -->
+<script src="{% static 'base/vendors/animated-headline/animated-headline.js' %}"></script>
+<!-- Magnific Popup -->
+<script src="{% static 'base/vendors/magnific-popup/jquery.magnific-popup.min.js' %}"></script>
+
+<script src="{% static 'base/js/script.js' %}"></script>
+<script src="https://js.paystack.co/v1/inline.js"></script>
+
+
+
+<script>
+    
+    function showProgress(value = 0.1) {
+
+UIkit.util.ready(function () {
+    var bar = document.getElementById('js-progressbar');
+    bar.classList.remove("uk-hidden")
+
+    var animate = setInterval(function () {
+        if ((bar.value > 95) || (bar.value == 100) && value < 100) {
+            bar.value = Math.floor(Math.random() * 100)
+        }
+        bar.value += value;
+
+        if ((bar.value >= bar.max || value == 100)) {
+            bar.classList.add("uk-hidden")
+
+            clearInterval(animate);
+        }
+
+    }, 5);
+}
+)
+}
+
+
+$('.hide-show-dropdown').on('click',function(){
+    if($(this).hasClass('fa-chevron-up')){
+        $(this).removeClass('fa-chevron-up').addClass('fa-chevron-down')
+   
+    }
+    else if($(this).hasClass('fa-chevron-down')){
+        $(this).addClass('fa-chevron-up').removeClass('fa-chevron-down')
+    }
+
+})
+</script>

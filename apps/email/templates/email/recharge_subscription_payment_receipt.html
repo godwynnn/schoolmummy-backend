@@ -1,0 +1,29 @@
+{% load humanize %}
+<!DOCTYPE html>
+<html>
+  <body style="max-width: 600px; text-align: justify;font-size: 17;font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">
+    <div class="email-container">
+    <p style="" class="uk-text-bold">Dear <b style="text-transform:capitalize;">{{name}}</b> ,</p>
+    <p style="">We received payment for recharge of <b>₦{{invoice.payment.amount|floatformat:2|intcomma}} </b> 
+      on your website <span class="" style="color: #1e87f0;"><b>{{website.title}}</b> </span>.</p>
+      <p>Your website should continue to run normally if there are no uncleared invoices</p>
+       <p>Below are details for your payment</p>
+        <h2 style="margin-top: 30px;">Invoice</h2>
+       <p> <b>Amount paid: </b> <span> ₦{{invoice.payment.amount|floatformat:2|intcomma}}</span> </p>
+       <p><b>Date of payment: </b><span>{{invoice.payment.date_time_approved.date}}</span> </p>
+       <p><b>Service running from: </b><span>{{invoice.start_date}}</span> </p>
+       <p><b>Service expires on: </b><span>{{invoice.expiry_date}}</span> </p>
+
+    <div style="text-align: center;margin-top: 30px;margin-bottom: 10px;">
+      <p>Click the button below to view this website</p>
+      <a class="btn btn-primary rounded-3" style="background-color: #1e87f0;color: #fff;font-weight: bold !important;
+      position: relative;padding: 14px 30px;border-radius: 0px;font-size: 14px;border: 1px solid transparent;transition: all 0.6s ease;border: 1px solid transparent;"
+        href="{{url}}{% url 'ads_dashboard' %}">Click to
+        view website</a>
+    </div>
+
+    <p style="margin-top: 30px;">Algoridm Digital Services</p>
+  </div>
+</body>
+
+</html>

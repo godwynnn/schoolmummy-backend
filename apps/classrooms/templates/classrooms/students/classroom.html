@@ -1,0 +1,305 @@
+{% extends 'classrooms/base.html' %}
+
+{% block content %}
+
+{% if unauthorized %}
+
+<div class="uk-grid-small uk-width-expand uk-flex-center p-4 pt-5 m-0" uk-grid>
+    <div class="bg-primary-yellow-light  p-4 uk-width-1-2@m uk-child-width-1-1">
+        <div class="text-center">
+            <i class="fa-regular fa-exclamation fa-3x text text-dark"></i>
+        </div>
+        <p class="uk-text-center text-danger uk-text-lead">Unauthorized access
+        </p>
+
+        <p class="text-dark mt-5">
+
+            Hi {{request.user.first_name}}, are trying to enter this classroom? <br>
+            It seems you are not a member of this classroom. <br>
+
+            Kindly check the link and try again.
+        </p>
+        <p class="uk-text-bold"> You can also click on the button beow to see your classes.
+        </p>
+
+        <p class="">
+            <a class="btn btn-primary btn-sm" href="{% url 'student_my_classrooms' %}">Go to my classrooms</a>
+        </p>
+    </div>
+</div>
+
+
+{% elif classroom %}
+<div class="uk-child-width-expand uk-grid-small m-0" uk-grid>
+    {% include 'classrooms/students/sidenav.html' %}
+
+    <div class="uk-position-relative p-0" uk-height-viewport="offset-top: true">
+        <div class="uk-child-width-expand uk-grid-small overflow-hidden m-0 p-0
+         bg-white uk-width-1-1 uk-height-1-1 uk-position-relative
+        rounded-0" uk-grid>
+            <div class="p-0  uk-position-absolute ">
+                <div class="p-3 py-1 uk-width-1-1 position-relative bg-white " style="z-index: 2;">
+                    <div class="uk-width-expand uk-grid-small uk-width-1-1 m-0 uk-flex uk-flex-nowrap uk-flex-row" uk-grid>
+                        <div class="uk-width-1-6@s uk-width-1-3 uk-child-width-1-2 uk-hidden@m m-0 p-1 justify-content-center uk-grid"
+                            uk-grid>
+                            <div class="p-1">
+                                <img src="/media/resources/algoridm/academy-icon.png" width="25px" alt="">
+                            </div>
+                            <div class="p-1">
+                                <button class="btn m-0 rounded-3 p-0 uk-margin-small-right" type="button"
+                                    uk-toggle="target: #mobile-classroom-side-nav"><i class="fa fa-bars"> </i></button>
+                            </div>
+
+
+
+                        </div>
+                        <div class="p-0 uk-flex uk-flex-nowrap uk-flex-row uk-visible@s">
+                            <p class="uk-text-lead uk-margin-left uk-text-nowrap"><span class="">{{classroom.course.name}}</span>
+
+                        </div>
+
+                    </div>
+                </div>
+                <div class="p-0 header-navbar navbar-sticky classroom uk-width-1-1 position-relative shadow-none "
+                    style="z-index: 2;">
+                    <div class="uk-child-width-expand">
+
+                        <ul class="nav nav-tabs classroom course-nav uk-child-width-expand m-0  bg-white" uk-tab
+                            id="nav-tab" role="tablist">
+                            <li class="p-1"><a class="nav-item nav-link active rounded-pill " id="nav-messages-tab"
+                                    data-bs-toggle="tab" href="#nav-messages" role="tab"
+                                    aria-controls="nav-messages-tab" aria-selected="true">
+                                    <span><i class="fa-regular fa-comment mx-2 font-16 pt-2"></i></span> <span
+                                        class="uk-visible@s font-16">Messages
+                                    </span> </a></li>
+                            <li class="p-1"><a class="nav-item nav-link  rounded-pill " id="nav-assignments-tab"
+                                    data-bs-toggle="tab" href="#nav-assignments" role="tab"
+                                    aria-controls="nav-assignments-tab" aria-selected="true">
+                                    <span><i class="fa fa-tasks mx-2 font-16  pt-2"></i></span> <span
+                                        class="uk-visible@s font-16">Assignments
+                                    </span> </a></li>
+                            <li class=" p-1"><a class="nav-item nav-link  rounded-pill" id="nav-participants-tab"
+                                    data-bs-toggle="tab" href="#nav-participants" role="tab"
+                                    aria-controls="nav-participants-tab" aria-selected="true"><span><i
+                                            class="fa fa-users mx-2 font-16 pt-2"></i></span> <span
+                                        class="uk-visible@s font-16  ">Participants </span></a>
+                            </li>
+                            <li class="p-1"><a href="#nav-curriculum" class="nav-item nav-link  rounded-pill"
+                                    id="nav-curriculum-tab" data-bs-toggle="tab"
+                                    aria-controls="nav-curriculum-tab"><span><i
+                                            class="fa fa-book mx-2 font-16  pt-2"></i></span> <span
+                                        class="uk-visible@s font-16">Curriculum
+                                    </span></a></li>
+
+
+                        </ul>
+
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-content tutori-course-content uk-width-1-1 px-0 pt-80  uk-height-1-1" id="nav-tabContent"
+                style="z-index: 1;">
+                <div class="tab-pane  show active uk-position-relative  uk-height-1-1 uk-width-1-1" style=""
+                    id="nav-messages" role="tabpanel" aria-labelledby="nav-messages-tab">
+                    <div id="message-container" class=" position-absolute bottom-0 top-0 mb-5 p-2 mt-3 pb-3 overflow-auto  
+                    uk-width-1-1">
+
+                    </div>
+
+                    <div class="uk-width-1-1 position-absolute bottom-0 border-top">
+                        <div class="bg-white uk-width-1-1 uk-position-relative">
+
+                            <form action="" id="message-form">
+                                <div class="uk-child-width-expand uk-grid-small m-0 p-1 uk-width-1-1" uk-grid>
+                                    <div class="uk-width-1-6 uk-text-center p-0">
+                                        <button class="btn  p-1 rounded-circle btn-light" type="button"
+                                            style="height: 40px;width: 40px;"><i
+                                                class="fa fa-paperclip text-gray-dark"></i></button>
+                                    </div>
+                                    <div class="m-0 p-0">
+                                        <textarea class="uk-textarea rounded-0 border-0 bg-transparent" rows="1"
+                                            style="resize: none;" placeholder="Type a message" name="message"
+                                            id="message"></textarea>
+
+                                        <input type="hidden" class="form-control rounded-0 border-0"
+                                            value="{{request.user.id}}" placeholder="Type a message" name="user">
+                                        <input type="hidden" class="form-control rounded-0 border-0"
+                                            value="{{classroom.id}}" placeholder="Type a message" name="classroom">
+                                        {% csrf_token %}
+
+                                    </div>
+                                    <div class="uk-width-1-6 uk-text-center p-0">
+
+                                        <button class="btn p-1 rounded-circle btn-light uk-disabled"
+                                            id="message-send-btn" style="height: 40px;width: 40px;" type="submit"><i
+                                                class="fa fa-paper-plane text-gray-dark"></i></button>
+
+                                    </div>
+
+                                </div>
+                            </form>
+
+                        </div>
+                    </div>
+                </div>
+
+                {% include 'classrooms/students/class_participants.html' %}
+                {% include 'classrooms/students/class_curriculum.html' %}
+            </div>
+        </div>
+
+    </div>
+
+</div>
+<script>
+
+    $('#message').on('input', function () {
+        let message = $(this)
+        if (message.val().length > 0) {
+            $('#message-send-btn').removeClass('uk-disabled')
+        }
+        else {
+            $('#message-send-btn').addClass('uk-disabled')
+        }
+    })
+
+    $(window).ready(function (e) {
+        $.ajax({
+            beforeSend: function () {
+                showProgress()
+            },
+            complete: function () {
+
+                showProgress(value = 100)
+
+
+
+            },
+
+            url: "{% url 'classroom_message' %}",
+            type: 'GET',
+            data: { 'class_id': '{{classroom.id}}' },
+            success: function (response) {
+
+                if (response['success']) {
+                    $('#message-container').append(response['messages'])
+                    let scroll_to_bottom = document.getElementById('message-container');
+                    scroll_to_bottom.scrollTop = scroll_to_bottom.scrollHeight;
+
+                }
+                // else {
+                //     alert('failed')
+                // }
+
+
+            },
+            error: function (xhr, status, error) {
+                alert('error')
+            }
+        });
+
+
+    })
+
+
+function reloadMessage(){
+    $.ajax({
+            beforeSend: function () {
+            },
+            complete: function () {
+           },
+
+            url: "{% url 'classroom_message' %}",
+            type: 'GET',
+            data: { 'class_id': '{{classroom.id}}' },
+            success: function (response) {
+
+                if (response['success']) {
+                    $('#message-container').empty().append(response['messages'])
+                    // let scroll_to_bottom = document.getElementById('message-container');
+                    // scroll_to_bottom.scrollTop = scroll_to_bottom.scrollHeight;
+
+                }
+
+            },
+            error: function (xhr, status, error) {
+                alert('An error occured. We are aware and are working on it')
+            }
+        });
+}
+
+setInterval(() => {
+    reloadMessage()
+}, 2000);
+
+
+    $('#message-form').submit(function (e) {
+        e.preventDefault();
+        var message = $('#message')
+        var form_data = new FormData(this);
+        message.val('')
+        $.ajax({
+            beforeSend: function () {
+
+                showProgress()
+            },
+            complete: function () {
+
+                showProgress(value = 100)
+
+            },
+
+            url: "{% url 'classroom_message' %}",
+            type: 'post',
+            data: form_data,
+            contentType: false,
+            cache: false,
+            processData: false,
+            success: function (response) {
+                if (response['success']) {
+                    $('#message-container').append(response['message'])
+                    let scroll_to_bottom = document.getElementById('message-container');
+                    scroll_to_bottom.scrollTop = scroll_to_bottom.scrollHeight;
+
+                }
+
+            },
+            error: function (xhr, status, error) {
+
+            }
+        });
+
+
+    })
+
+
+</script>
+{% else %}
+
+<div class="uk-grid-small uk-width-expand uk-flex-center p-4 pt-5 m-0" uk-grid>
+    <div class="bg-primary-yellow-light  p-4 uk-width-1-2@m uk-child-width-1-1">
+        <div class="text-center">
+            <i class="fa-regular fa-folder-open fa-3x text text-dark"></i>
+        </div>
+        <p class="uk-text-center text-danger uk-text-lead">Classroom not found
+        </p>
+
+        <p class="text-dark mt-5">
+
+            Hi {{request.user.first_name}}, are trying to enter this classroom? <br>
+            This classroom does not exist. <br>
+
+            Kindly check the link and try again.
+        </p>
+        <p class="uk-text-bold"> You can also click on the button beow to see your classes.
+        </p>
+
+        <p class="">
+            <a class="btn btn-primary btn-sm" href="{% url 'student_my_classrooms' %}">Go to my classrooms</a>
+        </p>
+    </div>
+</div>
+{% endif %}
+
+{% endblock content %}

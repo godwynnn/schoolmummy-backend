@@ -1,0 +1,97 @@
+{% extends 'algoridm/base.html' %}
+
+{% block content %}
+<section class="page-wrapper woocommerce single mt-0 pt-0 ">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-8 col-xl-8">
+                <div class="login-form shadow-none rounded-3 border ">
+                    <div class="form-header">
+                        <p class="mb-3 uk-text-lead">Signup</p>
+
+
+                    </div>
+                    <form class="woocommerce-form woocommerce-form-login login" method="post"
+                        action="{{request.build_absolute_uri}}">
+                        {% csrf_token %}
+
+                        <div class="row">
+                            <div class="col-xl-6">
+                                <p
+                                    class="woocommerce-form-row woocommerce-form-row--wide form-row form-row-wide uk-margin-remove ">
+                                    <label>First Name&nbsp;<span class="required">*</span></label>
+                                    <input type="text" class="form-control" name="first_name" placeholder="First Name"
+                                        required>
+                                </p>
+                            </div>
+                            <div class="col-xl-6">
+                                <p
+                                    class="woocommerce-form-row woocommerce-form-row--wide form-row form-row-wide uk-margin-remove ">
+                                    <label>Last Name&nbsp;<span class="required">*</span></label>
+                                    <input type="text" class="form-control" name="last_name" placeholder="Last Name"
+                                        required>
+                                </p>
+
+                            </div>
+
+                            <div class="col-xl-6">
+                                <p
+                                    class="woocommerce-form-row woocommerce-form-row--wide form-row form-row-wide uk-margin-remove ">
+                                    <label>Email&nbsp;<span class="required">*</span></label>
+                                    <input type="email" class="form-control" name="email" value="" required
+                                        placeholder="e.g you@yourmail.com">
+                                </p>
+                            </div>
+                            <div class="col-xl-6">
+                                <p
+                                    class="woocommerce-form-row woocommerce-form-row--wide form-row form-row-wide uk-margin-remove ">
+                                    <label>Phone number&nbsp;<span class="required">*</span></label>
+                                    <input type="tel" class="form-control" name="phone_number" value="" required
+                                        placeholder="Your phone number">
+                                </p>
+
+                            </div>
+
+                            <div class="col-xl-6">
+                                <p class="woocommerce-form-row woocommerce-form-row--wide form-row form-row-wide">
+                                    <label for="gender">Gender&nbsp;<span class="required">*</span></label>
+                                    <select name="gender" id="gender" class="gender form-control">
+                                        <option value="">Select gender</option>
+                                        <option value="male" class="gender">Male</option>
+                                        <option value="female" class="gender">
+                                            Female</option>
+                                    </select>
+                                </p>
+                            </div>
+
+                            <div class="col-xl-6">
+                                <p
+                                    class="woocommerce-form-row woocommerce-form-row--wide form-row form-row-wide uk-margin-remove ">
+                                    <label for="password">Password&nbsp;<span class="required">*</span></label>
+                                    <input class="woocommerce-Input woocommerce-Input--text input-text form-control"
+                                        type="password" name="password" id="password" autocomplete="current-password"
+                                        placeholder="Password">
+                                </p>
+                            </div>
+
+                        </div>
+
+                        <input type="text" name="app_public" value="{{app_public}}" hidden>
+
+                        <p class="form-row mt-3 uk-text-right">
+
+                            <button type="submit" class="btn btn-main btn-sm rounded-3 text-bold" name="login"
+                                value="Log in">Signup</button>
+                        </p>
+                        <p class="woocommerce-register">
+                            Already have an account? <a
+                                href="{% url 'third_party_access' %}?{{query_string}}"
+                                class="text-decoration-underline">Login</a>
+                        </p>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock content %}

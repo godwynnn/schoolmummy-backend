@@ -1,0 +1,26 @@
+<header class="header-style-1 uk-position-relative p-0 "> 
+    <div class="header-navbar navbar-sticky classroom p-0 shadow-none">
+        <div class="container-fluid p-1 px-3 m-0">
+            <div class="uk-child-width-expand uk-grid-small m-0" uk-grid>
+                <div class="p-0">
+                    
+                        <a href="{% url 'academy_dashboard' %}">
+                        <img src="/media/algoridm/algoridm-logo.png" alt="" class="img-fluid" style="width: 100px !important;" />
+                    </a> 
+                 
+                    </div>
+
+           
+
+
+                <div class="uk-text-right">
+                    {% include 'base/account_menu.html' %}
+
+                </div>
+            </div>
+        </div>
+        <progress id="js-progressbar" class="uk-progress uk-hidden rounded-0 uk-margin-remove bg-primary-green-light" style="height: 5px;" value="10" max="100"></progress>
+
+    </div>
+
+</header>

@@ -1,0 +1,76 @@
+{% extends 'classrooms/instructors/base.html' %}
+{% block content %}
+
+{% if unauthorized %}
+
+<div class="uk-grid-small uk-width-expand uk-flex-center p-4 pt-5 m-0" uk-grid>
+    <div class="bg-primary-yellow-light  p-4 uk-width-1-2@m uk-child-width-1-1">
+        <div class="text-center">
+            <i class="fa-regular fa-exclamation fa-3x text text-dark"></i>
+        </div>
+        <p class="uk-text-center text-danger uk-text-lead">Unauthorized access
+        </p>
+
+        <p class="text-dark mt-5">
+
+            Hi {{request.user.first_name}}, are trying to enter this classroom? <br>
+            It seems you are not a member of this classroom. <br>
+
+            Kindly check the link and try again.
+        </p>
+        <p class="uk-text-bold"> You can also click on the button beow to see your classes.
+        </p>
+
+        <p class="">
+            <a class="btn btn-primary btn-sm" href="{% url 'student_my_classrooms' %}">Go to my classrooms</a>
+        </p>
+    </div>
+</div>
+
+
+{% elif classroom %}
+<section class="uk-height-1-1 uk-position-relative">
+
+
+        <div class="tab-content uk-height-1-1 tutori-course-content uk-width-1-1 px-0 uk-position-relative uk-overflow-hidden"  
+        id="nav-tabContent"
+            style="z-index: 1;">
+
+            {% include 'classrooms/instructors/dashboard.html' %}
+            {% include 'classrooms/instructors/messages.html' %}
+            {% include 'classrooms/instructors/class_forum.html' %}
+
+            {% include 'classrooms/instructors/class_participants.html' %}
+            {% include 'classrooms/instructors/class_curriculum.html' %}
+            {% include 'classrooms/instructors/class_assignments.html' %}
+            {% include 'classrooms/instructors/announcements.html' %}
+        </div>
+
+</section>
+{% else %}
+
+<div class="uk-grid-small uk-width-expand uk-flex-center p-4 pt-5 m-0" uk-grid>
+    <div class="bg-primary-yellow-light  p-4 uk-width-1-2@m uk-child-width-1-1">
+        <div class="text-center">
+            <i class="fa-regular fa-folder-open fa-3x text text-dark"></i>
+        </div>
+        <p class="uk-text-center text-danger uk-text-lead">Classroom not found
+        </p>
+
+        <p class="text-dark mt-5">
+
+            Hi {{request.user.first_name}}, are trying to enter this classroom? <br>
+            This classroom does not exist. <br>
+
+            Kindly check the link and try again.
+        </p>
+        <p class="uk-text-bold"> You can also click on the button beow to see your classes.
+        </p>
+
+        <p class="">
+            <a class="btn btn-primary btn-sm" href="{% url 'student_my_classrooms' %}">Go to my classrooms</a>
+        </p>
+    </div>
+</div>
+{% endif %}
+{% endblock content %}

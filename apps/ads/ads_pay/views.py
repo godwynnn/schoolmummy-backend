@@ -1,0 +1,421 @@
+import sys
+from time import sleep
+from django.contrib.auth import login, authenticate, logout
+from django.db.models import query
+from django.shortcuts import render, redirect
+from django.core.exceptions import ObjectDoesNotExist
+from django.views.generic.edit import FormView
+from django.contrib import messages
+from django.http import HttpResponse, request
+from django.views import View
+from django.views.generic.base import TemplateView
+from django.http import HttpResponseRedirect
+from django.conf import settings
+from django import forms
+import datetime
+from pytz import utc
+import requests
+from apps.ads.ads_auth.views import CustomLoginRequiredMixin
+from .models import AdsPayments
+from rest_framework.views import APIView, status
+from .serializers import *
+from rest_framework.response import Response
+from django.contrib import messages
+from decouple import config
+from paystackapi.paystack import Paystack
+from paystackapi.transaction import Transaction
+from paystackapi.verification import Verification
+from paystackapi.transfer import Transfer
+from paystackapi.trecipient import TransferRecipient
+from paystackapi.tcontrol import TransferControl
+from django.contrib.auth.hashers import check_password
+from .threads import TransferThread
+import importlib
+from django.core import serializers
+
+
+
+env = config("ENV")
+
+if env == 'development':
+    PAYSTACK_PUBLIC_KEY = config("PAYSTACK_TEST_PUBLIC_KEY")
+    PAYSTACK_SECRET_KEY = config("PAYSTACK_TEST_SECRET_KEY")
+
+elif env == 'production':
+    PAYSTACK_PUBLIC_KEY = config("PAYSTACK_PUBLIC_KEY")
+    PAYSTACK_SECRET_KEY = config("PAYSTACK_SECRET_KEY")
+
+paystack = Paystack(secret_key=PAYSTACK_SECRET_KEY)
+
+
+def contextObj(request):
+    data = {}
+    
+    data['public_key'] = PAYSTACK_PUBLIC_KEY
+
+    return data
+
+
+
+def cached_import(module_path, class_name):
+    # Check whether module is loaded and fully initialized.
+    if not (
+        (module := sys.modules.get(module_path))
+        and (spec := getattr(module, "__spec__", None))
+        and getattr(spec, "_initializing", False) is False
+    ):
+        module = importlib.import_module(module_path)
+    return getattr(module, class_name)
+
+
+
+def import_string(dotted_path):
+    """
+    Import a dotted module path and return the attribute/class designated by the
+    last name in the path. Raise ImportError if the import failed.
+    """
+    try:
+        module_path, class_name = dotted_path.rsplit(".", 1)
+    except ValueError as err:
+        raise ImportError("%s doesn't look like a module path" % dotted_path) from err
+
+    try:
+        return cached_import(module_path, class_name)
+    except AttributeError as err:
+        raise ImportError(
+            'Module "%s" does not define a "%s" attribute/class'
+            % (module_path, class_name)
+        ) from err
+
+
+
+class TransferToAccount():
+    def __init__(self,transfer,account_name,description,account_number,bank_code) -> None:
+        self.transfer_obj = transfer
+        self.account_name =account_name
+        self.description = description
+        self.account_number=account_number
+        self.bank_code = bank_code
+
+    def transfer(self):
+        print("About to transfer")
+        PAYSTACK_transfer = TransferRecipient.create(type="nuban",
+                                                            name=self.account_name,
+                                                            description=self.description,
+                                                            account_number=self.account_number,
+                                                            bank_code=self.bank_code,
+                                                            )
+        recipient_code = PAYSTACK_transfer['data']['recipient_code']
+
+        transfer_instance = Transfer.initiate(recipient=recipient_code, amount=self.transfer_obj.amount, 
+                                              reason=self.transfer_obj.description, reference=self.transfer_obj.transfer_id,
+                                            source='balance',)
+        self.transfer_obj.recipient_code = recipient_code
+        self.transfer_obj.transfer_ref = transfer_instance['data']['transfer_code']
+        self.transfer_obj.status = transfer_instance['data']['status']
+        self.transfer_obj.save()
+
+        transfer_failed = True
+        count = 0
+        while transfer_failed:
+        
+            if count == 3:
+                break
+            sleep(4.0)
+            transfer_check = Transfer.fetch(
+                id_or_code=self.transfer_obj.transfer_ref,
+            )  
+            if transfer_check['data']['status'] == 'success':
+                transfer_failed = False
+                self.transfer_obj.status = transfer_check['data']['status']
+                self.transfer_obj.status = transfer_instance['data']['status']
+                self.transfer_obj.is_approved = True
+                self.transfer_obj.save()
+                break
+
+            elif transfer_check['data']['status'] == 'failed':
+                self.transfer_obj.is_deleted=True
+                self.transfer_obj.status = transfer_check['data']['status']
+                break
+            count+=1
+
+def createcommission(user,amount,payment=None):
+        partnercommission,created = PartnerCommisions.objects.get_or_create(payment=payment,user=user)
+        partnercommission.amount = amount
+        partnercommission.save()
+        return partnercommission
+
+
+def creditwallet(user,amount):
+    wallet = Wallets.objects.get(user=user)
+    wallet.balance+=amount
+    wallet.save()
+    return {'status':'success'}
+
+def debitwallet(user, amount):
+    wallet = Wallets.objects.get(user=user)
+    if wallet.balance >= amount:
+        wallet.balance -= amount
+        wallet.save()
+        return {'status':'success'}
+    else:
+        return {'status':'failed', 'message': "Insufficient balance",'error':"Insufficient balance",'insufficient_balance':True}
+
+
+def walletbalance(request, amount):
+    wallet = Wallets.objects.get(user=request.user)
+    return wallet.balance
+
+
+
+class ConfirmPayment(APIView):
+    permission_classes = ()
+    serializer_class = PaymentSerializer
+
+    def post(self, request):
+        payment_id = request.POST['payment_id']
+        payment_ref = request.POST['payment_ref']
+        payment_status = request.POST['status']
+        payment = AdsPayments.objects.get(payment_id=payment_id)
+        payment.status = payment_status
+        notconnected = True
+        data ={}
+        while notconnected:
+            try:
+                verification_response = Transaction.verify(
+                    reference=payment.payment_id)
+                notconnected = False
+            except Exception:
+                pass
+        if verification_response['data']['status'] == 'success':
+            payment.approved = True
+            payment.status = 'success'
+            payment.is_paid=True
+            payment.payment_ref = payment_ref
+            payment.date_time_paid = datetime.datetime.now(utc)
+            payment.date_time_approved = datetime.datetime.now(utc)
+            payment.save()
+            messages.success(request, message='Your payment of ' +
+                payment.currency+str(payment.amount)+' was successful')
+
+            payment_serializer_class = PaymentSerializer(payment)
+            data = data | {'status': 'success', 'created': True,
+                    'payment': payment_serializer_class.data}
+            response_status = status.HTTP_200_OK
+        else:
+            payment.status = verification_response['data']['status']
+            payment.save()
+            messages.error(request, message='Your payment of ' +
+                           payment.currency+str(payment.amount)+' was not successful')
+            data ['status'] = 'failed'
+            response_status = status.HTTP_200_OK
+        data['redirect_url'] = redirect('ads_dashboard')
+        if request.POST['redirect_url'] == None:
+            pass
+        else:
+            data['redirect_url'] = request.POST['redirect_url']
+        return Response(data, status=response_status)
+
+
+class CancelPayment( APIView):
+    permission_classes = ()
+    serializer_class = PaymentSerializer
+
+    def get(self, request, pay_id):
+        context = contextObj(request)
+        try:
+            payment = Payment.objects.get(
+                payment_id=pay_id,status='pending',is_deleted=False, user=request.user)
+            context['payment'] = payment
+        except ObjectDoesNotExist:
+            messages.error(
+                request, message="Ooops! A pending payment record was not found.")
+        template = 'pay/cancel_payment.html'
+        try:
+            context['title'] = 'Cancel payment | Algoridm Pay'
+        except Exception:
+            pass
+        return render(request, template, context)
+
+    def post(self, request, pay_id):
+        # serializer_class = PaymentSerializer(data=request.data)
+        try:
+            payment = Payment.objects.get(
+                payment_id=pay_id,is_deleted=False, user=request.user)
+            data = {'status': 'success', 'canceled': True, }
+            if payment.service=='Academy':
+                applications = Applications.objects.filter(payment=payment)
+                for application in applications:
+                    application.delete()
+            payment.delete()
+        except ObjectDoesNotExist:
+            data = {'status': 'failed', 'canceled': False}
+
+        return Response(data, status=status.HTTP_202_ACCEPTED)
+
+
+class Withdraw( APIView):
+
+    def get(self, request):
+        context = contextObj(request)
+        # try:
+        #     banks = requests.get('https://api.paystack.co/bank?country=nigeria',
+        #                          headers={'Authorization': f'Bearer {PAYSTACK_SECRET_KEY}'}).json()['data']
+        #     for bank in banks:
+        #         bank_instance,created = Banks.objects.get_or_create(code=bank['code'])
+        #         bank_instance.name=bank['name']
+        #         bank_instance.save()
+        #     print(banks)
+        # except ObjectDoesNotExist:
+        #     messages.error(request,message="An error occured")
+        banks = Banks.objects.all()
+        user = request.user
+        context['banks'] = banks
+        wallet, created = Wallets.objects.get_or_create(user=user)
+        context['wallet'] = wallet
+        template = 'pay/withdraw.html'
+        try:
+            context['title'] = 'Transfer | Algoridm Pay'
+        except Exception:
+            pass
+        return render(request, template, context)
+
+    def post(self, request, ):
+
+        user = request.user
+        password = request.POST['password']
+        if check_password(password,user.password):
+            bank_code = request.POST['bank_code']
+            amount = int(request.POST['amount'])
+            account_number = request.POST['account_number']
+            account_name = request.POST['account_name']
+            description = request.POST['description']
+            description = "Algoridm pay - Withdrawal " + description
+            transfer = Transfers.objects.create(
+                user=user, amount=amount, bank_code=bank_code, account_name=account_name, account_number=account_number)
+            debit_wallet = debitwallet(user, transfer.amount)
+            if debit_wallet['status']=='success':
+                TransferThread(TransferToAccount(transfer, account_name,description,account_number,bank_code)).start()
+                transfer_amount = "{:,.2f}".format(transfer.amount)
+
+                data = {'status':'processing','amount':transfer_amount}
+            elif debit_wallet['insufficient_balance']:
+
+                transfer.delete()
+                data = debit_wallet
+
+        else:
+            data={'invalid_password':True}
+
+        return Response(data=data)
+
+
+class CheckAccountNumber( APIView):
+
+    def post(self, request):
+
+        user = request.user
+        bank_code = request.POST['bank_code']
+        account_number = request.POST['account_number']
+        verification_response = Verification.verify_account(
+            account_number=account_number, bank_code=bank_code)
+        if verification_response['status']:
+            data = verification_response
+        else:
+            data = {'status': False}
+
+        return Response(data=data)
+
+
+class MakePayment( APIView):
+    permission_classes = ()
+    serializer_class = PaymentSerializer
+
+    def get(self, request, pay_id):
+        context = contextObj(request)
+        context['title'] = 'Make payment | Algoridm Pay'
+        try:
+            payment = AdsPayments.objects.get(
+                payment_id=pay_id,is_deleted=False, status='pending')
+            context['payment'] = payment
+            payment.is_clicked = True
+            payment.save()
+        except ObjectDoesNotExist:
+            messages.error(
+                request, message="Ooops! The referenced payment record was not found.")
+            context['title'] = 'Error! - Make payment | Algoridm Pay'
+
+        template = 'ads_pay/make_payment.html'
+
+        context['redirect_url'] = request.GET.get('redirect_url')
+        return render(request, template, context)
+
+    def post(self, request):
+        serializer_class = PaymentSerializer(data=request.data)
+        if serializer_class.is_valid():
+            serializer_class.save()
+            payment = serializer_class.instance
+            payment_serializer_class = PaymentSerializer(payment)
+            data = {'status': 'success', 'created': True,
+                    'payment': payment_serializer_class.data}
+        else:
+            data = {'status': 'failed', }
+
+        return Response(data, status=status.HTTP_202_ACCEPTED)
+
+
+class Dashboard( APIView):
+
+    def get(self, request):
+        context = contextObj(request)
+
+        user = request.user
+        transactions = {}
+        payments = list(AdsPayments.objects.filter(is_deleted=False))
+        transactions =payments
+        transactions.sort(key=lambda x:x.date_time_added,reverse=True)
+        context['transactions'] = transactions
+        template = 'ads_pay/dashboard.html'
+        try:
+            context['title'] = 'Dashboard | Algoridm Pay'
+        except Exception:
+            pass
+        return render(request, template, context)
+
+
+class MyPayments( APIView):
+
+    def get(self, request):
+        context = contextObj(request)
+
+        user = request.user
+        payments = AdsPayments.objects.filter(is_deleted=False)
+        context['payments'] = payments
+
+        template = 'ads_pay/payments.html'
+        try:
+            context['title'] = 'My payments | Algoridm Pay'
+        except Exception:
+            pass
+        return render(request, template, context)
+
+
+
+class MyTransactions( APIView):
+
+    def get(self, request):
+        context = contextObj(request)
+
+        user = request.user
+
+        transactions = {}
+        payments = list(AdsPayments.objects.filter(user=user,is_deleted=False))
+        transactions =payments
+        transactions.sort(key=lambda x:x.date_time_added,reverse=True)
+        context['transactions'] = transactions
+        template = 'ads_pay/transactions.html'
+        try:
+            context['title'] = 'My transactions | Algoridm Pay'
+        except Exception:
+            pass
+        return render(request, template, context)

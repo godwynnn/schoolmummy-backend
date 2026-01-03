@@ -1,0 +1,21 @@
+{% load static %}
+<html lang="en">
+
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <style>
+        {% include 'base/pdf/bootstrap.css' %}
+        {% include 'base/pdf/uikit.css' %}
+        {% include 'base/pdf/style.css' %}
+
+    </style>
+</head>
+
+<body style="max-width: 4200px;max-height: 5940px;min-width: 4200px;min-height: 5940px;">
+    <div class="uk-width-1-1" style="zoom: 4;">
+        {% block content %}
+        {% endblock content %}
+    </div>
+</body>
+
+</html>

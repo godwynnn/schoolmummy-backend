@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+
+{% load static %}
+{% autoescape off %}
+
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <title>{{title}}</title>
+
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <meta name="description" content="" />
+    <meta name="keywords" content="">
+    <meta name="author" content="" />
+    <meta name="MobileOptimized" content="320">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;800;900&amp;display=swap"
+        rel="stylesheet">
+    <!-- favicon links -->
+    {% if settings.logo %}
+    <link rel="shortcut icon" type="image/ico" href="{{settings.logo.url}}" />
+    {% endif %}
+    <link rel="stylesheet" href="{% static 'base/css/uikit.min.css' %}" />
+    <link rel="stylesheet" type="text/css" href="{% static 'base/css/wow_style.css' %}" />
+    <link rel="stylesheet" type="text/css" href="{% static 'base/css/bootstrap.min.css' %}" />
+    <link rel="stylesheet" type="text/css" href="{% static 'base/css/fonts.css' %}" />
+    <link rel="stylesheet" type="text/css"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.0/css/all.min.css" />
+    <link rel="stylesheet" type="text/css"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.0/css/brands.min.css" />
+    <link rel="stylesheet" type="text/css"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.0/css/fontawesome.min.css" />
+    <link rel="stylesheet" type="text/css" href="{% static 'base/css/magnific-popup.css' %}" />
+    <!-- stylesheet start -->
+
+    <link rel="stylesheet" type="text/css" href="{% static 'base/css/ekko-lightbox.css' %}" />
+    <link rel="stylesheet" type="text/css" href="{% static 'base/css/swiper.min.css' %}" />
+    <link rel="stylesheet" type="text/css" href="{% static 'base/css/animate.css' %}" />
+    <link rel="stylesheet" type="text/css" href="{% static 'base/css/shop_style.css' %}" />
+
+    <link rel="stylesheet" type="text/css" href="{% static 'base/css/style.css' %}" />
+    <link rel="stylesheet" type="text/css" href="{% static 'base/css/custom.css' %}" />
+    <!-- Put external stylesheet here -->
+    <script src="{% static 'base/js/uikit.min.js' %}"></script>
+    <script src="{% static 'base/js/uikit-icons.min.js' %}"></script>
+
+    <!-- stylesheet end -->
+</head>
+
+<body>
+
+    {% block content %}
+
+
+    {% endblock content %}
+
+
+    {% endautoescape %}
+
+</body>
+
+</html>

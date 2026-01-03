@@ -1,0 +1,38 @@
+{% extends 'app/partners/base.html' %}
+<!--====== Header End ======-->
+<!-- Banner Section Start -->
+{% block content %}
+<section class="woocommerce single page-wrapper ">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-8 col-xl-7">
+
+                <div class="signup-form shadow-none">
+                    <div class="form-header">
+                        <p class="mb-3 uk-text-lead">Product form</p>
+                       
+                    </div>
+
+                    <form method="post" action="{% url 'register_partner' %}" class="register mt-5">
+
+                        {% csrf_token %}
+
+                        <div class="row">
+                            
+                            <p class="woocommerce-FormRow form-row mt-4">
+                                <button type="submit" class="btn-main btn-radius btn btn-sm" name="register"
+                                    value="Register">Submit</button>
+                            </p>
+                        </div>
+
+
+                    </form>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+<!--shop register end-->
+
+{% endblock content %}

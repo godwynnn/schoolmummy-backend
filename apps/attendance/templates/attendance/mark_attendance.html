@@ -1,0 +1,244 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+
+<head>
+
+    {% include 'base/stylesheets.html' %}
+
+</head>
+
+<body class="uk-height-viewport ">
+    {% include 'base/progress_bar.html' %}
+
+
+    <div class="uk-position-relative uk-width-1-1" id="workspace">
+        <div class="uk-height-viewport uk-width-1-1">
+            <div class=" uk-grid uk-child-width-1-2@s uk-height-viewport" uk-grid>
+                <div class="bg-dark uk-position-relative">
+                    <div class="uk-text-center">
+                        <div class="">
+
+                            <div class="uk-text-left p-4">
+
+                                <img src="/media/algoridm/algoridm-logo-full.png" alt="" class="img-fluid"
+                                    style="height: 20px;" />
+
+                            </div>
+
+                        </div>
+                        <div id="attendance-message"
+                            class="uk-hidden uk-position-relative uk-height-medium uk-width-medium  mt-5 uk-text-center uk-display-inline-block uk-overflow-hidden">
+                           
+                        </div>
+                        <div id="retry-container" 
+                        class="uk-position-relative uk-hidden uk-width-1-1  mt-5 uk-text-center uk-overflow-hidden">
+                        <button class="btn btn-danger btn-radius" onclick="getLocation()">Try again</button>
+                    </div>
+                        <div id="attendance-main"
+                            class="uk-position-relative uk-text-center uk-display-inline-block uk-height-medium uk-width-medium uk-overflow-hidden mt-5 rounded-5">
+                            <div style="width: 250%;margin-left: -75%;margin-right: -75%;" id="camera-container"
+                                class="uk-height-1-1">
+                                <video id="reader" class="uk-display-inline-block uk-height-1-1"></video>
+                                <button id="camera-switch"
+                                    class="bg-dark uk-icon-button uk-position-bottom-right m-3 uk-hidden"
+                                    uk-tooltip="Change camera"> <i class="fa fa-camera-rotate"></i></button>
+
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-2 bg-dark m-0 uk-hidden@s uk-child-width-1-2 uk-grid" uk-grid>
+                        <div class="p-0 m-0 mt-3">
+                            <p class="uk-text-lead text-white text-center my-4 mt-4"><span class="text-yellow"> Place
+                                    your Card</span> in front of camera to scan your
+                                <span class="text-cyan uk-text-bold">QRCode</span>
+                            </p>
+                        </div>
+                        <div class="uk-text-center p-0 m-0">
+                            <img src="/media/qrcode.png" alt="" class="bg-white p-3 rounded-4 my-3"
+                                style="width: 150px;">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-5 bg-dark m-0 uk-visible@s">
+                    <div class="">
+                        <p class="font-lg text-white text-center mt-5"><span class="text-yellow"> Place your Card</span>
+                            in front of camera to scan your
+                            <span class="text-cyan uk-text-bold">QRCode</span>
+                        </p>
+                    </div>
+                    <div class="uk-text-center ">
+                        <img src="/media/qrcode.png" alt="" class="bg-white p-4 rounded-5 mt-5" style="width: 200px;">
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+    {% include 'base/scripts.html' %}
+
+    <script src="{% static 'base/js/qr-scanner.umd.min.js' %} "></script>
+
+    <script>
+
+        function calculateDistance(lat1, lon1, lat2, lon2, unit) {
+            if ((lat1 == lat2) && (lon1 == lon2)) {
+                return 0;
+            }
+            else {
+                var radlat1 = Math.PI * lat1 / 180;
+                var radlat2 = Math.PI * lat2 / 180;
+                var theta = lon1 - lon2;
+                var radtheta = Math.PI * theta / 180;
+                var dist = Math.sin(radlat1) * Math.sin(radlat2) + Math.cos(radlat1) * Math.cos(radlat2) * Math.cos(radtheta);
+                if (dist > 1) {
+                    dist = 1;
+                }
+                dist = Math.acos(dist);
+                dist = dist * 180 / Math.PI;
+                dist = dist * 60 * 1.1515;
+                if (unit == "K") { dist = dist * 1.609344 }
+                if (unit == "N") { dist = dist * 0.8684 }
+                return dist;
+            }
+        }
+
+        function showError(error) {
+            switch (error.code) {
+                case error.PERMISSION_DENIED:
+                    UIkit.notification("You need to allow access to your location to use this app", 'danger');
+                    break;
+                case error.POSITION_UNAVAILABLE:
+                    UIkit.notification("We need access to your location to use this app", 'danger');
+                    break;
+                case error.TIMEOUT:
+                    UIkit.notification("We need access to your location to use this app", 'danger');
+                    break;
+                case error.UNKNOWN_ERROR:
+                    UIkit.notification("Wee need access to your location to use this app", 'danger');
+
+                    break;
+            }
+        }
+
+        function startScanner(position) {
+            alert(position.coords.latitude)
+            alert(position.coords.longitude)
+            let distance = calculateDistance(position.coords.latitude,
+                                            position.coords.longitude,'{{campus.latitude}}',
+                                            '{{campus.longitude}}','K')
+            // alert(distance*1000)
+            if(distance*1000 > 20){
+                alert(distance*1000)
+                UIkit.notification("You are outside allowed scan area.", 'danger');
+                $('#retry-container').removeClass('uk-hidden')
+                return
+
+            }
+
+            // To enforce the use of the new api with detailed scan results, call the constructor with an options object, see below.
+            const qrScanner = new QrScanner(
+
+                document.getElementById('reader'),
+                result => {
+
+                    $('.scan-region-highlight-svg').css('stroke', 'green');
+                    $.ajax({
+                        beforeSend: function () {
+                            qrScanner.stop()
+                            $('#camera-container').addClass('uk-hidden')
+                            showProgress()
+                        },
+                        complete: function () {
+                            showProgress(value = 100)
+                        },
+                        url: "{{request.path}}",
+                        type: 'post',
+                        data: {
+                            'user_id': result.data, 'csrfmiddlewaretoken': '{{csrf_token}}',
+                        },
+
+                        success: function (response) {
+
+                            // UIkit.notification(response['message'], response['status']);
+                            $('#attendance-main').addClass('uk-hidden')
+                            $('#attendance-message').html(response['html'])
+                            $('#attendance-message').removeClass('uk-hidden')
+                            setTimeout(() => {
+                                $('#camera-container').removeClass('uk-hidden')
+                                $('#attendance-message').empty()
+                                $('#attendance-message').addClass('uk-hidden')
+
+                                $('#attendance-main').removeClass('uk-hidden')
+
+                                qrScanner.start()
+
+                            }, 2000);;
+
+                        },
+                        error: function (xhr, status, error) {
+                            UIkit.notification(error, 'danger')
+                            setTimeout(() => {
+                                qrScanner.start()
+
+                            }, 2000);;
+                        }
+                    });
+                },
+                {
+                    onDecodeError: () => {
+
+                        $('.scan-region-highlight-svg').css('stroke', 'white')
+                    }, returnDetailedScanResult: true,
+                    alsoTryWithoutScanRegion: true,
+                    highlightScanRegion: true,
+                    highlightCodeOutline: true
+                },
+            );
+            cameraList = []
+            QrScanner.listCameras().then(result => {
+                cameraList = result
+                cameraList.forEach(camera => {
+                    cameraList[cameraList.indexOf(camera)] = camera.id
+                });
+                qrScanner.setCamera(cameraList[0]);
+          
+                cameraLength = cameraList.length
+                button = $('#camera-switch')
+                button.attr('value', 0)
+                $('#camera-switch').on('click', function () {
+                    buttonvalue = button.attr('value')
+                    if (buttonvalue < (cameraLength - 1)) {
+                        buttonvalue++
+                    }
+                    else {
+                        buttonvalue = 0
+                    }
+                    qrScanner.setCamera(cameraList[buttonvalue]);
+                    button.attr('value', buttonvalue)
+                })
+                qrScanner.start().then(result => {
+                    qrScanner.$overlay.style.stroke = 'white'
+                    button.removeClass('uk-hidden')
+                });
+            });
+
+        }
+        function getLocation() {
+            if (navigator.geolocation) {
+                $('#retry-container').addClass('uk-hidden')
+
+                navigator.geolocation.getCurrentPosition(startScanner, showError);
+            } else {
+                UIkit.notification("Geolocation is not supported by this browser.", 'danger');
+            }
+        }
+
+        getLocation()
+
+    </script>
+</body>
+
+</html>

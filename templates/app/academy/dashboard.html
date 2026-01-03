@@ -1,0 +1,36 @@
+{% extends 'app/academy/base.html' %}
+{% block content %}
+
+
+<section class="section-instructors section-padding">
+    <div class="container">
+        <p class="uk-text-lead">Actions</p>
+        <div class="row">
+            <div class="col-lg-3 col-md-6 col-sm-6 mt-2">
+                <a href="{% url 'apply' %}" class="btn btn-secondary rounded-3 ">
+                    <i class="fa fa-user-graduate m-2"></i>
+                
+                    <span>Apply</span>
+                </a>
+            </div>
+            <div class="col-lg-3 col-md-6 col-sm-6 mt-2">
+                <a href="{% url 'student_courses' %}" class="btn btn-secondary rounded-3 ">
+                    <i class="fa fa-book-open m-2"></i>
+                
+                    <span>My courses</span>
+                </a>
+            </div>
+
+            <!-- <div class="col-lg-3 col-md-6 col-sm-6 mt-2">
+                <a href="{% url 'partner' %}" class="btn bg-info-light p-3 rounded-3 uk-width-1-1">
+                    <i class="fa fa-briefcase m-2"></i>
+                    Partner program</a>
+            </div> -->
+
+        </div>
+
+    </div>
+</section>
+</section>
+
+{% endblock content %}

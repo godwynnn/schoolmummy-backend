@@ -1,0 +1,133 @@
+{% extends 'ads_base/base.html' %}
+{% load humanize %}
+{% block content %}
+<section class="section-instructors mb-5 pt-2">
+    <div class="container">
+        <div>
+            <p class="uk-text-bold"> <span class="uk-text-lead ">Create email</span>
+            </p>
+
+        </div>
+        <div class="col-md-8 col-xl-7">
+
+            <div class="mt-4 border p-3 rounded-3">
+
+                <form method="post" id="add-website-form" action="{% url 'ads_email_create_email' %}" class="register">
+
+                    {% csrf_token %}
+
+                    <div class="row">
+
+
+                        <div class="col-xl-12 mt-2">
+                            <p class="woocommerce-form-row woocommerce-form-row--wide form-row form-row-wide">
+                                <label class="uk-text-primary">Subject&nbsp;<span class="required">*</span></label>
+                                <input type="text" class="form-control" name="subject" value="" required
+                                    placeholder="Subject of your email">
+                            </p>
+                        </div>
+
+                        <div class="col-xl-12 mt-2">
+                            <p class="woocommerce-form-row woocommerce-form-row--wide form-row form-row-wide">
+                                <label for="description" class=" uk-text-primary">Message &nbsp;<span
+                                        class="required">*</span></label>
+                                <textarea class="form-control" name="message" id="description" required
+                                    
+                                    placeholder="Write your message."></textarea>
+                            </p>
+                        </div>
+                        <div class="col-xl-12 mt-2">
+                            <p class="woocommerce-form-row woocommerce-form-row--wide form-row form-row-wide">
+                                <label for="send_to_categories" class="uk-text-primary">Categories of users that should receive this email (Seperate categories with a comma (,))  &nbsp;<span
+                                        class="required">*</span></label>
+                                <textarea class="form-control" name="send_to_categories" id="send_to_categories" required
+                                    
+                                    placeholder="Enter categories of users that should receive this email. Seperate emails with a comma (,)"></textarea>
+                                    <p> <i>Valid options are "paid", "unpaid", "verified", "unverified"</i></p> 
+
+                            </p>
+                        </div>
+                        <div class="col-xl-12 mt-2">
+                            <p class="woocommerce-form-row woocommerce-form-row--wide form-row form-row-wide">
+                                <p class="uk-text-bold uk-text-primary">Do you want this email to be sent to every user?  &nbsp;<span</p>
+                                <label for="send_to_all">Yes</label>
+                                <input class="" name="send_to_all" id="send_to_all" type="radio" value="1"  required> 
+                                <label for="send_to_all">No</label>
+                                <input class="" name="send_to_all" id="send_to_all" type="radio" value="0" required>
+                                  <p> <i>You currently have {{email_addresses_count}} email address(es)</i></p> 
+                            </p>
+                        </div>
+
+                        <div class="col-xl-12 mt-2">
+                            <p class="woocommerce-form-row woocommerce-form-row--wide form-row form-row-wide">
+                                <label for="other_email_addresses" class="uk-text-primary">Other email addresses (Seperate addresses with a comma (,))  &nbsp;<span
+                                        class="required">*</span></label>
+                                <textarea class="form-control" name="other_email_addresses" id="other_email_addresses" required
+                                    
+                                    placeholder="Enter other email addresses that will receive this email. Seperate emails with a comma (,)"></textarea>
+                            </p>
+                        </div>
+                    </div>
+                    <p class="woocommerce-FormRow form-row mt-4 uk-text-center">
+                        <button type="submit" class="btn-primary rounded-3 btn" name="register"
+                            value="Register">Submit</button>
+                    </p>
+                </form>
+            </div>
+        </div>
+
+    </div>
+</section>
+<!--shop register end-->
+
+
+
+
+<script>
+
+    $('#add-course-form').submit(function (e) {
+        e.preventDefault();
+        var form = new FormData(this);
+        $.ajax({
+            beforeSend: function () {
+                showProgress()
+            },
+            complete: function () {
+
+                showProgress(value = 100)
+
+            },
+
+            url: "",
+            type: 'post',
+            data: form,
+            contentType: false,
+            cache: false,
+            processData: false,
+            success: function (response) {
+                if (response['success']) {
+                    // $('#success-modal-message').empty().append(response['message'])
+                    // UIkit.modal($('#success-message-modal')).show();
+                    window.location = response['redirect_url'] || ""
+
+                }
+                else {
+                    $('#danger-modal-message').empty().append(response['message'])
+
+                    UIkit.modal($('#danger-message-modal')).show();
+                }
+
+
+            },
+            error: function (xhr, status, error) {
+
+            }
+        });
+
+
+    })
+
+
+</script>
+
+{% endblock content %}
