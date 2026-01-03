@@ -20,6 +20,7 @@ class Question(models.Model):
     topic=models.ForeignKey(Topics,null=True,blank=True,on_delete=models.CASCADE)
     options=models.JSONField(null=True,blank=True,max_length=999999)
     answer=models.CharField(max_length=1000,null=True,blank=True)
+    explanation=models.CharField(max_length=5000,null=True,blank=True)
     raw_response=models.JSONField(null=True,blank=True,max_length=999999)
     generated_by_ai=models.BooleanField(default=False)
 

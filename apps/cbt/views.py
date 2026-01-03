@@ -284,6 +284,7 @@ class CreateQuestionsByAiView(APIView):
                                 title=generated['question'],
                                 answer=generated['answer'],
                                 options=generated['options'],
+                                explanation=generated['explanation'],
                                 topic=topic,
                                 generated_by_ai=True
                             )
@@ -316,6 +317,7 @@ class CreateQuestionsByAiView(APIView):
                     title=generated['question'],
                     answer=generated['answer'],
                     options=generated['options'],
+                    explanation=generated['explanation'],
                     topic=None,
                     generated_by_ai=True
                 )
@@ -338,7 +340,7 @@ class CreateQuestionsByAiView(APIView):
             prompt += f" related to {topic_title}"
         if description and description.strip():
             prompt += f", {description}"
-        return prompt
+        return prompt + "attach calculation where necessary, also make a brief explantion for the questions answer with less than 300 words"
 
     def post(self, request, id):
         test = (Test.objects.prefetch_related(

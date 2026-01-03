@@ -110,6 +110,7 @@ class Quiz(BaseModel):
     question: str
     options: list[str]
     answer: str
+    explanation:str
 
 
 class Insight(BaseModel):
@@ -183,6 +184,11 @@ def generate_from_prompt(prompt: str, user) -> Generator[dict, None, None]:
         yield question
 
 
+
+
+
+
+
 def generate_analytics_report(prompt: str, user) -> Tuple[dict, str]:
     """
     Generates structured analytics insights and records token usage.
@@ -210,6 +216,13 @@ def generate_analytics_report(prompt: str, user) -> Tuple[dict, str]:
 
     data = json.loads(response.text)
     return data, response.text
+
+
+
+
+
+
+
 
 
 def ai_assistance(prompt: str, user) -> Tuple[dict, str]:
