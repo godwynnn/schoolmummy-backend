@@ -147,10 +147,12 @@ class MockTest(models.Model):
         blank=True,
         help_text="Final score of the mock test"
     )
+    is_submitted=models.BooleanField(default=False)
     date_created = models.DateTimeField(
         auto_now_add=True
     )
     generated_by_ai=models.BooleanField(default=True)
+
 
     def __str__(self):
         return f"MockTest #{self.id} - {self.user}"
