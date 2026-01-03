@@ -690,7 +690,9 @@ class MockTestView(APIView):
 
     def post(self, request):
         try:
-            prompt = f'generate {request.data.get('numQuestions', 1)} question {request.data.get('description')}'
+            prompt = f"""generate {request.data.get('numQuestions', 1)} question {request.data.get('description')},
+            attach calculation where necessary, also make a brief explantion for the questions answer with less than 300 words
+            """
             response = generate_from_prompt(prompt, request.user)
             questions = []
             for item in response:
