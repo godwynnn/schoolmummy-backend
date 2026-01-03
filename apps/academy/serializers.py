@@ -397,10 +397,12 @@ class SchoolSerializer(serializers.ModelSerializer):
             UserSerializer(instance.user, many=False).data)
         plans = Plan.objects.filter(
             user=instance.user).order_by('date_time_added')
-        plan = False
+        plan=False
         if plans:
             plan = plans.last()
-            plan = PlanSerializer(plan, many=False).data
+            plan = PlanSerializer(plan,many=False).data
+        else:
+            plan = {'name':'free'}
         representation['plan'] = plan
         representation['unpaid_invoices'] = Invoice.objects.filter(user=instance.user,expiry_date__lte=timezone.now().date()).filter(Q(payment__is_paid = False) | Q(payment=None)).exists()
 
