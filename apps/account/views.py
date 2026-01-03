@@ -81,7 +81,7 @@ class UserProfessionalProfileView(APIView):
         
     def put(self, request):
         profile = ProfessionalProfile.objects.get(user=request.user)
-        profile = ProfessionalProfileSerializer(instance = profile, data=request.data)
+        profile = ProfessionalProfileSerializer(instance = profile, data=request.data, partial=True)
         if profile.is_valid():
             profile = profile.save()
             profile = ProfessionalProfileSerializer(ProfessionalProfile.objects.get_or_create(user=request.user)[0],many=False).data

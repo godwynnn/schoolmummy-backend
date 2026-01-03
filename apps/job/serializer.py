@@ -22,11 +22,11 @@ class SchoolSerializer(serializers.ModelSerializer):
 class SubjectSerializer(serializers.ModelSerializer):
     class Meta:
         model = Subject
-        fields = ['name']
+        fields = '__all__'
         
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-        return instance.name
+        return representation
 
 
 

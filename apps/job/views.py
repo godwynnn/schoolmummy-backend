@@ -3,7 +3,7 @@ from rest_framework.response import Response
 from django.core.exceptions import ObjectDoesNotExist
 from rest_framework.permissions import IsAuthenticated
 from apps.account.models import ProfessionalProfile
-from apps.instructor.models import TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
+from apps.instructor.models import TeacherSchoolProfile
 from apps.job.models import Job, JobApplication
 from apps.job.serializer import JobApplicationSerializer, JobSerializer, ProfessionalProfileSerializer
 from django.conf import settings
@@ -169,15 +169,15 @@ class RespondToJob(APIView):
                     return Response({'status':'error','error':'This teacher is already a member of your school'}, status=status.HTTP_400_BAD_REQUEST)
                 except ObjectDoesNotExist:
                     pass
-                if campus:
-                    TeacherClassProfile.objects.filter(campus=campus,user=teacher_school_profile.user).delete()
-                    TeacherCampusProfile.objects.filter(campus=campus,user=teacher_school_profile.user).delete()
-                    TeacherCampusProfile.objects.get_or_create(user=teacher_school_profile.user, campus=campus, school=teacher_school_profile.school,is_deleted=False )
+                # if campus:
+                    # TeacherClassProfile.objects.filter(campus=campus,user=teacher_school_profile.user).delete()
+                    # TeacherCampusProfile.objects.filter(campus=campus,user=teacher_school_profile.user).delete()
+                TeacherSchoolProfile.objects.get_or_create(user=application.user,school=school,is_deleted=False )
                 application_accepted_email_template = 'job/application_accepted_email.html'
                 context = {}
                 context['teacher'] = application.user        
                 context['school'] = school        
-                context['url'] = f'{settings.HOST_URL}/schools/{school.pk}'
+                context['url'] = f'{settings.HOST_URL}/teacher-workspace/schools/{school.pk}'
                 message = render_to_string(application_accepted_email_template,context)
                 subject= "Application Accepted - SchoolMummy"
                 application.is_accepted = True
