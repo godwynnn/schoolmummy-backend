@@ -308,7 +308,7 @@ def send_unpaid_invoice_reminders():
 
     # Get all unpaid invoices older than 7 days that haven't been reminded yet
     invoices = Invoice.objects.filter(
-        is_paid=False,
+        payment__is_paid=False,
         is_reminder_sent=False,
         date_time_added__date__lte=reminder_threshold,
     )
