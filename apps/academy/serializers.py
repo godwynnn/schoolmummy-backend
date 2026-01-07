@@ -227,7 +227,7 @@ class TeacherCampusProfileSerializer(serializers.ModelSerializer):
         representation = super().to_representation(instance)
         representation['user'] = UserSerializer(instance.user).data
         try:
-            representation['campus'] = CampusSerializer(instance.campus,many=False).data
+            representation['campus'] = CampusSerializer(instance.campus,many=False).data if instance.campus else False
             representation['teacher_class_profiles'] = TeacherClassProfileSerializer(TeacherClassProfile.objects.filter(campus=instance.campus,
                                                                                                                         user=instance.user, is_deleted=False), many=True).data
         except Exception:
@@ -289,7 +289,7 @@ class TeacherClassProfileSerializer(serializers.ModelSerializer):
             instance.subjects, many=True).data
         representation['students'] = StudentSchoolProfileSerializer(StudentSchoolProfile.objects.filter(
             campus=instance.campus, school_class=instance.school_class, is_deleted=False), many=True).data
-        representation['campus'] = CampusSerializer(instance.campus,many=False).data
+        representation['campus'] = CampusSerializer(instance.campus,many=False).data if instance.campus else False
         representation['user'] = UserSerializer(instance.user,many=False).data
 
         return representation

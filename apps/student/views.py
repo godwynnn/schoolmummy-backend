@@ -992,7 +992,7 @@ class StudentInviteView(APIView):
                 context = {}
                 context['student'] = request.user       
                 context['admin'] = invitation.school.user        
-                context['url'] = f'{settings.HOST_URL}/business/schools/{school_profile.school.id}/student/profile/{request.user.id}'
+                context['url'] = f'{settings.HOST_URL}/sms/schools/{school_profile.school.id}/student/profile/{request.user.id}'
                 message = render_to_string(join_email_template,context)
                 subject= "Invitation Accepted - SchoolMummy"
                 threading.Thread(target=resend_sendmail,args=(subject, [invitation.school.user.email], message,)).start()   

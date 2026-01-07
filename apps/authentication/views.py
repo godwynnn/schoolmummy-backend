@@ -760,6 +760,23 @@ class EditUserView(APIView):
             return Response({'user':getUserData(request),'status':'success'},status=status.HTTP_202_ACCEPTED)
         except Exception as e:
             return Response({'status':'error', 'error':str(e)},status=status.HTTP_400_BAD_REQUEST)
+        
+
+class UpdateOnboardStepTaken(APIView):
+    permission_classes = ([IsAuthenticated])
+    queryset = User.objects.all()
+    serializer_class = UserSerializer
+
+    def put(self,request):
+        try:
+            step_taken = str(request.data['step_taken'])
+            user = request.user
+            user.onboard_step_taken = step_taken
+            user.has_taken_onboard_next_step = True
+            user.save()
+            return Response({'user':getUserData(request),'status':'success'},status=status.HTTP_202_ACCEPTED)
+        except Exception as e:
+            return Response({'status':'error', 'error':str(e)},status=status.HTTP_400_BAD_REQUEST)
 
 
 class UploadAvatarView(APIView):
