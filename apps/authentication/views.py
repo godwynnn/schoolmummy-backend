@@ -830,6 +830,7 @@ class DeleteAccount(APIView):
 
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework.decorators import api_view, permission_classes
+from django.db import transaction,IntegrityError
 def get_tokens_for_user(user):
     refresh = RefreshToken.for_user(user)
 
@@ -847,38 +848,85 @@ def VerifySocialLogin(request, backend):
     # url=f'{requestUrl(request)}/oauth/convert-token/'
     token=request.data.get('access_token')
 
-    user = request.backend.do_auth(token)
-    print(user,user.first_name)
+    social_user = request.backend.do_auth(token)
 
+    
 
-    if user:
+    if social_user:
         # new_user=User.objects.get(user=user)
-        print(user)
-        user,_=User.objects.get_or_create(
-            first_name=user.first_name,
-            last_name=user.last_name,
-            email=user.email,
-            is_active=True
+        try:
+            with transaction.atomic():
+                user, created = User.objects.get_or_create(
+                    email=social_user.email,
+                    is_active=True,
+                    defaults={
+                        "first_name": social_user.first_name,
+                        "last_name": social_user.last_name,
+                        
+                    }
+                )
+        except IntegrityError:
+            print(social_user)
+            user = User.objects.get(email=social_user.email)
+            user.is_active=True
+            user.save()
+            
+            
+        # Authenticate ONCE for session usage (React app)
+        # authenticated_user = authenticate(
+        #     request,
+        #     email=user.email,
+        # )
 
-            )
-        print(user)
-        
+        # if authenticated_user:
+        #     login(
+        #         request,
+        #         authenticated_user,
+        #     )
         token=get_tokens_for_user(user)
-        print(token)
         
-        return Response(
+        res= Response(
             {
-                'token': token,
-                'user':UserSerializer(user,many=False).data
+                 "tokens": {
+                        "access_token": token['access'],
+                        "refresh_token": token['refresh'],
+                    },
+                'user':UserSerializer(user,many=False).data,
+                "status":"success"
             },
             status=status.HTTP_200_OK,
             )
+        
+
+
+
+        res.set_cookie(
+                key="access_token",
+                value=str(token['access']),
+                httponly=True,
+                secure=True,
+                samesite="None",
+                path="/",
+            )
+
+        res.set_cookie(
+            key="refresh_token",
+            value=str(token['refresh']),
+            httponly=True,
+            secure=True,
+            samesite="None",
+            path="/",
+        )
+
+        return res
+    
     else:
         return Response(
             {
                 'errors': {
                     'token': 'Invalid token'
-                    }
+                    },
+                "status":"failed"
             },
             status=status.HTTP_400_BAD_REQUEST,
         )
