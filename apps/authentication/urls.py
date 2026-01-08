@@ -29,6 +29,7 @@ urlpatterns = [
     path("verify-email", authviews.VerifyEmail.as_view(), name="confirm_email"),
     path("resend-code", authviews.ResendVerificationCode.as_view(), name="resend_verification_code"),
     path('logout',authviews.Logout.as_view(),name='logout'),
+    path('onboarding-step',authviews.UpdateOnboardStepTaken.as_view()),
     path('delete-account',authviews.DeleteAccount.as_view(),name='delete_account'),
     path('check-username',authviews.CheckUsername.as_view(),name='check_username'),
     path('change-username',authviews.ChangeUsername.as_view(),name='change_username'),

@@ -700,7 +700,8 @@ class MockTestView(APIView):
             data = MockTest.objects.create(
                 user=request.user,
                 duration=len(questions)*60,
-                questions=questions
+                questions=questions,
+                prompt = request.data.get('description')
             )
 
             return Response({

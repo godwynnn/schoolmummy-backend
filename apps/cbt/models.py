@@ -136,6 +136,9 @@ class MockTest(models.Model):
         default=generate_custom_id,
         editable=False,
     )
+    title=models.CharField(max_length=5000,null=True,blank=True)
+    prompt=models.CharField(max_length=5000,null=True,blank=True)
+
     duration = models.PositiveIntegerField(
         help_text="Duration in minutes"
     )

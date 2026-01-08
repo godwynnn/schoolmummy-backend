@@ -44,7 +44,7 @@ class StudentSerializer(serializers.ModelSerializer):
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ('email', 'password','id','first_name','gender', 'last_name','username','is_active','phone_number','date_of_birth','is_superuser','avatar')
+        fields = ('email', 'password','id','first_name','gender','has_taken_onboard_next_step', 'last_name','username','is_active','phone_number','date_of_birth','is_superuser','avatar')
         extra_kwargs = {'password': {'write_only': True},}
 
     def create(self, validated_data):
@@ -62,19 +62,6 @@ class UserSerializer(serializers.ModelSerializer):
         try:
             representation = super().to_representation(instance)
             representation['username'] = ProfessionalProfile.objects.get_or_create(user = instance)[0].username
-            # try:
-            #     profile = Profile.objects.get(user=instance, is_deleted = False)
-            # except Exception as e:
-            #     print(instance.email)
-            #     print('Another error')
-            # serialized_profile = ProfileSerializer(profile,many=False).data
-            # if profile.is_student:
-            #     try:
-            #         student = StudentSerializer(Student.objects.get(user=instance),many=False).data
-            #         serialized_profile.update(**student)
-            #     except Exception as e:
-            #         print('More errors')
-            # serialized_profile.update(**representation)
             return representation
         except Exception as e:
             print(e)
