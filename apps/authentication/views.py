@@ -1,7 +1,10 @@
+from django.db import transaction
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework_simplejwt.tokens import RefreshToken
 from random import random
 import threading
 from django.http import JsonResponse
-from rest_framework.views import APIView,status
+from rest_framework.views import APIView, status
 from rest_framework.response import Response
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from apps.administrator.models import Administrator
@@ -10,10 +13,10 @@ from apps.utils.email_sender import resend_sendmail
 from .serializers import *
 from rest_framework import status
 from django.contrib.auth import login, logout, authenticate
-from rest_framework.permissions import IsAuthenticated,AllowAny
+from rest_framework.permissions import IsAuthenticated, AllowAny
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.core.exceptions import ObjectDoesNotExist
-from django.contrib.auth.hashers import check_password,make_password
+from django.contrib.auth.hashers import check_password, make_password
 from apps.authentication.models import DeletedUser, PasswordResetCode, User, VerificationCode
 import secrets
 import string
@@ -22,9 +25,9 @@ from social_django.utils import psa
 
 
 def getUserData(request):
-    user= request.user
+    user = request.user
     try:
-        serialized_user = UserSerializer(user,many=False).data
+        serialized_user = UserSerializer(user, many=False).data
     except Exception:
         serialized_user = False
     return serialized_user
@@ -131,7 +134,6 @@ class CustomTokenObtainPairView(TokenObtainPairView):
             )
 
 
-
 class CustomTokenRefreshView(TokenRefreshView):
     def post(self, request, *args, **kwargs):
         try:
@@ -193,15 +195,15 @@ class CustomTokenRefreshView(TokenRefreshView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-@method_decorator(ensure_csrf_cookie,'get')
+
+@method_decorator(ensure_csrf_cookie, 'get')
 class SetCSRFCookie(APIView):
     permission_classes = ([IsAuthenticated])
 
-    def get(self,request):
+    def get(self, request):
         return JsonResponse({
             "csrftoken": request.META.get("CSRF_COOKIE", "")
         })
-
 
 
 class Logout(APIView):
@@ -212,7 +214,7 @@ class Logout(APIView):
         try:
 
             res = Response()
-            res.data = {'status':'success'}
+            res.data = {'status': 'success'}
             logout(request)
             # res.delete_cookie('access_token', path='/', samesite='None')
             # res.delete_cookie('refresh_token', path='/', samesite='None')
@@ -221,37 +223,31 @@ class Logout(APIView):
 
         except Exception as e:
             print(e)
-            return Response({'success':False})
-        
-
+            return Response({'success': False})
 
 
 BUSINESS_NAME = "SchoolMummy"
 
 
 def generate_verification_code(user):
-    code =''.join(secrets.choice(string.digits) for x in range(6))
+    code = ''.join(secrets.choice(string.digits) for x in range(6))
     existing_codes = VerificationCode.objects.filter(user=user)
     existing_codes.delete()
-    VerificationCode.objects.create(user = user,code=make_password(code))
+    VerificationCode.objects.create(user=user, code=make_password(code))
     return code
+
 
 def generate_password_reset_code(user):
     code = ''.join(secrets.choice(string.digits) for x in range(6))
     existing_codes = PasswordResetCode.objects.filter(user=user)
     existing_codes.delete()
-    PasswordResetCode.objects.create(user = user,code=make_password(code))
+    PasswordResetCode.objects.create(user=user, code=make_password(code))
     return code
-
 
 
 def setup_security(user):
     security = Security.objects.create(user=user)
     return True
-
-
-
-
 
 
 def getuser(request,):
@@ -268,45 +264,45 @@ class RequestVericationCodeView(APIView):
     serializer_class = SecuritySerializer
     permission_classes = ()
 
-    def post(self,request):
-        email =request.data['email']
+    def post(self, request):
+        email = request.data['email']
         try:
-            user= User.objects.get(email=email)
+            user = User.objects.get(email=email)
             send_verification_email(user)
-            data = {'status':'success'}
-            return Response(data,status=status.HTTP_202_ACCEPTED)
+            data = {'status': 'success'}
+            return Response(data, status=status.HTTP_202_ACCEPTED)
         except ObjectDoesNotExist:
-            return Response({'status':'error','error':'User not found'},status=status.HTTP_404_NOT_FOUND)
-        
+            return Response({'status': 'error', 'error': 'User not found'}, status=status.HTTP_404_NOT_FOUND)
+
+
 class CheckUsername(APIView):
 
     queryset = User.objects.all()
     serializer_class = UserSerializer
 
-
-    def post(self,request):
-        username =str(request.data['username']).lower()
+    def post(self, request):
+        username = str(request.data['username']).lower()
         try:
-            user= User.objects.get(username=username)
-            return Response({'status':'success','exist':True},status=status.HTTP_202_ACCEPTED)
+            user = User.objects.get(username=username)
+            return Response({'status': 'success', 'exist': True}, status=status.HTTP_202_ACCEPTED)
         except ObjectDoesNotExist:
-            return Response({'status':'success','exist':False},status=status.HTTP_202_ACCEPTED)
+            return Response({'status': 'success', 'exist': False}, status=status.HTTP_202_ACCEPTED)
+
 
 class ChangeUsername(APIView):
 
     queryset = User.objects.all()
     serializer_class = UserSerializer
 
-
-    def post(self,request):
-        username =str(request.data['username']).lower()
+    def post(self, request):
+        username = str(request.data['username']).lower()
         try:
-            user= User.objects.get(username=username.lower())
-            return Response({'status':'error','error':'Username already taken'},status=status.HTTP_400_BAD_REQUEST)
+            user = User.objects.get(username=username.lower())
+            return Response({'status': 'error', 'error': 'Username already taken'}, status=status.HTTP_400_BAD_REQUEST)
         except ObjectDoesNotExist:
             request.user.username = username
             request.user.save()
-            return Response({'status':'success','user':getUserData(request)},status=status.HTTP_202_ACCEPTED)
+            return Response({'status': 'success', 'user': getUserData(request)}, status=status.HTTP_202_ACCEPTED)
 
 
 class SetPassword(APIView):
@@ -317,25 +313,24 @@ class SetPassword(APIView):
         verification_code = request.data['code']
         # '154914'
         try:
-            user= request.user
+            user = request.user
             try:
                 verification = VerificationCode.objects.get(user=user)
-                if check_password(verification_code,verification.code):
+                if check_password(verification_code, verification.code):
                     user.set_password(request.data['password'])
                     user.save()
                     verification.delete()
-                    return Response({'status':'success'},status=status.HTTP_200_OK)
+                    return Response({'status': 'success'}, status=status.HTTP_200_OK)
                 else:
-                    data= {'error':'Invalid verification code','status':'error'}
-                return Response(data,status=status.HTTP_404_NOT_FOUND)
+                    data = {'error': 'Invalid verification code',
+                            'status': 'error'}
+                return Response(data, status=status.HTTP_404_NOT_FOUND)
 
             except ObjectDoesNotExist:
-                return Response({'status':'error','error':'Invalid code'},status=status.HTTP_404_NOT_FOUND)
-
+                return Response({'status': 'error', 'error': 'Invalid code'}, status=status.HTTP_404_NOT_FOUND)
 
         except ObjectDoesNotExist:
-            return Response({'status':'error','error':'User not found'},status=status.HTTP_404_NOT_FOUND)
-
+            return Response({'status': 'error', 'error': 'User not found'}, status=status.HTTP_404_NOT_FOUND)
 
 
 class ChangePassword(APIView):
@@ -350,25 +345,24 @@ class ChangePassword(APIView):
         email = request.data['email']
         # '154914'
         try:
-            user= User.objects.get(email=email)
+            user = User.objects.get(email=email)
             try:
                 verification = VerificationCode.objects.get(user=user)
-                if check_password(verification_code,verification.code):
+                if check_password(verification_code, verification.code):
                     user.set_password(request.data['password'])
                     user.save()
                     verification.delete()
-                    return Response({'status':'success'},status=status.HTTP_202_ACCEPTED)
+                    return Response({'status': 'success'}, status=status.HTTP_202_ACCEPTED)
                 else:
-                    data= {'error':'Invalid verification code','status':'error'}
-                return Response(data,status=status.HTTP_202_ACCEPTED)
+                    data = {'error': 'Invalid verification code',
+                            'status': 'error'}
+                return Response(data, status=status.HTTP_202_ACCEPTED)
 
             except ObjectDoesNotExist:
-                return Response({'status':'error','error':'Invalid code'},status=status.HTTP_400_BAD_REQUEST)
-
+                return Response({'status': 'error', 'error': 'Invalid code'}, status=status.HTTP_400_BAD_REQUEST)
 
         except ObjectDoesNotExist:
-            return Response({'status':'error','error':'User not found'},status=status.HTTP_404_NOT_FOUND)
-
+            return Response({'status': 'error', 'error': 'User not found'}, status=status.HTTP_404_NOT_FOUND)
 
 
 class SetEmail(APIView):
@@ -377,33 +371,31 @@ class SetEmail(APIView):
     serializer_class = SecuritySerializer
     permission_classes = ([IsAuthenticated])
 
-
     def post(self, request):
         verification_code = request.data['code']
         email = request.data['email']
         user = request.user
         try:
-            user= User.objects.get(email=email)
-            return Response({'status':'error','error':'Email already taken'},status=status.HTTP_400_BAD_REQUEST)
+            user = User.objects.get(email=email)
+            return Response({'status': 'error', 'error': 'Email already taken'}, status=status.HTTP_400_BAD_REQUEST)
 
         except ObjectDoesNotExist:
             pass
 
         try:
             verification = VerificationCode.objects.get(user=user)
-            if check_password(verification_code,verification.code):
+            if check_password(verification_code, verification.code):
                 user.email = email
                 user.username = email
                 user.save()
                 verification.delete()
-                return Response({'user':getUserData(request),'status':'success'},status=status.HTTP_202_ACCEPTED)
+                return Response({'user': getUserData(request), 'status': 'success'}, status=status.HTTP_202_ACCEPTED)
             else:
-                data= {'error':'Invalid verification code','status':'error'}
-            return Response(data,status=status.HTTP_202_ACCEPTED)
+                data = {'error': 'Invalid verification code', 'status': 'error'}
+            return Response(data, status=status.HTTP_202_ACCEPTED)
 
         except ObjectDoesNotExist:
-            return Response({'status':'error','error':'Bad request'},status=status.HTTP_404_NOT_FOUND)
-
+            return Response({'status': 'error', 'error': 'Bad request'}, status=status.HTTP_404_NOT_FOUND)
 
 
 # class ChangePassword(APIView):
@@ -417,12 +409,11 @@ class SetEmail(APIView):
 #             user = request.user
 #             user.set_password(request.data['password'].strip())
 #             user.save()
-#             response = {}       
-#             response['status'] = 'success'              
+#             response = {}
+#             response['status'] = 'success'
 #             return Response(response,status=status.HTTP_202_ACCEPTED)
 #         except Exception as e:
 #             return Response({'status':'error','error':str(e)},status=status.HTTP_400_BAD_REQUEST)
-
 
 
 class VerifyCode(APIView):
@@ -436,111 +427,107 @@ class VerifyCode(APIView):
         email = request.data['email']
         # '154914'
         try:
-            user= User.objects.get(email=email)
+            user = User.objects.get(email=email)
             try:
                 codes = VerificationCode.objects.filter(user=user)
                 if codes.count() > 1:
                     codes.delete()
-                    return Response({'error':'Security check failed. Request for new code','status':'error'},status=status.HTTP_404_NOT_FOUND)
+                    return Response({'error': 'Security check failed. Request for new code', 'status': 'error'}, status=status.HTTP_404_NOT_FOUND)
                 elif codes.count() == 1:
-                    if check_password(verification_code,codes[0].code):
-                        return Response({'status':'success'},status=status.HTTP_200_OK)
+                    if check_password(verification_code, codes[0].code):
+                        return Response({'status': 'success'}, status=status.HTTP_200_OK)
                     else:
-                        return Response({'error':'Invalid verification code','status':'error'},status=status.HTTP_404_NOT_FOUND)
+                        return Response({'error': 'Invalid verification code', 'status': 'error'}, status=status.HTTP_404_NOT_FOUND)
                 else:
-                    return Response({'error':'Invalid verification code','status':'error'},status=status.HTTP_404_NOT_FOUND)
+                    return Response({'error': 'Invalid verification code', 'status': 'error'}, status=status.HTTP_404_NOT_FOUND)
             except ObjectDoesNotExist:
-                return Response({'status':'error','error':'Invalid code'},status=status.HTTP_404_NOT_FOUND)
+                return Response({'status': 'error', 'error': 'Invalid code'}, status=status.HTTP_404_NOT_FOUND)
         except ObjectDoesNotExist:
-            return Response({'status':'error','error':'User not found'},status=status.HTTP_404_NOT_FOUND)
-
+            return Response({'status': 'error', 'error': 'User not found'}, status=status.HTTP_404_NOT_FOUND)
 
 
 class CheckEmail(APIView):
     permission_classes = ()
     serializer_class = UserSerializer
-    def post(self,request,*args,**kwargs):
+
+    def post(self, request, *args, **kwargs):
         alldata = dict(request.POST)
         datas = {}
         for data in alldata:
             data = str(data).lower()
             datas[data] = str(alldata[data][0]).lower()
-        try:       
+        try:
             try:
-                user=User.objects.get(**datas)
+                user = User.objects.get(**datas)
                 return Response({
-                                    'user_exist':True,
-                                    })
+                    'user_exist': True,
+                })
             except ObjectDoesNotExist:
                 return Response({
-                    'user_exist':False,
-                    })  
-   
+                    'user_exist': False,
+                })
+
         except Exception:
-                return Response({
-                    'status':'Failed',
-                    'data':request.data
-                    })                           
-        
+            return Response({
+                'status': 'Failed',
+                'data': request.data
+            })
+
+
 class LoginView(APIView):
     permission_classes = (AllowAny,)
     authentication_classes = ()
     serializer_class = UserSerializer
 
-
     def post(self, request,):
         email = str(request.data["email"]).lower().strip()
         password = str(request.data["password"]).strip()
         try:
-            user = User.objects.get(email = email)
+            user = User.objects.get(email=email)
         except ObjectDoesNotExist:
-            return Response({'status':'error','error':'Your account does not exist'},status=status.HTTP_404_NOT_FOUND)
-        if check_password(password,user.password):
+            return Response({'status': 'error', 'error': 'Your account does not exist'}, status=status.HTTP_404_NOT_FOUND)
+        if check_password(password, user.password):
             response = {}
             serialized_user = UserSerializer(user)
             response['data'] = serialized_user.data
-            profile = Profile.objects.get_or_create(user = user)[0]
+            profile = Profile.objects.get_or_create(user=user)[0]
             response['data'].update(ProfileSerializer(profile).data)
             response['status'] = 'success'
-            return Response(response,status=status.HTTP_202_ACCEPTED)
+            return Response(response, status=status.HTTP_202_ACCEPTED)
         else:
-            return Response({'status':'error','error':'Invalid credentials'},status=status.HTTP_404_NOT_FOUND)
+            return Response({'status': 'error', 'error': 'Invalid credentials'}, status=status.HTTP_404_NOT_FOUND)
 
 
-
-def send_verification_email(user:User):
+def send_verification_email(user: User):
     try:
         VerificationCode.objects.get(user=user).delete()
         code = VerificationCode.objects.create(user=user)
     except ObjectDoesNotExist:
         code = VerificationCode.objects.create(user=user)
     code_digits = str(round(9999999 * random()))[0:4]
-    code.code= make_password(code_digits)
+    code.code = make_password(code_digits)
     code.save()
     print(code_digits)
     message = """<p>Hi there!,<br> <br>
     <b>Use """ + code_digits + """ as your activation code</b></p>"""
     subject = 'SchoolMummy   - Account creation'
-    threading.Thread(target=resend_sendmail,args=(subject, [user.email], message,)).start()
+    threading.Thread(target=resend_sendmail, args=(
+        subject, [user.email], message,)).start()
     return True
-
 
 
 class ResendVerificationCode(APIView):
     authentication_classes = ()
     permission_classes = ()
 
-
-    def post(self,request):
+    def post(self, request):
         email = str(request.data['email']).lower()
         try:
             user = User.objects.get(email=email)
             send_verification_email(user)
         except ObjectDoesNotExist:
-            return Response({'error':'User not found','status':'error'},status=status.HTTP_404_NOT_FOUND)
-        return Response({'status':'success'},status=status.HTTP_200_OK)
-
-
+            return Response({'error': 'User not found', 'status': 'error'}, status=status.HTTP_404_NOT_FOUND)
+        return Response({'status': 'success'}, status=status.HTTP_200_OK)
 
 
 class VerifyEmail(APIView):
@@ -555,28 +542,27 @@ class VerifyEmail(APIView):
         email = request.data['email']
 
         try:
-            user= User.objects.get(email=email)
+            user = User.objects.get(email=email)
             try:
                 code = VerificationCode.objects.get(user=user)
-                if check_password(verification_code,code.code):
-                    data = {'status':'success'}
+                if check_password(verification_code, code.code):
+                    data = {'status': 'success'}
                     user.is_active = True
                     user.save()
-                    code.delete()       
-                    data['data'] = UserSerializer(user,many=False).data                    
-                    profile = Profile.objects.get_or_create(user = user)[0]
+                    code.delete()
+                    data['data'] = UserSerializer(user, many=False).data
+                    profile = Profile.objects.get_or_create(user=user)[0]
                     data['data'].update(ProfileSerializer(profile).data)
-                    data['status'] = 'success'           
+                    data['status'] = 'success'
                 else:
-                    data= {'status':'error','error':'invalid code'}
-                return Response({**data},status=status.HTTP_200_OK)
+                    data = {'status': 'error', 'error': 'invalid code'}
+                return Response({**data}, status=status.HTTP_200_OK)
 
             except ObjectDoesNotExist:
-                return Response({'status':'error','error':'Invalid code'},status=status.HTTP_404_NOT_FOUND)
-
+                return Response({'status': 'error', 'error': 'Invalid code'}, status=status.HTTP_404_NOT_FOUND)
 
         except ObjectDoesNotExist:
-            return Response({'status':'error','error':'user does not exist',},status=status.HTTP_404_NOT_FOUND)
+            return Response({'status': 'error', 'error': 'user does not exist', }, status=status.HTTP_404_NOT_FOUND)
 
 
 class AllUserView(APIView):
@@ -586,14 +572,14 @@ class AllUserView(APIView):
     permission_classes = ()
     # permission_classes = ([IsAuthenticated])
 
-    def get(self,request):
+    def get(self, request):
 
         user = User.objects.all()
-        user = UserSerializer(user,many = True )
+        user = UserSerializer(user, many=True)
         if len(user.data) > 0:
-            return Response(user.data,status=status.HTTP_200_OK)
+            return Response(user.data, status=status.HTTP_200_OK)
 
-        return Response({'no_user':True},status=status.HTTP_400_BAD_REQUEST)
+        return Response({'no_user': True}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class Home(APIView):
@@ -602,9 +588,10 @@ class Home(APIView):
     permission_classes = ()
     # permission_classes = ([IsAuthenticated])
 
-    def get(self,request):
+    def get(self, request):
 
-        return Response({'API root':True},status=status.HTTP_202_ACCEPTED)
+        return Response({'API root': True}, status=status.HTTP_202_ACCEPTED)
+
 
 class DeleteUserView(APIView):
 
@@ -612,24 +599,24 @@ class DeleteUserView(APIView):
     serializer_class = UserSerializer
     permission_classes = (AllowAny,)
 
-    def post(self,request):
+    def post(self, request):
         try:
-            user_email  = str(request.data['email'])
-            user = User.objects.get(email = user_email )
+            user_email = str(request.data['email'])
+            user = User.objects.get(email=user_email)
             securities = Security.objects.filter(user=user)
             for security in securities:
                 security.delete()
             profiles = Profile.objects.filter(user=user)
             for profile in profiles:
                 profile.delete()
-            user.delete()            
-            return Response({'deleted':True},status=status.HTTP_200_OK)
+            user.delete()
+            return Response({'deleted': True}, status=status.HTTP_200_OK)
 
         except ObjectDoesNotExist:
-            return Response({'error':'User does not exist'},status=status.HTTP_400_BAD_REQUEST)
+            return Response({'error': 'User does not exist'}, status=status.HTTP_400_BAD_REQUEST)
         except Exception as e:
-            return Response({'error':e},status=status.HTTP_400_BAD_REQUEST)
- 
+            return Response({'error': e}, status=status.HTTP_400_BAD_REQUEST)
+
 
 class DeleteAllUsersView(APIView):
 
@@ -637,24 +624,23 @@ class DeleteAllUsersView(APIView):
     serializer_class = UserSerializer
     permission_classes = (AllowAny,)
 
-    def post(self,request):
+    def post(self, request):
         try:
             users = User.objects.all()
-            for user in users: 
+            for user in users:
                 securities = Security.objects.filter(user=user)
                 for security in securities:
                     security.delete()
                 profiles = Profile.objects.filter(user=user)
                 for profile in profiles:
                     profile.delete()
-                user.delete()            
-            return Response({'deleted':True},status=status.HTTP_200_OK)
+                user.delete()
+            return Response({'deleted': True}, status=status.HTTP_200_OK)
 
         except ObjectDoesNotExist:
-            return Response({'error':'User does not exist'},status=status.HTTP_400_BAD_REQUEST)
+            return Response({'error': 'User does not exist'}, status=status.HTTP_400_BAD_REQUEST)
         except Exception as e:
-            return Response({'error':e},status=status.HTTP_400_BAD_REQUEST)
- 
+            return Response({'error': e}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class UserView(APIView):
@@ -663,11 +649,11 @@ class UserView(APIView):
     serializer_class = UserSerializer
     permission_classes = ([IsAuthenticated])
 
-    def get(self,request):
-        return Response({'data':getUserData(request),'status':'success'},status=status.HTTP_200_OK)
-    
-    def delete(self,request):
-        user = request.user   
+    def get(self, request):
+        return Response({'data': getUserData(request), 'status': 'success'}, status=status.HTTP_200_OK)
+
+    def delete(self, request):
+        user = request.user
         profile = Profile.objects.get(user=user)
         profile_type = ''
         if profile.is_teacher:
@@ -676,13 +662,13 @@ class UserView(APIView):
             profile_type = 'student'
         elif profile.is_admin:
             profile_type = 'admin'
-        
-        deleted_user =  DeletedUser.objects.create(first_name = user.first_name,last_name = user.last_name,phone_number = user.phone_number,
-                                                   profile_type=profile_type,email=user.email,date_of_birth=user.date_of_birth)
+
+        deleted_user = DeletedUser.objects.create(first_name=user.first_name, last_name=user.last_name, phone_number=user.phone_number,
+                                                  profile_type=profile_type, email=user.email, date_of_birth=user.date_of_birth)
         # user.is_active = False
         # user.is_deleted = True
         user.delete()
-        return Response({"status": "success"},status=status.HTTP_200_OK)
+        return Response({"status": "success"}, status=status.HTTP_200_OK)
 
 
 class UpdateProfileView(APIView):
@@ -691,7 +677,7 @@ class UpdateProfileView(APIView):
     serializer_class = UserSerializer
     permission_classes = ([IsAuthenticated])
 
-    def post(self,request):
+    def post(self, request):
 
         first_name = str(request.data['first_name'])
         last_name = str(request.data['last_name'])
@@ -700,9 +686,8 @@ class UpdateProfileView(APIView):
         user.last_name = last_name
         user.save()
         serialized_user = UserSerializer(user).data
-        data = {'status':'success','user':serialized_user}
-        return Response(data,status=status.HTTP_200_OK)
-
+        data = {'status': 'success', 'user': serialized_user}
+        return Response(data, status=status.HTTP_200_OK)
 
 
 class SetProfileView(APIView):
@@ -711,14 +696,14 @@ class SetProfileView(APIView):
     serializer_class = UserSerializer
     permission_classes = ([IsAuthenticated])
 
-    def post(self,request):
-        
+    def post(self, request):
+
         profile_type = str(request.data['profile_type'])
         user = request.user
         try:
             user_profile = Profile.objects.get_or_create(user=user)[0]
         except Exception:
-            return Response({'status':'error','eror':'User not found'},status=status.HTTP_400_BAD_REQUEST)
+            return Response({'status': 'error', 'eror': 'User not found'}, status=status.HTTP_400_BAD_REQUEST)
 
         if profile_type == 'admin':
             user_profile.is_admin = True
@@ -737,11 +722,12 @@ class SetProfileView(APIView):
             Student.objects.get_or_create(user=user)
         response = {}
         user_profile.save()
-        serialized_user = UserSerializer(user,many=False).data
+        serialized_user = UserSerializer(user, many=False).data
         response['data'] = serialized_user
-        response['data'].update(ProfileSerializer(user_profile,many=False).data)
+        response['data'].update(ProfileSerializer(
+            user_profile, many=False).data)
         response['status'] = 'success'
-        return Response(response,status=status.HTTP_200_OK)
+        return Response(response, status=status.HTTP_200_OK)
 
 
 class EditUserView(APIView):
@@ -749,7 +735,7 @@ class EditUserView(APIView):
     queryset = User.objects.all()
     serializer_class = UserSerializer
 
-    def put(self,request):
+    def put(self, request):
         try:
             first_name = str(request.data['first_name'])
             last_name = str(request.data['last_name'])
@@ -757,26 +743,26 @@ class EditUserView(APIView):
             user.first_name = first_name
             user.last_name = last_name
             user.save()
-            return Response({'user':getUserData(request),'status':'success'},status=status.HTTP_202_ACCEPTED)
+            return Response({'user': getUserData(request), 'status': 'success'}, status=status.HTTP_202_ACCEPTED)
         except Exception as e:
-            return Response({'status':'error', 'error':str(e)},status=status.HTTP_400_BAD_REQUEST)
-        
+            return Response({'status': 'error', 'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
 
 class UpdateOnboardStepTaken(APIView):
     permission_classes = ([IsAuthenticated])
     queryset = User.objects.all()
     serializer_class = UserSerializer
 
-    def put(self,request):
+    def put(self, request):
         try:
             step_taken = str(request.data['step_taken'])
             user = request.user
             user.onboard_step_taken = step_taken
             user.has_taken_onboard_next_step = True
             user.save()
-            return Response({'user':getUserData(request),'status':'success'},status=status.HTTP_202_ACCEPTED)
+            return Response({'user': getUserData(request), 'status': 'success'}, status=status.HTTP_202_ACCEPTED)
         except Exception as e:
-            return Response({'status':'error', 'error':str(e)},status=status.HTTP_400_BAD_REQUEST)
+            return Response({'status': 'error', 'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class UploadAvatarView(APIView):
@@ -784,18 +770,14 @@ class UploadAvatarView(APIView):
     queryset = User.objects.all()
     serializer_class = ProfileSerializer
 
-    def put(self,request):
+    def put(self, request):
         try:
-            
+
             request.user.avatar = request.FILES['avatar']
             request.user.save()
-            return Response({'user':getUserData(request),'status':'success'},status=status.HTTP_202_ACCEPTED)
+            return Response({'user': getUserData(request), 'status': 'success'}, status=status.HTTP_202_ACCEPTED)
         except Exception as e:
-            return Response({'status':'error', 'error':str(e)},status=status.HTTP_400_BAD_REQUEST)
-
-
-
-
+            return Response({'status': 'error', 'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class Signup(APIView):
@@ -803,21 +785,23 @@ class Signup(APIView):
     queryset = User.objects.all()
     serializer_class = UserSerializer
     permission_classes = (AllowAny,)
-    authentication_classes=()
+    authentication_classes = ()
 
-    def post(self,request):
+    def post(self, request):
         try:
-            user = User.objects.get(email =str(request.data['email']).lower().strip(),is_deleted=False)
-            return Response({'status':'error','error':'User with email already exist'},status=status.HTTP_400_BAD_REQUEST)
+            user = User.objects.get(
+                email=str(request.data['email']).lower().strip(), is_deleted=False)
+            return Response({'status': 'error', 'error': 'User with email already exist'}, status=status.HTTP_400_BAD_REQUEST)
         except ObjectDoesNotExist:
             pass
         serializer = UserSerializer(data=request.data)
         if serializer.is_valid():
             user = serializer.save()
             while True:
-                username = f'{user.first_name+user.last_name }{round(random()*9999)}'.lower()
+                username = f'{user.first_name+user.last_name}{round(random()*9999)}'.lower(
+                )
                 try:
-                    user = User.objects.get(username= username)
+                    user = User.objects.get(username=username)
                 except ObjectDoesNotExist:
                     user.username = username
                     user.save()
@@ -826,28 +810,22 @@ class Signup(APIView):
             user.save()
             serialized_data = UserSerializer(user)
             send_verification_email(user)
-            data = {'status':'success','data':serialized_data.data}
-            return Response(data,status=status.HTTP_202_ACCEPTED)
+            data = {'status': 'success', 'data': serialized_data.data}
+            return Response(data, status=status.HTTP_202_ACCEPTED)
         else:
             print(serializer.errors)
-            return Response({'status':'error', 'error':str(serializer.error_messages)},status=status.HTTP_400_BAD_REQUEST)
-
+            return Response({'status': 'error', 'error': str(serializer.error_messages)}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class DeleteAccount(APIView):
     permission_classes = ([IsAuthenticated])
 
     def post(self, request):
-        user = request.user   
+        user = request.user
         user.delete()
-        return Response({"status": "success"},status=status.HTTP_200_OK)
+        return Response({"status": "success"}, status=status.HTTP_200_OK)
 
 
-
-
-from rest_framework_simplejwt.tokens import RefreshToken
-from rest_framework.decorators import api_view, permission_classes
-from django.db import transaction,IntegrityError
 def get_tokens_for_user(user):
     refresh = RefreshToken.for_user(user)
 
@@ -857,95 +835,75 @@ def get_tokens_for_user(user):
     }
 
 
-@api_view(['POST'])
+@api_view(["POST"])
 @permission_classes([AllowAny])
 @psa()
 def VerifySocialLogin(request, backend):
-    # scheme = request.is_secure() and "https" or "http"
-    # url=f'{requestUrl(request)}/oauth/convert-token/'
-    token=request.data.get('access_token')
+    access_token = request.data.get("access_token")
 
-    social_user = request.backend.do_auth(token)
-
-    
-    if social_user:
-        # new_user=User.objects.get(user=user)
-        try:
-            
-                user = User.objects.get(
-                    email=social_user.email,
-                    is_active=True,
-                )
-        except User.DoesNotExist:
-            # print(social_user)
-            with transaction.atomic():
-                user = User.objects.create(
-                    email=social_user.email,
-                        is_active=True,
-                        defaults={
-                            "first_name": social_user.first_name,
-                            "last_name": social_user.last_name,
-                            
-                        }
-                )
-            
-            
-            
-        # Authenticate ONCE for session usage (React app)
-        authenticated_user = authenticate(
-            request,
-            email=user.email,
-        )
-
-        if authenticated_user:
-            login(
-                request,
-                authenticated_user,
-            )
-        token=get_tokens_for_user(user)
-        
-        res= Response(
-            {
-                 "tokens": {
-                        "access_token": token['access'],
-                        "refresh_token": token['refresh'],
-                    },
-                'user':UserSerializer(user,many=False).data,
-                "status":"success"
-            },
-            status=status.HTTP_200_OK,
-            )
-        
-
-
-
-        res.set_cookie(
-                key="access_token",
-                value=str(token['access']),
-                httponly=True,
-                secure=True,
-                samesite="None",
-                path="/",
-            )
-
-        res.set_cookie(
-            key="refresh_token",
-            value=str(token['refresh']),
-            httponly=True,
-            secure=True,
-            samesite="None",
-            path="/",
-        )
-
-        return res
-    
-    else:
+    if not access_token:
         return Response(
-            {
-                'errors': {
-                    'token': 'Invalid token'
-                    },
-                "status":"failed"
-            },
+            {"status": "failed", "message": "Access token is required"},
             status=status.HTTP_400_BAD_REQUEST,
         )
+
+    social_user = request.backend.do_auth(access_token)
+
+    if not social_user or not social_user.email:
+        return Response(
+            {"status": "failed", "message": "Invalid social token"},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    with transaction.atomic():
+        user, _ = User.objects.get_or_create(
+            email=social_user.email,
+            defaults={
+                "first_name": social_user.first_name or "",
+                "last_name": social_user.last_name or "",
+                "is_active": True,
+            },
+        )
+
+    # ✅ SESSION AUTH (NO authenticate())
+    login(
+        request,
+        user,
+        backend="django.contrib.auth.backends.ModelBackend",
+    )
+
+    # ✅ JWT TOKENS
+    tokens = get_tokens_for_user(user)
+
+    response = Response(
+        {
+            "status": "success",
+            "tokens": {
+                "access_token": str(tokens["access"]),
+                "refresh_token": str(tokens["refresh"]),
+            },
+            "user": UserSerializer(user).data,
+        },
+        status=status.HTTP_200_OK,
+    )
+
+    # Optional: cookie-based JWT
+    response.set_cookie(
+        "access_token",
+        str(tokens["access"]),
+        httponly=True,
+        secure=True,
+        samesite="None",
+        path="/",
+    )
+
+    response.set_cookie(
+        "refresh_token",
+        str(tokens["refresh"]),
+        httponly=True,
+        secure=True,
+        samesite="None",
+        path="/",
+    )
+
+    return response
