@@ -871,21 +871,24 @@ def VerifySocialLogin(request, backend):
     if social_user:
         # new_user=User.objects.get(user=user)
         try:
-            with transaction.atomic():
-                user, created = User.objects.get_or_create(
+            
+                user = User.objects.get(
                     email=social_user.email,
                     is_active=True,
-                    defaults={
-                        "first_name": social_user.first_name,
-                        "last_name": social_user.last_name,
-                        
-                    }
                 )
-        except IntegrityError:
-            print(social_user)
-            user = User.objects.get(email=social_user.email)
-            user.is_active=True
-            user.save()
+        except User.DoesNotExist:
+            # print(social_user)
+            with transaction.atomic():
+                user = User.objects.create(
+                    email=social_user.email,
+                        is_active=True,
+                        defaults={
+                            "first_name": social_user.first_name,
+                            "last_name": social_user.last_name,
+                            
+                        }
+                )
+            
             
             
         # Authenticate ONCE for session usage (React app)
