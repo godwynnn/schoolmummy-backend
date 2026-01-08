@@ -868,7 +868,6 @@ def VerifySocialLogin(request, backend):
     social_user = request.backend.do_auth(token)
 
     
-    print(social_user)
     if social_user:
         # new_user=User.objects.get(user=user)
         try:
