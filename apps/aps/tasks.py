@@ -317,3 +317,45 @@ def send_unpaid_invoice_reminders():
         send_invoice_reminder(invoice)
         invoice.is_reminder_sent = True
         invoice.save(update_fields=["is_reminder_sent"])
+
+
+    
+
+def send_welcome_email(user):
+    context = {
+        "user": user,
+        "welcome_url": f"{settings.HOST_URL}/welcome",
+        "year": timezone.now().year,
+    }
+
+    message = render_to_string("aps/welcome.html", context)
+    subject = "Welcome to SchoolMummy"
+
+    threading.Thread(
+        target=resend_sendmail,
+        args=(subject, [user.email], message),
+        daemon=True,
+    ).start()
+
+
+def send_welcome_emails():
+    """
+    Sends welcome emails to users who have not yet received it.
+    Runs safely every 4 minutes without duplicating emails.
+    """
+    print("Sending welcome emails...")
+
+    users = User.objects.filter(
+        is_active=True
+    )
+    for user in users:
+        # Defensive check in case of race condition
+        emails_received = user.emails_received or []
+        if "welcome" in emails_received:
+            continue
+
+        send_welcome_email(user)
+
+        # Update tracking field
+        user.emails_received = emails_received + ["welcome"]
+        user.save(update_fields=["emails_received"])

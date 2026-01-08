@@ -4,6 +4,7 @@ from apscheduler.schedulers.background import BackgroundScheduler
 
 from apps.aps.tasks import (
     send_unpaid_invoice_reminders,
+    send_welcome_emails,
     update_user_subscription_status,
     CreateInvoices,
 )
@@ -45,7 +46,7 @@ def start_scheduler():
             max_instances=1,
             coalesce=True,
         )
-        
+
         scheduler.add_job(
             send_unpaid_invoice_reminders,
             trigger="interval",
@@ -55,7 +56,20 @@ def start_scheduler():
             max_instances=1,
             coalesce=True,
         )
+
+        # ✅ WELCOME EMAILS (DEV)
+        scheduler.add_job(
+            send_welcome_emails,
+            trigger="interval",
+            minutes=4,
+            id="send_welcome_emails_dev",
+            replace_existing=True,
+            max_instances=1,
+            coalesce=True,
+        )
+
         logger.info("APScheduler started in DEVELOPMENT mode (interval triggers).")
+
 
     else:
         # ==========================
@@ -94,6 +108,18 @@ def start_scheduler():
             max_instances=1,
             coalesce=True,
         )
-        logger.info("APScheduler started in PRODUCTION mode (cron triggers).")
+
+        # ✅ WELCOME EMAILS (PROD — INTERVAL, NOT CRON)
+        scheduler.add_job(
+            send_welcome_emails,
+            trigger="interval",
+            minutes=4,
+            id="send_welcome_emails_prod",
+            replace_existing=True,
+            max_instances=1,
+            coalesce=True,
+        )
+
+        logger.info("APScheduler started in PRODUCTION mode.")
 
     scheduler.start()
