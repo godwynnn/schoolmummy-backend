@@ -851,7 +851,7 @@ def VerifySocialLogin(request, backend):
     social_user = request.backend.do_auth(token)
 
     
-
+    print(social_user)
     if social_user:
         # new_user=User.objects.get(user=user)
         try:
@@ -873,16 +873,16 @@ def VerifySocialLogin(request, backend):
             
             
         # Authenticate ONCE for session usage (React app)
-        # authenticated_user = authenticate(
-        #     request,
-        #     email=user.email,
-        # )
+        authenticated_user = authenticate(
+            request,
+            email=user.email,
+        )
 
-        # if authenticated_user:
-        #     login(
-        #         request,
-        #         authenticated_user,
-        #     )
+        if authenticated_user:
+            login(
+                request,
+                authenticated_user,
+            )
         token=get_tokens_for_user(user)
         
         res= Response(
