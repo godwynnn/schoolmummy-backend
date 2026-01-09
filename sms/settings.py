@@ -174,7 +174,8 @@ REST_FRAMEWORK = {
 
 AUTHENTICATION_BACKENDS = [
     # Google  OAuth2
-    'social_core.backends.google.GoogleOAuth2',
+    'social_core.backends.google.GoogleOAuth2',   # For access token
+    
     # drf-social-oauth2
 
    'drf_social_oauth2.backends.DjangoOAuth2',

@@ -22,7 +22,10 @@ import secrets
 import string
 from django.utils.decorators import method_decorator
 from social_django.utils import psa
-
+from django.db import IntegrityError
+from google.oauth2 import id_token 
+from google.auth.transport import requests as google_requests
+from django.conf import settings
 
 def getUserData(request):
     user = request.user
@@ -31,6 +34,19 @@ def getUserData(request):
     except Exception:
         serialized_user = False
     return serialized_user
+
+
+def verify_google_id_token(token):
+    try:
+        idinfo = id_token.verify_oauth2_token(
+            token,
+            google_requests.Request(),
+            settings.SOCIAL_AUTH_GOOGLE_OAUTH2_KEY,
+        )
+        return idinfo
+    except Exception:
+        return None
+    
 
 
 class CustomTokenObtainPairView(TokenObtainPairView):
@@ -840,70 +856,101 @@ def get_tokens_for_user(user):
 @psa()
 def VerifySocialLogin(request, backend):
     access_token = request.data.get("access_token")
+    id_token = request.data.get("id_token")
 
-    if not access_token:
-        return Response(
-            {"status": "failed", "message": "Access token is required"},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
+    if access_token:
+        token = access_token
+        social_user = request.backend.do_auth(token)
 
-    social_user = request.backend.do_auth(access_token)
+        if not social_user:
+            return Response(
+                {"status": "failed", "message": "Invalid social token"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        
+        # THIS is the Django user
+        user = User.objects.get(email=social_user.email)
 
-    if not social_user or not social_user.email:
-        return Response(
-            {"status": "failed", "message": "Invalid social token"},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
 
-    with transaction.atomic():
+    elif id_token:
+        idinfo = verify_google_id_token(id_token)
+        if not idinfo:
+            return Response(
+                {"status": "failed", "message": "Invalid ID token"},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+
+        email = idinfo.get("email")
+        name = idinfo.get("name", "")
+
         user, _ = User.objects.get_or_create(
-            email=social_user.email,
+            email=email,
             defaults={
-                "first_name": social_user.first_name or "",
-                "last_name": social_user.last_name or "",
-                "is_active": True,
+                "username": str(email).split('@')[0],
+                "first_name": name,
             },
         )
 
-    # ✅ SESSION AUTH (NO authenticate())
-    login(
-        request,
-        user,
-        backend="django.contrib.auth.backends.ModelBackend",
-    )
 
-    # ✅ JWT TOKENS
-    tokens = get_tokens_for_user(user)
+    else:
+        return Response(
+            {"status": "failed", "message": "No token provided"},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
 
-    response = Response(
-        {
-            "status": "success",
-            "tokens": {
-                "access_token": str(tokens["access"]),
-                "refresh_token": str(tokens["refresh"]),
+    
+
+    try:
+        # Explicitly activate
+        if not user.is_active:
+            user.is_active = True
+            user.save(update_fields=["is_active"])
+    
+        # ✅ SESSION AUTH (NO authenticate())
+        login(
+            request,
+            user,
+            backend="django.contrib.auth.backends.ModelBackend",
+        )
+
+        # ✅ JWT TOKENS
+        tokens = get_tokens_for_user(user)
+
+        response = Response(
+            {
+                "status": "success",
+                "tokens": {
+                    "access_token": str(tokens["access"]),
+                    "refresh_token": str(tokens["refresh"]),
+                },
+                "user": UserSerializer(user).data,
             },
-            "user": UserSerializer(user).data,
-        },
-        status=status.HTTP_200_OK,
-    )
+            status=status.HTTP_200_OK,
+        )
 
-    # Optional: cookie-based JWT
-    response.set_cookie(
-        "access_token",
-        str(tokens["access"]),
-        httponly=True,
-        secure=True,
-        samesite="None",
-        path="/",
-    )
+        # Optional: cookie-based JWT
+        response.set_cookie(
+            "access_token",
+            str(tokens["access"]),
+            httponly=True,
+            secure=True,
+            samesite="None",
+            path="/",
+        )
 
-    response.set_cookie(
-        "refresh_token",
-        str(tokens["refresh"]),
-        httponly=True,
-        secure=True,
-        samesite="None",
-        path="/",
-    )
+        response.set_cookie(
+            "refresh_token",
+            str(tokens["refresh"]),
+            httponly=True,
+            secure=True,
+            samesite="None",
+            path="/",
+        )
 
-    return response
+        return response
+    
+    except Exception as e:
+        return Response(
+            {"status": "failed", "message": str(e)},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
