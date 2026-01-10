@@ -42,7 +42,8 @@ def verify_google_id_token(token):
             settings.SOCIAL_AUTH_GOOGLE_OAUTH2_KEY,
         )
         return idinfo
-    except Exception:
+    except Exception as e:
+        print(e)
         return None
     
 
@@ -864,7 +865,7 @@ def VerifySocialLogin(request, backend):
 
         if not social_user:
             return Response(
-                {"status": "failed", "message": "Invalid social token"},
+                {"status": "failed", "error": "Invalid social token"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         
@@ -873,16 +874,17 @@ def VerifySocialLogin(request, backend):
 
 
     elif id_token:
+        print(id_token)
         idinfo = verify_google_id_token(id_token)
         if not idinfo:
             return Response(
-                {"status": "failed", "message": "Invalid ID token"},
+                {"status": "failed", "error": "Invalid ID token"},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
         email = idinfo.get("email")
         name = idinfo.get("name", "")
-
+        print(email)
         user, _ = User.objects.get_or_create(
             email=email,
             defaults={
@@ -891,11 +893,11 @@ def VerifySocialLogin(request, backend):
                 "first_name": name,
             },
         )
-
+        print(user)
 
     else:
         return Response(
-            {"status": "failed", "message": "No token provided"},
+            {"status": "failed", "error": "No token provided"},
             status=status.HTTP_400_BAD_REQUEST,
         )
 
@@ -952,6 +954,6 @@ def VerifySocialLogin(request, backend):
     
     except Exception as e:
         return Response(
-            {"status": "failed", "message": str(e)},
+            {"status": "failed", "error": str(e)},
             status=status.HTTP_400_BAD_REQUEST,
         )
