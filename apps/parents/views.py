@@ -1,0 +1,193 @@
+# parents/views.py
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework.permissions import IsAuthenticated
+
+from .models import *
+from .serializers import *
+from apps.authentication.models import User
+from apps.authentication.serializers import UserSerializer
+from apps.academy.models import *
+from apps.student.models import *
+import random
+from rest_framework import status
+from apps.utils.email_sender import resend_sendmail
+import threading
+from rest_framework_simplejwt.authentication import JWTAuthentication
+
+
+
+class ParentCreateChildView(APIView):
+    permission_classes = [IsAuthenticated]
+    # authentication_classes=[JWTAuthentication]
+
+    def post(self, request):
+        parent = request.user
+        sidn = f'{str(request.data['first_name']).strip()}{str(round(random.random() * 9999999999999999))[:10]}'.lower()
+        password = str(round(random.random() * 9999999999999999))[:6]
+        data = request.data.copy()
+        data['email'] = f'{sidn}@schoolmummy.com'
+        data['username'] = sidn
+        data['is_active'] = True
+        data['password'] = password
+        serializer = UserSerializer(data=data)
+
+        if not serializer.is_valid():
+            return Response(
+                {"status": "error", "errors": serializer.errors},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        child = serializer.save(
+            # created_by_parent=True,
+            # enrollment_status="parent_managed",
+        )
+
+        ParentChild.objects.create(
+            parent=parent,
+            child=child,
+            relationship="parent",
+            is_primary=True,
+            approved=True,
+            password=password
+        )
+
+        message = f"""<p>Hi {request.user.first_name} {request.user.last_name},<br> <br>
+        <b>this is your child's {child.first_name} {child.last_name} password """ + str(password) + """ 
+        please don't share this information</b></p>"""
+        subject = 'SchoolMummy   - Account creation'
+        threading.Thread(target=resend_sendmail, args=(
+            subject, [request.user.email], message,)).start()
+
+        return Response(
+            {
+                "status": "success",
+                "message": "Child created successfully",
+                "child_id": child.id,
+            }
+        )
+    
+class RequestChildAdmissionView(APIView):
+    permission_classes = [IsAuthenticated]
+    # authentication_classes=[JWTAuthentication]
+    def post(self, request):
+        parent = request.user
+        try:
+
+            serializer=AdmissionRequestSerializer(data=request.data)
+
+            if serializer.is_valid():
+                serializer.save(
+                    parent=request.user
+                )
+                return Response({
+                    'status':'success',
+                    'message':'successfully saved'
+                },status=status.HTTP_200_OK)
+            else:
+                return Response(
+                    {"status": "error"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+        except Exception as e:
+            return Response(
+                    {"status": "error",'message':f'error occured at {e}'},
+                    status=status.HTTP_406_NOT_ACCEPTABLE,
+                )
+        
+
+class ApproveAdmissionRequest(APIView):
+    def put(self,request,id):
+        try:
+            admission_request=AdmissionRequest.objects.get(
+                id=id
+            )
+            if not admission_request.approved:
+                school=StudentSchoolProfile.objects.create(
+                    user=admission_request.child,
+                    school=admission_request.school,
+                )
+                admission_request.approved=True
+                admission_request.save()
+
+                return Response({
+                    'status':'success',
+                    'message':'Student admission request approved',
+                    'data':AdmissionRequestSerializer(admission_request).data
+                },status=status.HTTP_201_CREATED)
+            else:
+                return Response({
+                    'status':'error',
+                    'message':'Student admission request already approved'
+                },status=status.HTTP_200_OK)
+        except AdmissionRequest.DoesNotExist:
+            return Response(
+                    {"status": "error",'message':'not found'},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+
+
+
+
+
+class ParentChildrenView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        parent = request.user
+
+        try:
+            children = ParentChild.objects.filter(
+                parent=parent
+            ).select_related("child")
+
+            data = [
+                {
+                    "id": link.child.id,
+                    "name": f'{link.child.first_name} {link.child.last_name}',
+                    # "school": link.child.school.name if link.child.school else None,
+                    # "status": link.child.enrollment_status,
+                }
+                for link in children
+            ]
+
+            return Response({"status": "success", "data": data})
+        except ParentChild.DoesNotExist:
+            return Response(
+                    {"status": "error",'message':'not found','data':[]},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+
+
+
+
+
+
+class RequestChildAccessView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        parent = request.user
+        child_id = request.data.get("child_id")
+        relationship = request.data.get("relationship", "parent")
+
+        try:
+            child = User.objects.get(id=child_id)
+        except User.DoesNotExist:
+            return Response(
+                {"status": "error", "message": "Child not found"},
+                status=404,
+            )
+
+        ParentAccessRequest.objects.create(
+            parent=parent,
+            child=child,
+            school=school,
+        )
+
+        return Response(
+            {
+                "status": "success",
+                "message": "Access request submitted",
+            }
+        )

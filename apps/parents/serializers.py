@@ -1,0 +1,36 @@
+# parents/serializers.py
+from rest_framework import serializers
+from .models import *
+from apps.authentication.serializers import *
+from apps.academy.serializers import SchoolSerializer
+
+
+
+
+class ParentChildSerializer(serializers.ModelSerializer):
+    child_name = serializers.CharField(source="child.__str__", read_only=True)
+
+    class Meta:
+        model = ParentChild
+        fields = "__all__"
+
+
+class AdmissionRequestSerializer(serializers.ModelSerializer):
+    class Meta:
+        model=AdmissionRequest
+        fields="__all__"
+
+    def to_representation(self, instance):
+        representation= super().to_representation(instance)
+
+        representation['parent']=UserSerializer(instance.parent,
+                                                many=False).data if instance.parent else None
+        
+        representation['child']=UserSerializer(instance.child,
+                                                many=False).data if instance.child else None
+        
+
+        representation['school']=SchoolSerializer(instance.school,
+                                                many=False).data if instance.school else None
+        
+        return representation

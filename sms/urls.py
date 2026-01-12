@@ -36,6 +36,7 @@ urlpatterns = [
     path('attendance/',include('apps.attendance.urls')),
     path('cbt/',include('apps.cbt.urls')),
     path('ai/',include('apps.ai.urls')),
+    path('parent/',include('apps.parents.urls')),
     re_path(r'^oauth/', include('drf_social_oauth2.urls', namespace='drf'))
 
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
