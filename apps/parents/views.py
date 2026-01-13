@@ -19,7 +19,7 @@ from rest_framework_simplejwt.authentication import JWTAuthentication
 
 class ParentCreateChildView(APIView):
     permission_classes = [IsAuthenticated]
-    # authentication_classes=[JWTAuthentication]
+    authentication_classes=[JWTAuthentication]
 
     def post(self, request):
         parent = request.user
@@ -69,26 +69,24 @@ class ParentCreateChildView(APIView):
     
 class RequestChildAdmissionView(APIView):
     permission_classes = [IsAuthenticated]
-    # authentication_classes=[JWTAuthentication]
+    authentication_classes=[JWTAuthentication]
     def post(self, request):
         parent = request.user
         try:
+            data=request.data
+            admission,created=AdmissionRequest.objects.get_or_create(
+                        parent_id=data.get('parent'),
+                        child_id=data.get('child'),
+                        school_id=data.get('school')
+                    )
+            return Response({
+                'data':AdmissionRequestSerializer(admission,many=False).data,
+                'status':'success',
+                'message':'request submitted'
+            })
 
-            serializer=AdmissionRequestSerializer(data=request.data)
-
-            if serializer.is_valid():
-                serializer.save(
-                    parent=request.user
-                )
-                return Response({
-                    'status':'success',
-                    'message':'successfully saved'
-                },status=status.HTTP_200_OK)
-            else:
-                return Response(
-                    {"status": "error"},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
+            
+                       
         except Exception as e:
             return Response(
                     {"status": "error",'message':f'error occured at {e}'},
@@ -140,18 +138,13 @@ class ParentChildrenView(APIView):
             children = ParentChild.objects.filter(
                 parent=parent
             ).select_related("child")
+            serializer= ParentChildSerializer(children,many=True).data
+            for data in serializer:
+                # print(data)
+                data['admission_status']=AdmissionRequestSerializer(
+                                AdmissionRequest.objects.filter(child__id=data['child']['id']).first()).data
 
-            data = [
-                {
-                    "id": link.child.id,
-                    "name": f'{link.child.first_name} {link.child.last_name}',
-                    # "school": link.child.school.name if link.child.school else None,
-                    # "status": link.child.enrollment_status,
-                }
-                for link in children
-            ]
-
-            return Response({"status": "success", "data": data})
+            return Response({"status": "success", "data":serializer})
         except ParentChild.DoesNotExist:
             return Response(
                     {"status": "error",'message':'not found','data':[]},
