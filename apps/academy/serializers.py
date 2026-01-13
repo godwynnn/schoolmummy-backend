@@ -381,6 +381,8 @@ class SchoolSerializer(serializers.ModelSerializer):
         representation = super().to_representation(instance)
         representation['classes'] = SchoolClassSerializer(
             SchoolClass.objects.filter(school=instance), many=True).data
+        representation['campus_admins'] =TeacherCampusProfileSerializer(TeacherCampusProfile.objects.filter(school = instance,is_admin = True), many=True).data
+        representation['school_admins'] = TeacherSchoolProfileSerializer(TeacherSchoolProfile.objects.filter(school = instance,is_admin = True), many=True).data
         representation['faculties'] = FacultySerializer(
             Faculty.objects.filter(school=instance), many=True).data
         representation['departments'] = DepartmentSerializer(
