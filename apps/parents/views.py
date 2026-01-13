@@ -19,7 +19,7 @@ from rest_framework_simplejwt.authentication import JWTAuthentication
 
 class ParentCreateChildView(APIView):
     permission_classes = [IsAuthenticated]
-    authentication_classes=[JWTAuthentication]
+    # authentication_classes=[JWTAuthentication]
 
     def post(self, request):
         parent = request.user
@@ -95,6 +95,8 @@ class RequestChildAdmissionView(APIView):
         
 
 class ApproveAdmissionRequest(APIView):
+    permission_classes = [IsAuthenticated]
+    authentication_classes=[JWTAuthentication]
     def put(self,request,id):
         try:
             admission_request=AdmissionRequest.objects.get(
@@ -143,6 +145,7 @@ class ParentChildrenView(APIView):
                 # print(data)
                 data['admission_status']=AdmissionRequestSerializer(
                                 AdmissionRequest.objects.filter(child__id=data['child']['id']).first()).data
+                
 
             return Response({"status": "success", "data":serializer})
         except ParentChild.DoesNotExist:
