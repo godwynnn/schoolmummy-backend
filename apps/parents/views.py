@@ -22,9 +22,11 @@ class ParentCreateChildView(APIView):
     # authentication_classes=[JWTAuthentication]
 
     def post(self, request):
+        # print(request.data)
         parent = request.user
-        sidn = f'{str(request.data['first_name']).strip()}{str(round(random.random() * 9999999999999999))[:10]}'.lower()
+        sidn = f'{str(request.data.get('first_name')).strip()}{str(round(random.random() * 9999999999999999))[:10]}'.lower()
         password = str(round(random.random() * 9999999999999999))[:6]
+        
         data = request.data.copy()
         data['email'] = f'{sidn}@schoolmummy.com'
         data['username'] = sidn
@@ -37,13 +39,13 @@ class ParentCreateChildView(APIView):
                 {"status": "error", "errors": serializer.errors},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-
+        print('ok')
         child = serializer.save(
             # created_by_parent=True,
             # enrollment_status="parent_managed",
         )
 
-        ParentChild.objects.create(
+        parent_child=ParentChild.objects.create(
             parent=parent,
             child=child,
             relationship="parent",
@@ -64,12 +66,13 @@ class ParentCreateChildView(APIView):
                 "status": "success",
                 "message": "Child created successfully",
                 "child_id": child.id,
+                'data': ParentChildSerializer(parent_child).data
             }
         )
     
 class RequestChildAdmissionView(APIView):
     permission_classes = [IsAuthenticated]
-    authentication_classes=[JWTAuthentication]
+    # authentication_classes=[JWTAuthentication]
     def post(self, request):
         parent = request.user
         try:
@@ -96,7 +99,7 @@ class RequestChildAdmissionView(APIView):
 
 class ApproveAdmissionRequest(APIView):
     permission_classes = [IsAuthenticated]
-    authentication_classes=[JWTAuthentication]
+    # authentication_classes=[JWTAuthentication]
     def put(self,request,id):
         try:
             admission_request=AdmissionRequest.objects.get(
