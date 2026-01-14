@@ -18,6 +18,8 @@ class Attendance(models.Model):
     is_clocked_in = models.BooleanField(default=False)
     is_clocked_out = models.BooleanField(default=False)
     clock_in_source = models.CharField(max_length=50,default='',blank=True)
+    status = models.CharField(max_length=200,default='',blank=True)
+    absence_reason = models.CharField(max_length=200,default='',blank=True)
     campus = models.ForeignKey(Campus,on_delete=models.SET_NULL,blank=False,default=None,null=True)
     school = models.ForeignKey(School,on_delete=models.CASCADE,blank=False,default=None,null=True)
     school_class = models.ForeignKey(SchoolClass,on_delete=models.CASCADE,blank=False,default=None,null=True)

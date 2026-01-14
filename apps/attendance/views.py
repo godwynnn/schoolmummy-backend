@@ -11,7 +11,7 @@ from pytz import utc
 from rest_framework.response import Response
 from rest_framework.views import APIView, status
 from django.core.exceptions import ObjectDoesNotExist
-from apps.academy.models import Campus, School
+from apps.academy.models import AcademicCycle, Campus, School, StudentClassProfile
 from django.template.loader import render_to_string
 from django.contrib.auth.decorators import login_required
 from rest_framework.views import APIView, status
@@ -19,7 +19,9 @@ from rest_framework.permissions import IsAuthenticated
 from django.utils import timezone
 from apps.attendance.serializer import AttendanceSerializer
 from .models import AttendanceDay, Attendance, Event
-
+from django.core.paginator import Paginator
+from django.utils.dateparse import parse_date
+from django.shortcuts import get_object_or_404
 
 
 def get_qrcode(code,filename):
@@ -468,3 +470,209 @@ class DownloadCampusQRCode( APIView):
         return FileResponse(buffer, as_attachment=True, filename=filename)
 
 
+
+class MarkStudentAttendancesView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    PAGE_SIZE = 20
+
+    def get(self, request):
+        school_id = request.GET.get("school_id")
+        school_class_id = request.GET.get("school_class_id")
+        campus_id = request.GET.get("campus_id")
+        page_number = request.GET.get("page", 1)
+        start_date = request.GET.get("start_date")
+        end_date = request.GET.get("end_date")
+
+        if not school_id:
+            return Response(
+                {"error": "school_id is required"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        # ----------------------------------
+        # Validate school
+        # ----------------------------------
+        try:
+            school = School.objects.get(id=school_id)
+        except School.DoesNotExist:
+            return Response(
+                {"error": "School not found"},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        # ----------------------------------
+        # Base queryset (FIXED)
+        # ----------------------------------
+        queryset = Attendance.objects.filter(
+            school_id=school_id
+        )
+
+        if school_class_id:
+            queryset = queryset.filter(
+                school_class_id=school_class_id
+            )
+
+        queryset = queryset.select_related(
+            "user", "campus"
+        ).order_by("-clock_in_date_time")
+
+        # ----------------------------------
+        # Date filters
+        # ----------------------------------
+        if start_date:
+            queryset = queryset.filter(
+                clock_in_date_time__date__gte=parse_date(start_date)
+            )
+
+        if end_date:
+            queryset = queryset.filter(
+                clock_in_date_time__date__lte=parse_date(end_date)
+            )
+
+        # ----------------------------------
+        # Campus filter (SAFE)
+        # ----------------------------------
+        if campus_id and campus_id not in ["null", "undefined", ""]:
+            queryset = queryset.filter(campus_id=campus_id)
+
+        # ----------------------------------
+        # Pagination
+        # ----------------------------------
+        paginator = Paginator(queryset, self.PAGE_SIZE)
+        page = paginator.get_page(page_number)
+
+        serializer = AttendanceSerializer(page.object_list, many=True)
+
+        return Response(
+            {
+                "status": "success",
+                "attendances": serializer.data,
+                "pagination": {
+                    "current_page": page.number,
+                    "total_pages": paginator.num_pages,
+                    "page_size": self.PAGE_SIZE,
+                    "total_items": paginator.count,
+                    "has_next": page.has_next(),
+                    "has_previous": page.has_previous(),
+                },
+            },
+            status=status.HTTP_200_OK,
+        )
+        
+    def post(self, request):
+        now = timezone.now()
+        qr_payload = request.data.get("qr_payload")
+        school_class_id = request.data.get("school_class")
+        status_value = request.data.get("status")
+        absence_reason = request.data.get("absence_reason")
+
+        # ----------------------------------
+        # Resolve identifiers (QR OR manual)
+        # ----------------------------------
+        if qr_payload:
+            try:
+                user_public_id, school_id, campus_id = qr_payload.split("-")
+            except ValueError:
+                return Response(
+                    {"status": "error", "error": "Invalid QR code format"},
+                    status=400,
+                )
+            if campus_id in ["undefined", "", "null"]:
+                campus_id = None
+        else:
+            user_public_id = request.data.get("user")
+            school_id = request.data.get("school")
+            campus_id = request.data.get("campus")
+            if not user_public_id or not school_id:
+                return Response(
+                    {"status": "error", "error": "user and school are required when QR code is not used"},
+                    status=400,
+                )
+            if campus_id in ["undefined", "", "null"]:
+                campus_id = None
+
+        if not school_class_id:
+            return Response(
+                {"status": "error", "error": "school_class is required"},
+                status=400,
+            )
+
+        # ----------------------------------
+        # Resolve student
+        # ----------------------------------
+        student_class_profile = get_object_or_404(
+            StudentClassProfile,
+            user__public_id=user_public_id,
+            school_id=school_id,
+            school_class_id=school_class_id,
+        )
+        student_user = student_class_profile.user
+
+        # ----------------------------------
+        # Attendance logic
+        # ----------------------------------
+        attendance = get_today_attendance(student_user, school_id=school_id)
+
+        min_clockout_interval = datetime.timedelta(minutes=5)  # prevent accidental immediate clock-out
+
+        if attendance:
+            if attendance.is_clocked_out:
+                return Response(
+                    {"status": "error", "error": "Student already clocked out today"},
+                    status=400,
+                )
+
+            # If clock-in was very recent, reject as duplicate scan
+            if now - attendance.clock_in_date_time < min_clockout_interval:
+                return Response(
+                    {"status": "error", "error": "Student already clocked in recently"},
+                    status=400,
+                )
+
+            # Otherwise, clock out
+            attendance.clock_out_date_time = now
+            attendance.is_clocked_out = True
+            attendance.save(update_fields=["clock_out_date_time", "is_clocked_out"])
+            message = "Clocked out successfully"
+
+        else:
+            # Clock-in
+            try:
+                academic_cycle = AcademicCycle.objects.get(session__school=school_id, is_current=True)
+            except ObjectDoesNotExist:
+                academic_cycle = None
+
+            attendance = Attendance.objects.create(
+                user=student_user,
+                academic_cycle=academic_cycle,
+                campus_id=campus_id,
+                school_id=school_id,
+                school_class_id=school_class_id,
+                status=status_value,
+                absence_reason=absence_reason,
+                clock_in_date_time=now,
+                is_clocked_in=True,
+                is_clocked_out=False,
+            )
+            message = "Clocked in successfully"
+
+        # ----------------------------------
+        # Serialize response ONLY
+        # ----------------------------------
+        attendances = Attendance.objects.filter(
+            school_id=school_id,
+            school_class_id=school_class_id,
+            academic_cycle = academic_cycle
+        ).order_by("-clock_in_date_time")
+
+        serializer = AttendanceSerializer(attendances, many=True)
+
+        return Response(
+            {
+                "status": "success",
+                "message": message,
+                "attendances": serializer.data,
+            },
+            status=200,
+        )

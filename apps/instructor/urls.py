@@ -52,6 +52,7 @@ urlpatterns = [
     path('school/class/student/reports', cviews.StudentReportsView.as_view()),
     path('school/class/teachers', cviews.ClassTeachersView.as_view()),
     path("assignments", cviews.AssignmentListCreateAPIView.as_view()),
+    path("school/class/attendances", cviews.ClassAttendancesView.as_view()),
 
     #   path("student/assignments", cviews.AssignmentListCreateAPIView.as_view(),),
     path("assignment", cviews.AssignmentDetailAPIView.as_view(),

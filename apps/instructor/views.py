@@ -10,6 +10,8 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from apps.academy.models import Lesson, Module, School, StudentClassProfile, TeacherInvite, Topics
 from apps.account.email_sender import EmailSender
 from apps.account.threads import EmailThread
+from apps.attendance.models import Attendance
+from apps.attendance.serializer import AttendanceSerializer
 from apps.classrooms.models import Assignment, AssignmentSubmission, Messages
 from apps.classrooms.serializers import AssignmentSerializer, AssignmentSubmissionSerializer, MessageSerializer
 from rest_framework.response import Response
@@ -29,6 +31,8 @@ from django.conf import settings
 from django.utils import timezone
 from django.db import transaction
 from django.db.models import Q
+from django.core.paginator import Paginator
+from django.utils.dateparse import parse_date
 
 class CustomLoginRequiredMixin(LoginRequiredMixin):
     redirect_field_name = 'go_to'
@@ -2031,3 +2035,83 @@ class TeacherInviteView(APIView):
         invitation.save()
         return Response( {'profiles':get_all_school_profiles(request), 'status':'success','is_accepted':action=='accept'},status=status.HTTP_202_ACCEPTED)
     
+
+    
+
+class ClassAttendancesView(APIView):
+    permission_classes = [IsAuthenticated]
+    PAGE_SIZE = 20
+
+    def get(self, request):
+        school_id = request.GET.get("school_id")
+        school_class_id = request.GET.get("school_class_id")
+        campus_id = request.GET.get("campus_id")
+        page_number = request.GET.get("page", 1)
+        start_date = request.GET.get("start_date")
+        end_date = request.GET.get("end_date")
+
+        if not school_id:
+            return Response(
+                {"error": "school_id is required"},
+                status=400
+            )
+
+        # ✅ Ensure school exists
+        try:
+            school = School.objects.get(id=school_id)
+        except School.DoesNotExist:
+            return Response(
+                {"error": "School not found"},
+                status=404
+            )
+
+        # ✅ Permission: owner OR admin
+        # if not (
+        #     school.user == request.user
+        #     or school.admins.filter(id=request.user.id).exists()
+        # ):
+        #     return Response(
+        #         {"error": "You do not have permission to view this school's attendance"},
+        #         status=400
+        #     )
+
+        # ✅ Base queryset
+        queryset = Attendance.objects.filter(
+            school=school, school_class = school_class_id
+        ).select_related(
+            "user", "campus"
+        ).order_by("-clock_in_date_time")
+
+        # ✅ Date filtering (optional)
+        if start_date:
+            queryset = queryset.filter(
+                clock_in_date_time__date__gte=parse_date(start_date)
+            )
+
+        if campus_id:
+            queryset = queryset.filter(campus=campus_id)
+
+        if end_date:
+            queryset = queryset.filter(
+                clock_in_date_time__date__lte=parse_date(end_date)
+            )
+
+        # ✅ Pagination
+        paginator = Paginator(queryset, self.PAGE_SIZE)
+        page = paginator.get_page(page_number)
+
+        serializer = AttendanceSerializer(page.object_list, many=True)
+
+        return Response({'status':'success',
+            "attendances": serializer.data,
+            "pagination": {
+                "current_page": page.number,
+                "total_pages": paginator.num_pages,
+                "page_size": self.PAGE_SIZE,
+                "total_items": paginator.count,
+                "has_next": page.has_next(),
+                "has_previous": page.has_previous(),
+            }
+        }, status=status.HTTP_200_OK)
+
+       
