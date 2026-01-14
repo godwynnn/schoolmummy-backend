@@ -1,6 +1,6 @@
 from django.db import models
 
-from apps.academy.models import Campus, School
+from apps.academy.models import AcademicCycle, Campus, School, SchoolClass
 from apps.authentication.models import User
 from apps.utils.uuid_generator import generate_custom_id
 
@@ -17,8 +17,13 @@ class Attendance(models.Model):
     clock_out_date_time = models.DateTimeField(null=True)
     is_clocked_in = models.BooleanField(default=False)
     is_clocked_out = models.BooleanField(default=False)
+    clock_in_source = models.CharField(max_length=50,default='',blank=True)
+    status = models.CharField(max_length=200,default='',blank=True)
+    absence_reason = models.CharField(max_length=200,default='',blank=True)
     campus = models.ForeignKey(Campus,on_delete=models.SET_NULL,blank=False,default=None,null=True)
     school = models.ForeignKey(School,on_delete=models.CASCADE,blank=False,default=None,null=True)
+    school_class = models.ForeignKey(SchoolClass,on_delete=models.CASCADE,blank=False,default=None,null=True)
+    academic_cycle = models.ForeignKey(AcademicCycle,on_delete=models.CASCADE,blank=False,default=None,null=True)
 
     def __str__(self) -> str:
         return f'{self.user.get_full_name()} {self.clock_in_date_time}'
