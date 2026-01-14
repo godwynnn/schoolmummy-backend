@@ -1,4 +1,3 @@
-from django.db import transaction
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework_simplejwt.tokens import RefreshToken
 from random import random
@@ -22,7 +21,6 @@ import secrets
 import string
 from django.utils.decorators import method_decorator
 from social_django.utils import psa
-from django.db import IntegrityError
 from google.oauth2 import id_token 
 from google.auth.transport import requests as google_requests
 from django.conf import settings
@@ -44,7 +42,8 @@ def verify_google_id_token(token):
             settings.SOCIAL_AUTH_GOOGLE_OAUTH2_KEY,
         )
         return idinfo
-    except Exception:
+    except Exception as e:
+        print(e)
         return None
     
 
@@ -218,6 +217,7 @@ class SetCSRFCookie(APIView):
     permission_classes = ([IsAuthenticated])
 
     def get(self, request):
+        request.user.save()
         return JsonResponse({
             "csrftoken": request.META.get("CSRF_COOKIE", "")
         })
@@ -759,6 +759,7 @@ class EditUserView(APIView):
             user = request.user
             user.first_name = first_name
             user.last_name = last_name
+            user.phone_number =  str(request.data['phone_number'])
             user.save()
             return Response({'user': getUserData(request), 'status': 'success'}, status=status.HTTP_202_ACCEPTED)
         except Exception as e:
@@ -865,7 +866,7 @@ def VerifySocialLogin(request, backend):
 
         if not social_user:
             return Response(
-                {"status": "failed", "message": "Invalid social token"},
+                {"status": "failed", "error": "Invalid social token"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         
@@ -874,10 +875,11 @@ def VerifySocialLogin(request, backend):
 
 
     elif id_token:
+        print(id_token)
         idinfo = verify_google_id_token(id_token)
         if not idinfo:
             return Response(
-                {"status": "failed", "message": "Invalid ID token"},
+                {"status": "failed", "error": "Invalid ID token"},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
@@ -889,16 +891,17 @@ def VerifySocialLogin(request, backend):
         user, _ = User.objects.get_or_create(
             email=email,
             defaults={
+                "signup_source":'google',
                 "username": str(email).split('@')[0],
                 "first_name": first_name,
                 "last_name":last_name
             },
         )
-
+        print(user)
 
     else:
         return Response(
-            {"status": "failed", "message": "No token provided"},
+            {"status": "failed", "error": "No token provided"},
             status=status.HTTP_400_BAD_REQUEST,
         )
 
@@ -953,6 +956,6 @@ def VerifySocialLogin(request, backend):
     
     except Exception as e:
         return Response(
-            {"status": "failed", "message": str(e)},
+            {"status": "failed", "error": str(e)},
             status=status.HTTP_400_BAD_REQUEST,
         )

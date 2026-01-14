@@ -160,33 +160,53 @@ class ParentChildrenView(APIView):
 
 
 
-
-
-class RequestChildAccessView(APIView):
-    permission_classes = [IsAuthenticated]
-
-    def post(self, request):
-        parent = request.user
-        child_id = request.data.get("child_id")
-        relationship = request.data.get("relationship", "parent")
-
+class ParentChildDetailView(APIView):
+    def get(self,request,id):
         try:
-            child = User.objects.get(id=child_id)
-        except User.DoesNotExist:
-            return Response(
-                {"status": "error", "message": "Child not found"},
-                status=404,
+            parent=request.user
+            child = ParentChild.objects.get(
+                parent=parent,
+                id=id
             )
+            serializer= ParentChildSerializer(child,many=False).data
+            serializer['admission_status']=AdmissionRequestSerializer(
+                                AdmissionRequest.objects.filter(child__id=serializer['child']['id']).first()).data
+            return Response({"status": "success", "data":serializer})
+        except ParentChild.DoesNotExist:
+            return Response(
+                    {"status": "error",'message':'not found','data':[]},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
 
-        ParentAccessRequest.objects.create(
-            parent=parent,
-            child=child,
-            school=school,
-        )
 
-        return Response(
-            {
-                "status": "success",
-                "message": "Access request submitted",
-            }
-        )
+
+
+
+# class RequestChildAccessView(APIView):
+#     permission_classes = [IsAuthenticated]
+
+#     def post(self, request):
+#         parent = request.user
+#         child_id = request.data.get("child_id")
+#         relationship = request.data.get("relationship", "parent")
+
+#         try:
+#             child = User.objects.get(id=child_id)
+#         except User.DoesNotExist:
+#             return Response(
+#                 {"status": "error", "message": "Child not found"},
+#                 status=404,
+#             )
+
+#         ParentAccessRequest.objects.create(
+#             parent=parent,
+#             child=child,
+#             school=school,
+#         )
+
+#         return Response(
+#             {
+#                 "status": "success",
+#                 "message": "Access request submitted",
+#             }
+#         )

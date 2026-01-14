@@ -2,6 +2,8 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.contrib.auth.models import User
 from rest_framework.response import Response
 from rest_framework.views import APIView,status
+from datetime import timedelta
+from django.utils import timezone
 from django.contrib.auth.mixins import LoginRequiredMixin
 from apps.account.serializers import PlanSerializer, ProfessionalProfileSerializer
 from apps.pay.models import Invoice
@@ -32,19 +34,31 @@ class PlanView(APIView):
             plan = PlanSerializer(plan,many=False).data
         return Response({'plan':plan,'status':'success'},status=status.HTTP_200_OK)
 
-    def post(self,request):
+
+
+    def post(self, request):
         try:
-         
-            previous_plans = Plan.objects.filter(user=request.user,is_active = True)
-            for plan in previous_plans.all():
+            # Deactivate previous active plans
+            previous_plans = Plan.objects.filter(user=request.user, is_active=True)
+            for plan in previous_plans:
                 plan.is_active = False
                 plan.save()
-            new_plan = Plan.objects.create(user = request.user, name = request.data['name'])
-            plan = PlanSerializer(new_plan,many=False).data
-            return Response({'plan':plan,'status':'success'},status=status.HTTP_200_OK)
+
+            # Create the new plan
+            new_plan = Plan.objects.create(user=request.user, name=request.data['name'])
+            plan_data = PlanSerializer(new_plan, many=False).data
+
+            # === Set free trial if this is the user's first subscription ===
+            if not request.user.free_trial_end_date:
+                # Let's assume 30 days free trial
+                request.user.free_trial_end_date = timezone.now().date() + timedelta(days=30)
+                request.user.save()
+
+            return Response({'plan': plan_data, 'status': 'success'}, status=status.HTTP_200_OK)
+
         except ObjectDoesNotExist:
-            return Response({'status':'error','error':'Plan not found'},status=status.HTTP_200_OK)
-  
+            return Response({'status': 'error', 'error': 'Plan not found'}, status=status.HTTP_200_OK)
+
 
 
 class InovicesView(APIView):
