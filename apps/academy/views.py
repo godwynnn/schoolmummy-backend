@@ -1709,6 +1709,17 @@ class ClassProfileView(APIView):
             return Response({'status': 'error', 'error': 'Class not found', 'profile': False}, status=status.HTTP_404_NOT_FOUND)
         
 
+class SchoolDetailView(APIView):
+    permission_classes = ([AllowAny])
+
+    def get(self, request):
+        try:
+            school_id = request.GET.get('school_id')
+            school = School.objects.get(slug=school_id)
+            return Response({'status': 'success', 'data':SchoolSerializer(school).data}, status=status.HTTP_200_OK)
+        except ObjectDoesNotExist:
+            return Response({'status': 'error', 'error': 'School not found', 'profile': False}, status=status.HTTP_404_NOT_FOUND)
+
 class TeacherCampusProfileView(APIView):
     permission_classes = ([IsAuthenticated])
 

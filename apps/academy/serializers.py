@@ -397,6 +397,7 @@ class SchoolSerializer(serializers.ModelSerializer):
             AcademicCycle.objects.filter(session__school=instance), many=True).data
         representation['user'] = (
             UserSerializer(instance.user, many=False).data)
+        representation['branding'] = BrandingSerializer(Branding.objects.get_or_create(school=instance)[0]).data
         plans = Plan.objects.filter(
             user=instance.user).order_by('date_time_added')
         plan=False
@@ -544,6 +545,7 @@ class BrandingSerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         representation = super().to_representation(instance)
         representation['logo'] = MediaAssetSerializer(instance.logo).data
+        representation['hero_image'] = MediaAssetSerializer(instance.hero_image).data
         representation['facilities'] = MediaAssetSerializer(instance.facilities, many=True).data
         representation['gallery'] = MediaAssetSerializer(instance.gallery, many=True).data
         return representation

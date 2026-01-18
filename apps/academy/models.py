@@ -5,7 +5,8 @@ from django.utils import timezone
 from django.db import models
 from django.utils.text import slugify
 from apps.authentication.models import User
-
+from django.db import models
+from django.core.validators import RegexValidator
 # keep your helper imports (adjust paths if needed)
 from apps.utils.uuid_generator import generate_custom_id
 from apps.utils.files import upload_school_file
@@ -224,8 +225,7 @@ class School(models.Model):
 
 # schools/models/branding.py (or core/models.py)
 
-from django.db import models
-from django.core.validators import RegexValidator
+
 
 class Branding(models.Model):
     school = models.OneToOneField(
@@ -260,6 +260,8 @@ class Branding(models.Model):
     # Visual identity
     primary_color = models.CharField(max_length=7, blank=True, null=True)   # e.g. #1A73E8
     secondary_color = models.CharField(max_length=7, blank=True, null=True)
+    hero_heading = models.CharField(max_length=200, blank=True, null=True)
+    hero_sub_heading = models.CharField(max_length=200, blank=True, null=True)
 
     logo = models.ForeignKey(
         MediaAsset,
@@ -267,6 +269,13 @@ class Branding(models.Model):
         null=True,
         blank=True,
         related_name="branding_logos",
+    )
+    hero_image = models.ForeignKey(
+        MediaAsset,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="branding_hero_images",
     )
 
     # Content
