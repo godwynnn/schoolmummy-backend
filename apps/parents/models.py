@@ -66,7 +66,7 @@ class AdmissionRequest(models.Model):
     parent = models.ForeignKey(User, on_delete=models.CASCADE,null=True,related_name='parent_admission')
     child = models.ForeignKey(User, on_delete=models.CASCADE,null=True,related_name='child_admission')
     approved=models.BooleanField(default=False)
-    school = models.ForeignKey(School, on_delete=models.CASCADE,null=True)
+    school = models.ForeignKey(School, on_delete=models.CASCADE,null=True) 
     created_at = models.DateTimeField(auto_now_add=True)
 
 

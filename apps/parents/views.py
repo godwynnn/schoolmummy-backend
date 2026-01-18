@@ -77,13 +77,21 @@ class RequestChildAdmissionView(APIView):
         parent = request.user
         try:
             data=request.data
-            admission,created=AdmissionRequest.objects.get_or_create(
-                        parent_id=data.get('parent'),
-                        child_id=data.get('child'),
-                        school_id=data.get('school')
-                    )
+            admission=[]
+            
+            print(data)
+            for child_id in data.get('children_id'):
+                
+                obj,created=AdmissionRequest.objects.get_or_create(
+                            parent=parent,
+                            child_id=child_id,
+                            school_id=data.get('school')
+                        )
+                print(obj)
+                admission.append(obj)
+            
             return Response({
-                'data':AdmissionRequestSerializer(admission,many=False).data,
+                'data':AdmissionRequestSerializer(admission,many=True).data,
                 'status':'success',
                 'message':'request submitted'
             })
@@ -99,7 +107,7 @@ class RequestChildAdmissionView(APIView):
 
 class ApproveAdmissionRequest(APIView):
     permission_classes = [IsAuthenticated]
-    # authentication_classes=[JWTAuthentication]
+    authentication_classes=[JWTAuthentication]
     def put(self,request,id):
         try:
             admission_request=AdmissionRequest.objects.get(

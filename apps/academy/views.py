@@ -1030,6 +1030,25 @@ class AllSchoolsView(APIView):
         return Response({'status': 'success', 'profiles': schools}, status=status.HTTP_200_OK)
 
 
+class SchoolDetailView(APIView):
+    permission_classes = [AllowAny]
+
+    def get(self,request,id):
+        try:
+            school=School.objects.get(id=id)
+            return Response({'data':SchoolSerializer(school,many=False).data,
+                             'status':'success'},status=status.HTTP_200_OK)
+
+        except ObjectDoesNotExist:
+            return Response({
+                'data':[],
+                'status':'error',
+                'message':'Not Found'
+                
+            },status=status.HTTP_404_NOT_FOUND)
+
+
+
 class CreateSubjectView(APIView):
     permission_classes = ([IsAuthenticated])
 

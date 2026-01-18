@@ -12,7 +12,8 @@ from .views import (
     StudentReportsView, StudentReportEditView,
     RolloverView,
     ManualPromotionView, PromotionHistoryView,
-    GenerateReportView, GenerateReportsForTermView, RankingsView,OrganizationView, TestTypesView, UpdateSchoolSlugView, VerifyStudentReportView
+    GenerateReportView, GenerateReportsForTermView, RankingsView,OrganizationView, TestTypesView, UpdateSchoolSlugView, VerifyStudentReportView,
+    SchoolDetailView
 )
 from django.conf import settings
 from django.conf.urls.static import static
@@ -64,6 +65,7 @@ urlpatterns = [
     path('invite-student',InviteStudentView.as_view()),
     path('school-campus-profile',SchoolCampusProfileView.as_view(), name="school-campus-profile"),
     path('all-schools',AllSchoolsView.as_view(), name="all-schools"),
+    path('school/<str:id>',SchoolDetailView.as_view(), name="school-detail"),
     path('schools',SchoolsView.as_view(), name="schools"),
     path('terms',TermsView.as_view(), name="terms"),
     path('student-profile',StudentProfileView.as_view(), name="student-profile"),
