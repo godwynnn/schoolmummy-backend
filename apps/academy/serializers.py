@@ -11,7 +11,7 @@ from apps.authentication.serializers import UserSerializer
 from apps.instructor.models import TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
 from apps.pay.models import Invoice
 from apps.student.models import PromotionHistory, Report, Score, Student, StudentSchoolProfile
-from .models import AcademicCycle, Department, Faculty, Lesson, MediaAsset, Module, StudentClassProfile, TeacherInvite, TestType, Topics, Organization
+from .models import AcademicCycle, Branding, Department, Faculty, Lesson, MediaAsset, Module, StudentClassProfile, TeacherInvite, TestType, Topics, Organization
 from django.db.models import Q
 from django.core.exceptions import ObjectDoesNotExist
 from django.utils import timezone
@@ -521,3 +521,20 @@ class TopicSerializer(serializers.ModelSerializer):
         representation['modules'] = ModuleSerializer(
             instance.modules, many=True).data
         return representation
+
+
+class BrandingSerializer(serializers.ModelSerializer):
+    facilities = serializers.PrimaryKeyRelatedField(
+        queryset=MediaAsset.objects.all(),
+        many=True,
+        required=False
+    )
+    gallery = serializers.PrimaryKeyRelatedField(
+        queryset=MediaAsset.objects.all(),
+        many=True,
+        required=False
+    )
+
+    class Meta:
+        model = Branding
+        fields = "__all__"

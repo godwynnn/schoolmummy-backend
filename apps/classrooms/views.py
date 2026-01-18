@@ -19,6 +19,8 @@ from sms import settings
 from apps.authentication.models import User
 from rest_framework.response import Response
 from rest_framework.views import APIView, status
+from django.apps import apps
+from rest_framework.parsers import MultiPartParser, FormParser
 
 
 class CustomLoginRequiredMixin(LoginRequiredMixin):
@@ -1055,15 +1057,6 @@ class MarkModuleCompletedView(APIView):
                 {"status": "error", "error": str(e)},
                 status=status.HTTP_400_BAD_REQUEST
             )
-
-from django.apps import apps
-from rest_framework.views import APIView
-from rest_framework.parsers import MultiPartParser, FormParser
-from rest_framework.permissions import IsAuthenticated
-from rest_framework.response import Response
-from rest_framework import status
-
-
 class GenericMediaView(APIView):
     permission_classes = [IsAuthenticated]
     parser_classes = (MultiPartParser, FormParser)

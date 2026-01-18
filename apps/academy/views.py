@@ -19,7 +19,7 @@ from django.utils.dateparse import parse_date
 
 # serializers & models used across your 3 parts
 from apps.academy.serializers import (
-    AcademicCyleSerializer, CampusSerializer, FeedbackSerializer, SchoolClassSerializer, DepartmentSerializer, FacultySerializer, ReportSerializer, SchoolClassSerializer, SchoolSerializer,
+    AcademicCyleSerializer, BrandingSerializer, CampusSerializer, FeedbackSerializer, SchoolClassSerializer, DepartmentSerializer, FacultySerializer, ReportSerializer, SchoolClassSerializer, SchoolSerializer,
     SectionSerializer, SessionSerializer, StudentSchoolProfileSerializer, SubjectSerializer, TeacherCampusProfileSerializer, TeacherClassProfileSerializer,
     TeacherInviteSerializer, TeacherSchoolProfileSerializer,
     TeacherInviteSerializer, TeacherSchoolProfileSerializer,
@@ -2199,3 +2199,52 @@ class SchoolAttendancesView(APIView):
         }, status=status.HTTP_200_OK)
 
        
+
+class SchoolBrandingView(APIView):
+    """
+    POST   → Create branding if it does not exist
+    PUT    → Update branding
+    """
+
+    def post(self, request):
+        school_id = request.data['school']
+        school = get_object_or_404(School, id=school_id)
+
+        if hasattr(school, "branding"):
+            return Response(
+                {"detail": "Branding already exists for this school."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        serializer = BrandingSerializer(
+            data={**request.data, "school": school.id}
+        )
+        serializer.is_valid(raise_exception=True)
+        branding = serializer.save()
+
+        return Response(
+            BrandingSerializer(branding).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+    def put(self, request, school_id):
+        school = get_object_or_404(School, id=school_id)
+
+        if not hasattr(school, "branding"):
+            return Response(
+                {"detail": "Branding does not exist for this school."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        serializer = BrandingSerializer(
+            school.branding,
+            data=request.data,
+            partial=True,
+        )
+        serializer.is_valid(raise_exception=True)
+        branding = serializer.save()
+
+        return Response(
+            BrandingSerializer(branding).data,
+            status=status.HTTP_200_OK,
+        )
