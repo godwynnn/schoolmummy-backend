@@ -51,6 +51,7 @@ def verify_google_id_token(token):
 class CustomTokenObtainPairView(TokenObtainPairView):
     def post(self, request, *args, **kwargs):
         try:
+            
             email = str(request.data.get("email", "")).lower().strip()
             password = str(request.data.get("password", "")).strip()
 
@@ -88,7 +89,7 @@ class CustomTokenObtainPairView(TokenObtainPairView):
                 )
 
             # Let SimpleJWT generate tokens
-            request.data["email"] = user.email
+            # request.data["email"] = user.email
             jwt_response = super().post(request, *args, **kwargs)
 
             tokens = jwt_response.data
@@ -882,15 +883,18 @@ def VerifySocialLogin(request, backend):
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
+        # print(idinfo)
         email = idinfo.get("email")
-        name = idinfo.get("name", "")
-        print(email)
+        first_name = idinfo.get("given_name", "")
+        last_name = idinfo.get("family_name", "")
+
         user, _ = User.objects.get_or_create(
             email=email,
             defaults={
                 "signup_source":'google',
                 "username": str(email).split('@')[0],
-                "first_name": name,
+                "first_name": first_name,
+                "last_name":last_name
             },
         )
         print(user)
@@ -900,8 +904,6 @@ def VerifySocialLogin(request, backend):
             {"status": "failed", "error": "No token provided"},
             status=status.HTTP_400_BAD_REQUEST,
         )
-
-    
 
     try:
         # Explicitly activate
