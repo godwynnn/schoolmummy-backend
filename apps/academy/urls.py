@@ -2,7 +2,7 @@
 
 from .views import (
     AcademicCycleView, AllSessionsView, AssignStudentToCampus, AssignStudentToClass, CampusesView, ClassProfileView, ClassView, ClassesView, CreateSubjectView, DepartmentView, FacultyView, InviteStudentView, MakeRevokeSchoolAdmin, RemoveClassFromSchoolView, 
-    RemoveSubjectFromSchoolView, SchoolAttendancesView, SchoolProfileView, SchoolSlugCheckView, SchoolStudentProfilsView, SchoolTeacherCampusProfilesView, SchoolTeacherProfilesView, SchoolTestTypeView, SectionsView, AllSessionsView, CampusesView, ClassProfileView, ClassesView, CreateSubjectView, RemoveClassFromSchoolView, RemoveSubjectFromSchoolView, SectionsView, 
+    RemoveSubjectFromSchoolView, SchoolAttendancesView, SchoolBrandingView, SchoolProfileView, SchoolSlugCheckView, SchoolStudentProfilsView, SchoolTeacherCampusProfilesView, SchoolTeacherProfilesView, SchoolTestTypeView, SectionsView, AllSessionsView, CampusesView, ClassProfileView, ClassesView, CreateSubjectView, RemoveClassFromSchoolView, RemoveSubjectFromSchoolView, SectionsView, 
     SessionView, SubjectsView, JoinRequestView, StudentView, RemoveTeacherFromSchool,
     AssignTeacherToSchool, AssignTeacherToCampus, MakeAdminCampus, AssignTeacherToClass,
     AssignSubjectToTeacher, SuggestSchoolSlugView, TeacherCampusProfileView, TeacherProfessional, StudentReportsView, SchoolCampusTeachersView,
@@ -86,7 +86,8 @@ urlpatterns = [
     path('school/update/slug',UpdateSchoolSlugView.as_view()),
     path('school/check/slug',SchoolSlugCheckView.as_view()),
     path('organization',OrganizationView.as_view()),
-    path('school-attendances',SchoolAttendancesView.as_view()),
+    path('school-attendances',SchoolAttendancesView.as_view()), 
+    path('branding',SchoolBrandingView.as_view()), 
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
  
 urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)

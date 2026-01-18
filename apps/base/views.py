@@ -43,10 +43,21 @@ class GenericMediaView(APIView):
             model_name = request.data["model"]
             object_id = request.data["object_id"]
             field_name = request.data["field"]
-            files = request.FILES.getlist("media[]")
 
             instance = self.get_model_instance(model_name, object_id)
             field = self.get_field(instance, field_name)
+
+            # Grab files dynamically, handle both single and multiple file uploads
+            files = request.FILES.getlist(field_name)
+            if not files:
+                files = request.FILES.getlist(f"{field_name}[]")  # handle `media[]` style
+            if not files:
+                single_file = request.FILES.get(field_name)
+                if single_file:
+                    files = [single_file]
+
+            if not files:
+                raise ValueError("No files uploaded")
 
             new_assets = []
 
@@ -74,12 +85,13 @@ class GenericMediaView(APIView):
                     "message": "Media uploaded successfully.",
                     "data": MediaAssetSerializer(new_assets, many=True).data,
                 },
-                status=status.HTTP_201_CREATED,
+                status=status.HTTP_200_OK,
             )
 
         except ValueError as ve:
+            print(ve)
             return Response(
-                {"status": "error", "message": str(ve)},
+                {"status": "error", "error": str(ve)},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 

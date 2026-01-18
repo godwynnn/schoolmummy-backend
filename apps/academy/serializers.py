@@ -535,6 +535,15 @@ class BrandingSerializer(serializers.ModelSerializer):
         required=False
     )
 
+
     class Meta:
         model = Branding
         fields = "__all__"
+
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        representation['logo'] = MediaAssetSerializer(instance.logo).data
+        representation['facilities'] = MediaAssetSerializer(instance.facilities, many=True).data
+        representation['gallery'] = MediaAssetSerializer(instance.gallery, many=True).data
+        return representation
