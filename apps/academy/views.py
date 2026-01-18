@@ -19,7 +19,7 @@ from django.utils.dateparse import parse_date
 
 # serializers & models used across your 3 parts
 from apps.academy.serializers import (
-    AcademicCyleSerializer, CampusSerializer, FeedbackSerializer, SchoolClassSerializer, DepartmentSerializer, FacultySerializer, ReportSerializer, SchoolClassSerializer, SchoolSerializer,
+    AcademicCyleSerializer, BrandingSerializer, CampusSerializer, FeedbackSerializer, SchoolClassSerializer, DepartmentSerializer, FacultySerializer, ReportSerializer, SchoolClassSerializer, SchoolSerializer,
     SectionSerializer, SessionSerializer, StudentSchoolProfileSerializer, SubjectSerializer, TeacherCampusProfileSerializer, TeacherClassProfileSerializer,
     TeacherInviteSerializer, TeacherSchoolProfileSerializer,
     TeacherInviteSerializer, TeacherSchoolProfileSerializer,
@@ -1728,6 +1728,17 @@ class ClassProfileView(APIView):
             return Response({'status': 'error', 'error': 'Class not found', 'profile': False}, status=status.HTTP_404_NOT_FOUND)
         
 
+class SchoolDetailView(APIView):
+    permission_classes = ([AllowAny])
+
+    def get(self, request):
+        try:
+            school_id = request.GET.get('school_id')
+            school = School.objects.get(slug=school_id)
+            return Response({'status': 'success', 'data':SchoolSerializer(school).data}, status=status.HTTP_200_OK)
+        except ObjectDoesNotExist:
+            return Response({'status': 'error', 'error': 'School not found', 'profile': False}, status=status.HTTP_404_NOT_FOUND)
+
 class TeacherCampusProfileView(APIView):
     permission_classes = ([IsAuthenticated])
 
@@ -2218,3 +2229,87 @@ class SchoolAttendancesView(APIView):
         }, status=status.HTTP_200_OK)
 
        
+
+class SchoolBrandingView(APIView):
+    """
+    POST   → Create branding if it does not exist
+    PUT    → Update branding
+    """
+    def get(self, request):
+        school_id = request.GET.get('school_id')
+        try:
+            school = School.objects.get(id=school_id)
+            serializer = BrandingSerializer(
+                school.branding,
+                data=request.data,
+                partial=True,
+            )
+            serializer.is_valid(raise_exception=True)
+            branding = serializer.save()
+
+            return Response(
+                {'status':'success','data': BrandingSerializer(branding).data},
+                status=status.HTTP_200_OK,
+            )
+        except ObjectDoesNotExist:
+            return Response(
+                {"error": "Branding not found for this school."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+    
+
+    def post(self, request):
+        school_id = request.data['school_id']
+        school = get_object_or_404(School, id=school_id)
+
+        if hasattr(school, "branding"):
+            return Response(
+                {"error": "Branding already exists for this school."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        serializer = BrandingSerializer(
+            data={**request.data, "school": school.id}
+        )
+        serializer.is_valid(raise_exception=True)
+        branding = serializer.save()
+
+        return Response(
+           {'status':'success','data': BrandingSerializer(branding).data},
+            status=status.HTTP_200_OK,
+        )
+
+
+
+
+    def put(self, request):
+        school_id = request.data.get("school_id")
+        school = get_object_or_404(School, id=school_id)
+
+        branding, _ = Branding.objects.get_or_create(school=school)
+
+        serializer = BrandingSerializer(
+            branding,
+            data=request.data,
+            partial=True,
+        )
+        if serializer.is_valid():
+            branding = serializer.save()
+
+            return Response(
+                {
+                    "status": "success",
+                    "data": BrandingSerializer(branding).data,
+                },
+                status=status.HTTP_200_OK,
+            )
+        else:
+            print(request.data)
+            print(serializer.errors)
+            return Response(
+                    {
+                        "status": "error",
+                        "error": serializer.error_messages,
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )

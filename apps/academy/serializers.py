@@ -11,7 +11,7 @@ from apps.authentication.serializers import UserSerializer
 from apps.instructor.models import TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
 from apps.pay.models import Invoice
 from apps.student.models import PromotionHistory, Report, Score, Student, StudentSchoolProfile
-from .models import AcademicCycle, Department, Faculty, Lesson, MediaAsset, Module, StudentClassProfile, TeacherInvite, TestType, Topics, Organization
+from .models import AcademicCycle, Branding, Department, Faculty, Lesson, MediaAsset, Module, StudentClassProfile, TeacherInvite, TestType, Topics, Organization
 from django.db.models import Q
 from django.core.exceptions import ObjectDoesNotExist
 from django.utils import timezone
@@ -397,6 +397,7 @@ class SchoolSerializer(serializers.ModelSerializer):
             AcademicCycle.objects.filter(session__school=instance), many=True).data
         representation['user'] = (
             UserSerializer(instance.user, many=False).data)
+        representation['branding'] = BrandingSerializer(Branding.objects.get_or_create(school=instance)[0]).data
         plans = Plan.objects.filter(
             user=instance.user).order_by('date_time_added')
         plan=False
@@ -520,4 +521,31 @@ class TopicSerializer(serializers.ModelSerializer):
             instance.media, many=True).data
         representation['modules'] = ModuleSerializer(
             instance.modules, many=True).data
+        return representation
+
+
+class BrandingSerializer(serializers.ModelSerializer):
+    facilities = serializers.PrimaryKeyRelatedField(
+        queryset=MediaAsset.objects.all(),
+        many=True,
+        required=False
+    )
+    gallery = serializers.PrimaryKeyRelatedField(
+        queryset=MediaAsset.objects.all(),
+        many=True,
+        required=False
+    )
+
+
+    class Meta:
+        model = Branding
+        fields = "__all__"
+
+
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+        representation['logo'] = MediaAssetSerializer(instance.logo).data
+        representation['hero_image'] = MediaAssetSerializer(instance.hero_image).data
+        representation['facilities'] = MediaAssetSerializer(instance.facilities, many=True).data
+        representation['gallery'] = MediaAssetSerializer(instance.gallery, many=True).data
         return representation

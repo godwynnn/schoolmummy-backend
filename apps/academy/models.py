@@ -5,7 +5,8 @@ from django.utils import timezone
 from django.db import models
 from django.utils.text import slugify
 from apps.authentication.models import User
-
+from django.db import models
+from django.core.validators import RegexValidator
 # keep your helper imports (adjust paths if needed)
 from apps.utils.uuid_generator import generate_custom_id
 from apps.utils.files import upload_school_file
@@ -30,9 +31,23 @@ class MediaAsset(BaseModel):
         DOCUMENT = "document"
 
     file = models.FileField(upload_to="uploads/%Y/%m/%d/")
-    media_type = models.CharField(max_length=20, choices=MediaType.choices, default=MediaType.IMAGE)
+    media_type = models.CharField(
+        max_length=20,
+        choices=MediaType.choices,
+        default=MediaType.IMAGE,
+    )
+
     alt_text = models.CharField(max_length=255, blank=True, null=True)
     caption = models.TextField(blank=True, null=True)
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="uploaded_media_assets",
+    )
+
 
     def __str__(self):
         return self.alt_text or str(self.file)
@@ -207,6 +222,85 @@ class School(models.Model):
             self.slug = slug_candidate
         super(School, self).save(*args, **kwargs)
     
+
+# schools/models/branding.py (or core/models.py)
+
+
+
+class Branding(models.Model):
+    school = models.OneToOneField(
+       School,
+        on_delete=models.CASCADE,
+        related_name="branding",
+        null=True,
+        blank=True,
+    )
+
+    # Contact emails
+    email_1 = models.EmailField(blank=True, null=True)
+    email_2 = models.EmailField(blank=True, null=True)
+    email_3 = models.EmailField(blank=True, null=True)
+
+    # Phone numbers (E.164-ish but flexible for local formats)
+    phone_regex = RegexValidator(
+        regex=r"^\+?[\d\s\-]{7,20}$",
+        message="Enter a valid phone number."
+    )
+
+    phone_number_1 = models.CharField(
+        max_length=20, validators=[phone_regex], blank=True, null=True
+    )
+    phone_number_2 = models.CharField(
+        max_length=20, validators=[phone_regex], blank=True, null=True
+    )
+    phone_number_3 = models.CharField(
+        max_length=20, validators=[phone_regex], blank=True, null=True
+    )
+
+    # Visual identity
+    primary_color = models.CharField(max_length=7, blank=True, null=True)   # e.g. #1A73E8
+    secondary_color = models.CharField(max_length=7, blank=True, null=True)
+    hero_heading = models.CharField(max_length=200, blank=True, null=True)
+    hero_sub_heading = models.CharField(max_length=200, blank=True, null=True)
+
+    logo = models.ForeignKey(
+        MediaAsset,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="branding_logos",
+    )
+    hero_image = models.ForeignKey(
+        MediaAsset,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="branding_hero_images",
+    )
+
+    # Content
+    about_us = models.TextField(blank=True, null=True)
+    mission = models.TextField(blank=True, null=True)
+    vision = models.TextField(blank=True, null=True)
+
+    # Media
+    facilities = models.ManyToManyField(
+        MediaAsset,
+        blank=True,
+        related_name="branding_facilities",
+    )
+
+    gallery = models.ManyToManyField(
+        MediaAsset,
+        blank=True,
+        related_name="branding_gallery",
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"Branding – {self.school.name if self.school else 'Unassigned'}"
 
 class SchoolClass(models.Model):
     id = models.CharField(primary_key=True, max_length=50, default=generate_custom_id, editable=False)

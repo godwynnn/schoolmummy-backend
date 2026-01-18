@@ -2,7 +2,7 @@
 
 from .views import (
     AcademicCycleView, AllSessionsView, AssignStudentToCampus, AssignStudentToClass, CampusesView, ClassProfileView, ClassView, ClassesView, CreateSubjectView, DepartmentView, FacultyView, InviteStudentView, MakeRevokeSchoolAdmin, RemoveClassFromSchoolView, 
-    RemoveSubjectFromSchoolView, SchoolAttendancesView, SchoolProfileView, SchoolSlugCheckView, SchoolStudentProfilsView, SchoolTeacherCampusProfilesView, SchoolTeacherProfilesView, SchoolTestTypeView, SectionsView, AllSessionsView, CampusesView, ClassProfileView, ClassesView, CreateSubjectView, RemoveClassFromSchoolView, RemoveSubjectFromSchoolView, SectionsView, 
+    RemoveSubjectFromSchoolView, SchoolAttendancesView, SchoolBrandingView, SchoolDetailView, SchoolProfileView, SchoolSlugCheckView, SchoolStudentProfilsView, SchoolTeacherCampusProfilesView, SchoolTeacherProfilesView, SchoolTestTypeView, SectionsView, AllSessionsView, CampusesView, ClassProfileView, ClassesView, CreateSubjectView, RemoveClassFromSchoolView, RemoveSubjectFromSchoolView, SectionsView, 
     SessionView, SubjectsView, JoinRequestView, StudentView, RemoveTeacherFromSchool,
     AssignTeacherToSchool, AssignTeacherToCampus, MakeAdminCampus, AssignTeacherToClass,
     AssignSubjectToTeacher, SuggestSchoolSlugView, TeacherCampusProfileView, TeacherProfessional, StudentReportsView, SchoolCampusTeachersView,
@@ -58,7 +58,8 @@ urlpatterns = [
     path('school-campus-teachers',SchoolCampusTeachersView.as_view(), name="school-campus-teachers"),
     path('teacher-school-campus-profile',TeacherSchoolCampusProfileView.as_view(), name="teacher-school-campus-profile"),
     path('teacher-class-profiles',TeacherClassProfileView.as_view(), name="teacher-class-profile"),
-    path('campuses',CampusesView.as_view(), name="admin-campuses"),
+    path('campuses',CampusesView.as_view()),
+    path('school',SchoolDetailView.as_view()),
     path('report-pins',ReportPinView.as_view(), name="report-pins"),
     path('dashboard',DashboardView.as_view(), name="dashboard"),
     path('invite-teacher',InviteTeacherView.as_view()),
@@ -88,7 +89,8 @@ urlpatterns = [
     path('school/update/slug',UpdateSchoolSlugView.as_view()),
     path('school/check/slug',SchoolSlugCheckView.as_view()),
     path('organization',OrganizationView.as_view()),
-    path('school-attendances',SchoolAttendancesView.as_view()),
+    path('school-attendances',SchoolAttendancesView.as_view()), 
+    path('branding',SchoolBrandingView.as_view()), 
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
  
 urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
