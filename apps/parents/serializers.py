@@ -38,6 +38,7 @@ class AdmissionRequestSerializer(serializers.ModelSerializer):
         fields="__all__"
 
     def to_representation(self, instance):
+        # print(instance)
         representation= super().to_representation(instance)
 
         representation['parent']=UserSerializer(instance.parent,
@@ -49,6 +50,8 @@ class AdmissionRequestSerializer(serializers.ModelSerializer):
 
         representation['school']=SchoolSerializer(instance.school,
                                                 many=False).data if instance.school else None
+
+        representation['school_class']=SchoolClassSerializer(instance.school_class).data if instance.school_class else None
         
         try:
             representation['student_school']=StudentSchoolProfileSerializer(StudentSchoolProfile.objects.filter(user=instance.child).first(),
