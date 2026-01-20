@@ -15,6 +15,10 @@ from .models import AcademicCycle, Branding, Department, Faculty, Lesson, MediaA
 from django.db.models import Q
 from django.core.exceptions import ObjectDoesNotExist
 from django.utils import timezone
+from datetime import timedelta
+
+
+
 class ClassroomSerializer(serializers.ModelSerializer):
     class Meta:
         model = Classroom
@@ -398,17 +402,24 @@ class SchoolSerializer(serializers.ModelSerializer):
         representation['user'] = (
             UserSerializer(instance.user, many=False).data)
         representation['branding'] = BrandingSerializer(Branding.objects.get_or_create(school=instance)[0]).data
-        plans = Plan.objects.filter(
-            user=instance.user).order_by('date_time_added')
-        plan=False
-        if plans:
-            plan = plans.last()
-            plan = PlanSerializer(plan,many=False).data
-        else:
-            plan = {'name':'free'}
-        representation['plan'] = plan
-        representation['unpaid_invoices'] = Invoice.objects.filter(user=instance.user,expiry_date__lte=timezone.now().date()).filter(Q(payment__is_paid = False) | Q(payment=None)).exists()
+        try:
+            plan = Plan.objects.get(user=instance.user, is_active = True)
+        except ObjectDoesNotExist:
+            plan={'name':'free'}
+        plan = PlanSerializer(plan,many=False).data
 
+
+        seven_days_ago = timezone.now().date() - timedelta(days=7)
+
+
+        representation["unpaid_invoices"] = Invoice.objects.filter(
+            user=instance.user,
+            items__item_type="subscription",
+            items__expiry_date__lt=seven_days_ago,
+            items__is_paid=False,
+        ).filter(
+            Q(payment__is_paid=False) | Q(payment=None)
+        ).distinct().exists()
         return representation
 
 

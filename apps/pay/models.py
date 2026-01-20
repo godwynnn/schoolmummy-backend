@@ -6,7 +6,8 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.utils.crypto import get_random_string
 from apps.utils.uuid_generator import generate_custom_id
 from django.utils import timezone
-
+from django.db.models.signals import post_save, post_delete
+from django.dispatch import receiver
 
 
 class Wallets(models.Model):   
@@ -209,55 +210,114 @@ class Payment(models.Model):
 class Invoice(models.Model):
     id = models.CharField(primary_key=True, max_length=50, default=generate_custom_id, editable=False)
     user = models.ForeignKey(User, on_delete=models.CASCADE)
-    
-    # The successful payment
+
     payment = models.ForeignKey(Payment, null=True, blank=True, on_delete=models.CASCADE)
-    
-    # All attempts (successful or failed)
     payment_attempts = models.ManyToManyField(PaymentAttempt, blank=True, related_name="invoices")
-    amount = models.PositiveIntegerField(default=0)
+
+    amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+
     start_date = models.DateField(null=True)
     expiry_date = models.DateField(null=True)
+
     is_active = models.BooleanField(default=False)
-    purpose = models.CharField(max_length=200, default='Invoice',)
     is_expired = models.BooleanField(default=False)
-    is_deleted = models.BooleanField(default=False)
     is_used = models.BooleanField(default=False)
+
+    purpose = models.CharField(max_length=200, default="Invoice")
     expire_notification_sent = models.BooleanField(default=False)
-    date_time_added = models.DateTimeField(default=timezone.now)
     is_reminder_sent = models.BooleanField(default=False)
 
-    def __str__(self):
-        return f"{self.user} - {self.start_date} to {self.expiry_date}"
-
-
+    date_time_added = models.DateTimeField(default=timezone.now)
 
     class Meta:
-        
-        db_table = 'invoices'
+        db_table = "invoices"
 
+    def recalculate_amount(self):
+        total = self.items.aggregate(
+            total=models.Sum("amount")
+        )["total"] or 0
+        self.amount = total
+        self.save(update_fields=["amount"])
+
+    def mark_items_paid(self):
+        self.items.filter(is_paid=False).update(is_paid=True)
+
+    def save(self, *args, **kwargs):
+        if self.expiry_date:
+            today = timezone.now().date()
+            self.is_expired = self.expiry_date < today
+            self.is_active = not self.is_expired
+            self.is_used = self.is_expired
+        super().save(*args, **kwargs)
+
+
+class InvoiceItem(models.Model):
+    ITEM_TYPE_CHOICES = (
+        ("subscription", "Subscription"),
+        ("verification", "Verification"),
+        ("addon", "Addon"),
+        ("penalty", "Penalty"),
+        ("adjustment", "Adjustment"),
+    )
+
+    id = models.CharField(primary_key=True, max_length=50, default=generate_custom_id, editable=False)
+
+    invoice = models.ForeignKey(
+        "Invoice",
+        null=True,
+        default=None,
+        related_name="items",
+        on_delete=models.CASCADE,
+    )
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+
+    item_type = models.CharField(max_length=30, choices=ITEM_TYPE_CHOICES)
+    reference_id = models.CharField(
+        max_length=100,
+        null=True,
+        blank=True,
+        help_text="Plan ID, Verification ID, etc."
+    )
+
+    description = models.CharField(max_length=255)
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+
+    is_paid = models.BooleanField(default=False)
+    is_migrated = models.BooleanField(default=False)
+
+    due_date = models.DateField(null=True, blank=True)
+    start_date = models.DateField(null=True)
+    expiry_date = models.DateField(null=True)
+
+    is_active = models.BooleanField(default=False)
+    is_expired = models.BooleanField(default=False)
+    is_used = models.BooleanField(default=False)
+
+    purpose = models.CharField(max_length=200, default="Invoice item")
+    expire_notification_sent = models.BooleanField(default=False)
+    is_reminder_sent = models.BooleanField(default=False)
+    date_time_added = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "invoice_items"
+        indexes = [
+            models.Index(fields=["user", "is_paid"]),
+            models.Index(fields=["invoice"]),
+        ]
 
     def __str__(self):
-        try:
-            return f"{self.user.get_full_name()}"
-        except Exception:
-            return str(self.id)
-        
-
-    def save(self,*args,**kwargs):
-        if self.expiry_date:
-            if self.expiry_date < datetime.now().date():
-                self.is_active = False
-                self.is_expired = True  
-                self.is_used = True  
-            else:
-                self.is_active = True
-                self.is_expired = False  
-                self.is_used = False  
-        super(Invoice,self).save()
+        return f"{self.description} - {self.amount}"
 
 
+@receiver([post_save, post_delete], sender=InvoiceItem)
+def update_invoice_total(sender, instance, **kwargs):
+    Invoice.objects.filter(pk=instance.invoice_id).update(
+        amount=InvoiceItem.objects.filter(invoice=instance.invoice_id)
+                                .aggregate(total=models.Sum("amount"))["total"] or 0
+    )
 
+    
 class PaymentWebhookLog(models.Model):
     """
     Stores every webhook event received from payment processors.

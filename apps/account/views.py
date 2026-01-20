@@ -26,12 +26,11 @@ class PlanView(APIView):
     permission_classes = ([IsAuthenticated])
 
     def get(self,request):
-
-        plans = Plan.objects.filter(user=request.user).order_by('date_time_added')
-        plan=False
-        if plans:
-            plan = plans.last()
-            plan = PlanSerializer(plan,many=False).data
+        try:
+            plan = Plan.objects.get(user=request.user, is_active = True)
+        except ObjectDoesNotExist:
+            plan={'name':'free'}
+        plan = PlanSerializer(plan,many=False).data
         return Response({'plan':plan,'status':'success'},status=status.HTTP_200_OK)
 
 
@@ -39,11 +38,7 @@ class PlanView(APIView):
     def post(self, request):
         try:
             # Deactivate previous active plans
-            previous_plans = Plan.objects.filter(user=request.user, is_active=True)
-            for plan in previous_plans:
-                plan.is_active = False
-                plan.save()
-
+            previous_plans = Plan.objects.filter(user=request.user, is_active=True).update(is_active= False)
             # Create the new plan
             new_plan = Plan.objects.create(user=request.user, name=request.data['name'])
             plan_data = PlanSerializer(new_plan, many=False).data
@@ -61,11 +56,10 @@ class PlanView(APIView):
 
 
 
-class InovicesView(APIView):
+class InvoicesView(APIView):
     permission_classes = ([IsAuthenticated])
 
     def get(self,request):
-
         invoices = Invoice.objects.filter(user=request.user).order_by('-date_time_added')
         invoices = InvoiceSerializer(invoices,many=True).data
         return Response({'invoices':invoices,'status':'success'},status=status.HTTP_200_OK)

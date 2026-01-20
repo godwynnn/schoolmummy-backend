@@ -3,10 +3,11 @@ from django.conf import settings
 from apscheduler.schedulers.background import BackgroundScheduler
 
 from apps.aps.tasks import (
+    CreateMonthlySubscriptionInvoiceItems,
+    CreateInvoicesFromUnpaidItems,
     send_unpaid_invoice_reminders,
     send_welcome_emails,
     update_user_subscription_status,
-    CreateInvoices,
 )
 
 logger = logging.getLogger(__name__)
@@ -17,9 +18,9 @@ def start_scheduler():
     Starts APScheduler with environment-aware configuration.
 
     DEV:
-        - interval-based (minutes / seconds)
+        - interval-based (fast feedback)
     PROD:
-        - cron-based (fixed time)
+        - cron-based (deterministic)
     """
     scheduler = BackgroundScheduler(timezone=settings.TIME_ZONE)
 
@@ -27,11 +28,24 @@ def start_scheduler():
         # ==========================
         # DEVELOPMENT (FAST TESTING)
         # ==========================
+
+        # 🔹 Monthly subscription usage → InvoiceItems
         scheduler.add_job(
-            CreateInvoices,
+            CreateMonthlySubscriptionInvoiceItems,
             trigger="interval",
-            minutes=0.5,
-            id="create_invoices_dev",
+            minutes=1,
+            id="create_monthly_subscription_items_dev",
+            replace_existing=True,
+            max_instances=1,
+            coalesce=True,
+        )
+
+        # 🔹 Aggregate unpaid InvoiceItems → Invoices
+        scheduler.add_job(
+            CreateInvoicesFromUnpaidItems,
+            trigger="interval",
+            minutes=1,
+            id="create_invoices_from_items_dev",
             replace_existing=True,
             max_instances=1,
             coalesce=True,
@@ -40,7 +54,7 @@ def start_scheduler():
         scheduler.add_job(
             update_user_subscription_status,
             trigger="interval",
-            minutes=0.5,
+            minutes=1,
             id="update_subscription_dev",
             replace_existing=True,
             max_instances=1,
@@ -50,14 +64,13 @@ def start_scheduler():
         scheduler.add_job(
             send_unpaid_invoice_reminders,
             trigger="interval",
-            minutes=0.5,
+            minutes=1,
             id="send_invoice_reminders_dev",
             replace_existing=True,
             max_instances=1,
             coalesce=True,
         )
 
-        # ✅ WELCOME EMAILS (DEV)
         scheduler.add_job(
             send_welcome_emails,
             trigger="interval",
@@ -70,18 +83,31 @@ def start_scheduler():
 
         logger.info("APScheduler started in DEVELOPMENT mode (interval triggers).")
 
-
     else:
         # ==========================
         # PRODUCTION (STABLE CRON)
         # ==========================
+
+        # 🔹 Generate monthly subscription InvoiceItems
         scheduler.add_job(
-            CreateInvoices,
+            CreateMonthlySubscriptionInvoiceItems,
+            trigger="cron",
+            hour=1,
+            minute=0,
+            id="create_monthly_subscription_items_prod",
+            replace_existing=True,
+            max_instances=1,
+            coalesce=True,
+        )
+
+        # 🔹 Aggregate unpaid items → invoices (2nd of month)
+        scheduler.add_job(
+            CreateInvoicesFromUnpaidItems,
             trigger="cron",
             day=2,
             hour=4,
             minute=0,
-            id="create_invoices_prod",
+            id="create_invoices_from_items_prod",
             replace_existing=True,
             max_instances=1,
             coalesce=True,
@@ -109,7 +135,7 @@ def start_scheduler():
             coalesce=True,
         )
 
-        # ✅ WELCOME EMAILS (PROD — INTERVAL, NOT CRON)
+        # Welcome emails intentionally interval-based
         scheduler.add_job(
             send_welcome_emails,
             trigger="interval",
