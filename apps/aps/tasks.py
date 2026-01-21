@@ -6,17 +6,16 @@ from datetime import date, timedelta
 
 from django.utils import timezone
 from django.template.loader import render_to_string
-from django.core.exceptions import ObjectDoesNotExist
 
+from apps.academy.models import Campus, School
 from apps.authentication.models import User
+from apps.parents.models import ParentChild
 from apps.partners.models import Commission, Partner, Payout, Referral
 from apps.utils.email_sender import resend_sendmail
 from decouple import config
 from paystackapi.paystack import Paystack
 
 from apps.account.models import Plan
-from apps.email.models import ScheduledEmail
-from apps.email.email_sender import sendmail
 from apps.pay.models import Invoice, InvoiceItem
 from .threads import TaskRunner
 from django.db import transaction
@@ -51,6 +50,60 @@ def last_completed_month_end(today: date) -> date:
     return first_of_this_month - timedelta(days=1)
 
 
+def calculate_prorated_amount(price, start_date, end_date):
+    days_in_month = calendar.monthrange(start_date.year, start_date.month)[1]
+    days_used = (end_date - start_date).days + 1
+    daily_rate = Decimal(price) / Decimal(days_in_month)
+    return (daily_rate * Decimal(days_used)).quantize(Decimal("0.01"))
+
+
+def create_subscription_invoice_item(
+    *,
+    user,
+    plan,
+    billing_subject_type,
+    billing_subject,
+    start_date,
+    expiry_date,
+    description,
+    full_month=False,
+):
+    """
+    Idempotent creator for subscription InvoiceItems.
+    Safe to call multiple times.
+    """
+
+    if InvoiceItem.objects.filter(
+        user=user,
+        item_type="subscription",
+        billing_subject_type=billing_subject_type,
+        billing_subject_id=billing_subject.id,
+        start_date=start_date,
+        expiry_date=expiry_date,
+    ).exists():
+        return
+
+    if full_month:
+        amount = Decimal(plan.price)
+    else:
+        days_in_month = calendar.monthrange(start_date.year, start_date.month)[1]
+        days_used = (expiry_date - start_date).days + 1
+        daily_rate = Decimal(plan.price) / Decimal(days_in_month)
+        amount = (daily_rate * Decimal(days_used)).quantize(Decimal("0.01"))
+
+    InvoiceItem.objects.create(
+        user=user,
+        item_type="subscription",
+        billing_subject_type=billing_subject_type,
+        billing_subject_id=billing_subject.id,
+        description=description,
+        amount=amount,
+        due_date=expiry_date,
+        start_date=start_date,
+        expiry_date=expiry_date,
+    )
+
+
 def create_invoice_and_notify(*, user, purpose, amount, start_date, expiry_date):
     invoice = Invoice.objects.create(
         user=user,
@@ -78,92 +131,6 @@ def create_invoice_and_notify(*, user, purpose, amount, start_date, expiry_date)
 
     return invoice
 
-
-# === EMAIL TASKS ===
-
-class SendScheduledEmail:
-    """Send queued scheduled emails in background."""
-
-    def __init__(self) -> None:
-        scheduled_emails = ScheduledEmail.objects.filter(is_completed=False)
-
-        for scheduled_email in scheduled_emails:
-            try:
-                EmailInvoice.objects.get(
-                    scheduled_email=scheduled_email,
-                    payment__is_paid=True
-                )
-                TaskRunner(self.task, scheduled_email=scheduled_email).start()
-            except ObjectDoesNotExist:
-                continue
-
-    def task(self, scheduled_email: ScheduledEmail = None, **kwargs):
-        email = scheduled_email.email
-
-        receiver_emails = [
-            e.strip() for e in scheduled_email.other_email_addresses.split(",") if e.strip()
-        ]
-        pending_ids = [
-            int(pk) for pk in scheduled_email.pending_ids.split(",") if pk.strip()
-        ]
-
-        if not email.is_personalized:
-            message = render_to_string("emails/template.html", {})
-
-            users = User.objects.filter(id__in=pending_ids).values_list("email", flat=True)
-            receiver_emails.extend(users)
-
-            threading.Thread(
-                target=sendmail,
-                args=(receiver_emails[:500], message, message, email.subject),
-                daemon=True,
-            ).start()
-
-        else:
-            if not pending_ids:
-                return
-
-            file_name = email.subject.lower().strip().replace(" ", "_")
-            template_path = f"ads_email/templates/emails/{file_name}.html"
-
-            with open(template_path, "w", encoding="utf-8") as tpl:
-                tpl.write("{% autoescape off %}")
-                tpl.write(email.message)
-                tpl.write("{% endautoescape %}")
-
-            limit = 500 if ENV == "prod" else 50
-            batch_sent = 0
-
-            successful_ids = set(
-                scheduled_email.successful_ids_array.split(",")
-                if scheduled_email.successful_ids_array
-                else []
-            )
-
-            for user_id in pending_ids:
-                if batch_sent >= limit:
-                    break
-
-                if str(user_id) in successful_ids:
-                    continue
-
-                try:
-                    user = User.objects.get(pk=user_id)
-                except User.DoesNotExist:
-                    continue
-
-                message = render_to_string(
-                    f"emails/{file_name}.html",
-                    {"user": user}
-                )
-
-                threading.Thread(
-                    target=sendmail,
-                    args=([user.email], message, message, email.subject),
-                    daemon=True,
-                ).start()
-
-                batch_sent += 1
 
 
 # ============================================================
@@ -204,18 +171,103 @@ def send_invoice_email(invoice: Invoice):
     ).start()
 
 
-# ============================================================
-# TASK 1: CREATE MONTHLY INVOICE ITEMS (SUBSCRIPTIONS ONLY)
-# ============================================================
-class CreateMonthlySubscriptionInvoiceItems:
+def resolve_billing_subjects(school, period_start):
     """
-    Creates monthly subscription InvoiceItems only.
-    Backward-looking, free-trial aware.
-    One item per user per month per plan.
+    Determines what entities should be billed for a school
+    based on structure at the START of the billing period.
     """
+    campuses = Campus.objects.filter(
+        school=school,
+        created_at__lte=period_start
+    )
+
+    if campuses.exists():
+        return [("campus", campus) for campus in campuses]
+
+    return [("school", school)]
+
+
+
+class BaseSubscriptionBillingTask:
+    """Base class for subscription invoice item tasks."""
+    def _get_subject_name(self, subject_type, subject):
+        if subject_type == "user":
+            return subject.get_full_name()
+        elif subject_type == "child":
+            return subject.get_full_name() if isinstance(subject, User) else subject.child.get_full_name()
+        else:  # "school" or "campus"
+            return getattr(subject, "name", str(subject))
+    
+    def _get_billing_period(self, plan, next_plan, billing_start, billing_ceiling):
+        """Calculate effective start and end for this plan period."""
+        plan_start = max(plan.date_time_added.date(), billing_start)
+        plan_end = (next_plan.date_time_added.date() - timedelta(days=1)) if next_plan else billing_ceiling
+        if plan_start > plan_end:
+            return None, None
+        return plan_start, plan_end
+
+    def _bill_period(self, user, plan, start_date, end_date, subjects, full_month_first=False):
+        """Create invoice items for all subjects in the period."""
+        if not subjects:
+            return
+
+        first_month_end = end_of_month(start_date)
+        first_period_end = min(first_month_end, end_date)
+
+        for subject_type, subject in subjects:
+            # Only check created_at for subjects that have it
+            if subject_type != "user" and subject.created_at.date() > first_period_end:
+                continue
+            effective_start = start_date
+            if subject_type != "user":
+                effective_start = max(start_date, subject.created_at.date())
+            if effective_start > first_period_end:
+                continue
+            create_subscription_invoice_item(
+                user=user,
+                plan=plan,
+                billing_subject_type=subject_type,
+                billing_subject=subject,
+                start_date=effective_start,
+                expiry_date=first_period_end,
+                full_month=full_month_first,
+                description=f"{self._get_subject_name(subject_type, subject)} - {plan.name} subscription ({effective_start:%d %b} – {first_period_end:%d %b})"
+            )
+
+        # Full months
+        cursor = start_of_month(first_month_end + timedelta(days=1))
+        while cursor <= end_date:
+            month_end = min(end_of_month(cursor), end_date)
+            for subject_type, subject in subjects:
+                if subject_type != "user" and subject.created_at.date() > month_end:
+                    continue
+                effective_start = cursor
+                if subject_type != "user":
+                    effective_start = max(cursor, subject.created_at.date())
+                if effective_start > month_end:
+                    continue
+                create_subscription_invoice_item(
+                    user=user,
+                    plan=plan,
+                    billing_subject_type=subject_type,
+                    billing_subject=subject,
+                    start_date=effective_start,
+                    expiry_date=month_end,
+                    full_month=True,
+                    description=f"{self._get_subject_name(subject_type, subject)} - {plan.name} subscription ({effective_start:%d %b} – {month_end:%d %b})"
+                )
+            cursor = start_of_month(month_end + timedelta(days=1))
+
+
+# ============================================================
+# SCHOOL SUBSCRIPTION TASK
+# ============================================================
+
+class CreatesSchoolMonthlySubscriptionInvoiceItems(BaseSubscriptionBillingTask):
+    """Backwards-looking school subscription invoice item creation."""
+    SCHOOL_PLANS = {"businessgo", "businessplus", "premium", "prime"}
 
     def __init__(self):
-        print("Creating monthly InvoiceItems (subscriptions)")
         TaskRunner(self.task).start()
 
     def task(self, **kwargs):
@@ -223,102 +275,84 @@ class CreateMonthlySubscriptionInvoiceItems:
         billing_ceiling = last_completed_month_end(today)
 
         for user in User.objects.all():
-            trial_end = user.free_trial_end_date
-            billing_start = (
-                trial_end + timedelta(days=1)
-                if trial_end and trial_end < today
-                else user.date_joined.date()
-            )
+            self._process_user(user, billing_ceiling)
 
-            plans = Plan.objects.filter(user=user).order_by("date_time_added")
-            if not plans.exists():
-                continue
+    def _process_user(self, user, billing_ceiling):
+        trial_end = user.free_trial_end_date
+        billing_start = (
+            trial_end + timedelta(days=1)
+            if trial_end and trial_end < timezone.now().date()
+            else user.date_joined.date()
+        )
 
-            for idx, plan in enumerate(plans):
-                plan_start = plan.date_time_added.date()
-                next_plan_start = (
-                    plans[idx + 1].date_time_added.date()
-                    if idx + 1 < plans.count()
-                    else None
-                )
-
-                effective_start = max(plan_start, billing_start)
-                effective_end = min(
-                    billing_ceiling,
-                    next_plan_start - timedelta(days=1) if next_plan_start else billing_ceiling,
-                )
-
-                if effective_start > effective_end:
-                    continue
-
-                # ---------- FIRST (PARTIAL) MONTH ----------
-                first_month_end = end_of_month(effective_start)
-                first_period_end = min(first_month_end, effective_end)
-
-                self._create_subscription_item(
-                    user=user,
-                    plan=plan,
-                    start_date=effective_start,
-                    expiry_date=first_period_end,
-                )
-
-                # ---------- FULL MONTHS ----------
-                cursor = start_of_month(first_month_end + timedelta(days=1))
-                while cursor <= effective_end:
-                    month_start = cursor
-                    month_end = end_of_month(cursor)
-
-                    if month_end > effective_end:
-                        break
-
-                    self._create_subscription_item(
-                        user=user,
-                        plan=plan,
-                        start_date=month_start,
-                        expiry_date=month_end,
-                        full_month=True,
-                    )
-
-                    cursor = start_of_month(month_end + timedelta(days=1))
-
-    def _create_subscription_item(
-        self,
-        *,
-        user: User,
-        plan: Plan,
-        start_date,
-        expiry_date,
-        full_month=False,
-    ):
-        # Avoid duplicates
-        if InvoiceItem.objects.filter(
-            user=user,
-            item_type="subscription",
-            reference_id=str(plan.id),
-            start_date=start_date,
-            expiry_date=expiry_date,
-        ).exists():
+        plans = Plan.objects.filter(user=user).order_by("date_time_added")
+        # Skip non-school plans
+        plans = [p for p in plans if p.name.lower() in self.SCHOOL_PLANS]
+        if not plans:
             return
 
-        # Calculate amount
-        if full_month:
-            amount = Decimal(plan.price)
-        else:
-            days_in_month = calendar.monthrange(start_date.year, start_date.month)[1]
-            days_used = (expiry_date - start_date).days + 1
-            daily_rate = Decimal(plan.price) / Decimal(days_in_month)
-            amount = (daily_rate * Decimal(days_used)).quantize(Decimal("0.01"))
+        schools = School.objects.filter(user=user, is_deleted=False)
 
-        InvoiceItem.objects.create(
-            user=user,
-            item_type="subscription",
-            reference_id=str(plan.id),
-            description=f"{plan.name} subscription ({start_date:%d %b} – {expiry_date:%d %b})",
-            amount=amount,
-            due_date=expiry_date,
-            start_date=start_date,
-            expiry_date=expiry_date,
+        for idx, plan in enumerate(plans):
+            next_plan = plans[idx + 1] if idx + 1 < len(plans) else None
+            plan_start, plan_end = self._get_billing_period(plan, next_plan, billing_start, billing_ceiling)
+            if not plan_start:
+                continue
+
+            for school in schools:
+                # Subjects: each campus or the school itself if no campus
+                campuses = Campus.objects.filter(school=school)
+                subjects = [(("campus", c)) for c in campuses if c.created_at.date() <= plan_end]
+                if not subjects:
+                    subjects = [("school", school)] if school.created_at.date() <= plan_end else []
+                self._bill_period(user, plan, plan_start, plan_end, subjects, full_month_first=False)
+
+
+# ============================================================
+# STUDENT/FAMILY SUBSCRIPTION TASK
+# ============================================================
+class CreateStudentAndFamilySubscriptionInvoiceItems(BaseSubscriptionBillingTask):
+    """StudentLite and Family billing."""
+    STUDENT_PLANS = {"studentlite", "family"}
+
+    def __init__(self):
+        TaskRunner(self.task).start()
+
+    def task(self, **kwargs):
+        today = timezone.now().date()
+        billing_ceiling = last_completed_month_end(today)
+
+        for user in User.objects.all():
+            self._process_user(user, billing_ceiling)
+
+    def _process_user(self, user, billing_ceiling):
+        trial_end = user.free_trial_end_date
+        billing_start = (
+            trial_end + timedelta(days=1)
+            if trial_end and trial_end < timezone.now().date()
+            else user.date_joined.date()
         )
+
+        plans = Plan.objects.filter(user=user).order_by("date_time_added")
+        plans = [p for p in plans if p.name.lower() in self.STUDENT_PLANS]
+        if not plans:
+            return
+
+        for idx, plan in enumerate(plans):
+            next_plan = plans[idx + 1] if idx + 1 < len(plans) else None
+            plan_start, plan_end = self._get_billing_period(plan, next_plan, billing_start, billing_ceiling)
+            if not plan_start:
+                continue
+
+            plan_name = plan.name.lower()
+            if plan_name == "studentlite":
+                subjects = [(("user", user))]
+                self._bill_period(user, plan, plan_start, plan_end, subjects, full_month_first=False)
+            elif plan_name == "family":
+                # Only approved children
+                children_links = ParentChild.objects.filter(parent=user)
+                subjects = [(("child", link.child)) for link in children_links if link.created_at.date() <= plan_end]
+                self._bill_period(user, plan, plan_start, plan_end, subjects, full_month_first=False)
 
 # ============================================================
 # TASK 2: CREATE INVOICES ON 2ND OF MONTH (FROM UNPAID ITEMS)
@@ -326,71 +360,65 @@ class CreateMonthlySubscriptionInvoiceItems:
 class CreateInvoicesFromUnpaidItems:
     """
     Runs on the 2nd of every month.
-    Creates invoices ONLY if unpaid subscription InvoiceItems exist.
+    Creates invoices only if unpaid subscription items exist.
     """
 
     def __init__(self):
-        print("Creating invoices from unpaid InvoiceItems")
         TaskRunner(self.task).start()
 
     def task(self, **kwargs):
         today = timezone.now().date()
-
-        # Only run on the 2nd of the month
         if today.day != 2:
             return
 
-        # Previous month name for invoice purpose
-        first_day_of_this_month = today.replace(day=1)
-        last_day_of_previous_month = first_day_of_this_month - timedelta(days=1)
-        previous_month_name = last_day_of_previous_month.strftime("%B %Y")
+        previous_month = (today.replace(day=1) - timedelta(days=1)).strftime("%B %Y")
 
-        users = User.objects.all()
-
-        for user in users:
+        for user in User.objects.all():
             unpaid_items = InvoiceItem.objects.filter(
                 user=user,
+                item_type="subscription",
                 is_paid=False,
                 invoice__isnull=True,
-                item_type="subscription",  # Only subscription items
             )
 
             if not unpaid_items.exists():
                 continue
 
             with transaction.atomic():
-                # Create invoice without start/expiry
                 invoice = Invoice.objects.create(
                     user=user,
-                    purpose=f"Invoice for {previous_month_name}",
+                    purpose=f"Invoice for {previous_month}",
                 )
 
-                # Attach unpaid items
                 unpaid_items.update(invoice=invoice)
-
-                # Recalculate total
                 invoice.recalculate_amount()
-
-                # Send invoice email
                 send_invoice_email(invoice)
+
 # ============================================================
 # TASK 3: MARK ITEMS PAID WHEN INVOICE IS PAID
 # ============================================================
 
 def finalize_invoice_payment(invoice: Invoice):
+    """
+    Marks invoice items paid and locks invoice.
+    """
     with transaction.atomic():
         invoice.items.update(is_paid=True)
         invoice.is_used = True
         invoice.save(update_fields=["is_used"])
 
+
+
+
 def update_user_subscription_status():
-    """Deactivate expired invoices."""
-    print('Updating Subscriptions')
+    """
+    Deactivates expired invoices.
+    """
     today = timezone.now().date()
 
     expired_invoices = Invoice.objects.filter(
         expiry_date__lt=today,
-        is_active=True
+        is_active=True,
     )
 
     for invoice in expired_invoices:

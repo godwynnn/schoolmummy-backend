@@ -200,6 +200,7 @@ class School(models.Model):
         max_length=10, default='',)
     # class Meta:
     #     db_table = 'schools'
+    created_at = models.DateTimeField(default=timezone.now)
 
     def __str__(self):
         return self.name
@@ -336,6 +337,7 @@ class Campus(models.Model):
     attendace_mode = models.CharField(max_length=20, blank=True, default='', choices=(('qr_code', 'qr_code'), ('location', 'location')))
     is_deleted = models.BooleanField(default=False)
     school_country = models.BooleanField(default=True)
+    created_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
         db_table = 'campuses'
