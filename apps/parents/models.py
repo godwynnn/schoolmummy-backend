@@ -63,10 +63,17 @@ class AdmissionRequest(models.Model):
         default=generate_custom_id,
         editable=False,
     )
+    STATUS=(
+        ('pending','pending'),
+        ('approved','approved'),
+        ('rejected','rejected'),
+    )
     parent = models.ForeignKey(User, on_delete=models.CASCADE,null=True,related_name='parent_admission')
     child = models.ForeignKey(User, on_delete=models.CASCADE,null=True,related_name='child_admission')
     approved=models.BooleanField(default=False)
+    status=models.CharField(max_length=50,null=True,blank=True, choices=STATUS,default='pending')
     school = models.ForeignKey(School, on_delete=models.CASCADE,null=True)
+    school_class=models.ForeignKey(SchoolClass,on_delete=models.CASCADE,null=True) 
     created_at = models.DateTimeField(auto_now_add=True)
 
 

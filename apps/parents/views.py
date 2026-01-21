@@ -70,6 +70,24 @@ class ParentCreateChildView(APIView):
             }
         )
     
+
+class AllAdmissionRequest(APIView):
+    permission_classes = [IsAuthenticated]
+    def get(self,request,id):
+        try:
+            admissions=AdmissionRequest.objects.filter(school__id=id).order_by('-created_at')
+
+            return Response({
+                'data':AdmissionRequestSerializer(admissions,many=True).data,
+                'status':'success'
+            },status=status.HTTP_200_OK)
+        except Exception as e:
+            return Response({
+                'data':[],
+                'status':'error',
+                'message':f'error occured at {e}'
+            },status=status.HTTP_200_OK)
+
 class RequestChildAdmissionView(APIView):
     permission_classes = [IsAuthenticated]
     # authentication_classes=[JWTAuthentication]
@@ -77,13 +95,22 @@ class RequestChildAdmissionView(APIView):
         parent = request.user
         try:
             data=request.data
-            admission,created=AdmissionRequest.objects.get_or_create(
-                        parent_id=data.get('parent'),
-                        child_id=data.get('child'),
-                        school_id=data.get('school')
-                    )
+            admission=[]
+            
+            # print(data)
+            for child_id in data.get('children_id'):
+                
+                obj,created=AdmissionRequest.objects.get_or_create(
+                            parent=parent,
+                            child_id=child_id,
+                            school_id=data.get('school'),
+                            school_class=SchoolClass.objects.get(id=data.get('school_class'))
+                        )
+                # print(obj)
+                admission.append(obj)
+            
             return Response({
-                'data':AdmissionRequestSerializer(admission,many=False).data,
+                'data':AdmissionRequestSerializer(admission,many=True).data,
                 'status':'success',
                 'message':'request submitted'
             })
@@ -105,12 +132,19 @@ class ApproveAdmissionRequest(APIView):
             admission_request=AdmissionRequest.objects.get(
                 id=id
             )
-            if not admission_request.approved:
-                school=StudentSchoolProfile.objects.create(
+            if  admission_request.status != 'approved':
+                school,_=StudentSchoolProfile.objects.get_or_create(
                     user=admission_request.child,
                     school=admission_request.school,
                 )
+
+                school_class,_=StudentClassProfile.objects.get_or_create(
+                    user=admission_request.child,
+                    school_class=admission_request.school_class,
+                    school=admission_request.school,
+                )
                 admission_request.approved=True
+                admission_request.status='approved'
                 admission_request.save()
 
                 return Response({
@@ -129,7 +163,47 @@ class ApproveAdmissionRequest(APIView):
                     status=status.HTTP_404_NOT_FOUND,
                 )
 
+class RejectAdmissionRequest(APIView):
+    permission_classes = [IsAuthenticated]
+    # authentication_classes=[JWTAuthentication]
+    def put(self,request,id):
+        try:
+            admission_request=AdmissionRequest.objects.get(
+                id=id
+            )
+            if  admission_request.status != 'rejected':
+                try:
+                    school_class=StudentClassProfile.objects.get(
+                        user=admission_request.child,
+                        school_class=admission_request.school_class
+                    
+                    )
+                    school_class.delete()
+                    admission_request.approved=False
+                    admission_request.status='rejected'
 
+                except SchoolClass.DoesNotExist:
+                    
+                    admission_request.approved=False
+                    admission_request.status='rejected'
+                admission_request.save()
+
+
+                return Response({
+                    'status':'success',
+                    'message':'Student admission request Rejected',
+                    'data':AdmissionRequestSerializer(admission_request).data
+                },status=status.HTTP_201_CREATED)
+            else:
+                return Response({
+                    'status':'error',
+                    'message':'Student admission request already Rejected'
+                },status=status.HTTP_200_OK)
+        except AdmissionRequest.DoesNotExist:
+            return Response(
+                    {"status": "error",'message':'not found'},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
 
 
 
@@ -161,6 +235,7 @@ class ParentChildrenView(APIView):
 
 
 class ParentChildDetailView(APIView):
+    permission_classes = [IsAuthenticated]
     def get(self,request,id):
         try:
             parent=request.user
@@ -177,6 +252,7 @@ class ParentChildDetailView(APIView):
                     {"status": "error",'message':'not found','data':[]},
                     status=status.HTTP_404_NOT_FOUND,
                 )
+
 
 
 
