@@ -5,7 +5,7 @@ from rest_framework.permissions import IsAuthenticated
 
 from .models import *
 from .serializers import *
-from apps.authentication.models import User
+from apps.authentication.models import User,Address
 from apps.authentication.serializers import UserSerializer
 from apps.academy.models import *
 from apps.student.models import *
@@ -27,7 +27,9 @@ class ParentCreateChildView(APIView):
         sidn = f'{str(request.data.get('first_name')).strip()}{str(round(random.random() * 9999999999999999))[:10]}'.lower()
         password = str(round(random.random() * 9999999999999999))[:6]
         
+
         data = request.data.copy()
+        print(data)
         data['email'] = f'{sidn}@schoolmummy.com'
         data['username'] = sidn
         data['is_active'] = True
@@ -39,7 +41,6 @@ class ParentCreateChildView(APIView):
                 {"status": "error", "errors": serializer.errors},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        print('ok')
         child = serializer.save(
             # created_by_parent=True,
             # enrollment_status="parent_managed",
@@ -53,6 +54,24 @@ class ParentCreateChildView(APIView):
             approved=True,
             password=password
         )
+        if data['reside'] is not True:
+            address=Address.objects.create(
+                user=child,
+                country=data['countryData'].get('name',None),
+                state=data['stateData'].get('name',None),
+                city=data['cityData'].get('name',None),
+                description=data['description'],
+            )
+        else:
+            parent_address = getattr(parent, "user_address", None)
+            address=Address.objects.create(
+                user=child,
+                country=parent_address.country,
+                state=parent_address.state,
+                city=parent_address.city,
+                description=parent_address.description,
+            )
+
 
         message = f"""<p>Hi {request.user.first_name} {request.user.last_name},<br> <br>
         <b>this is your child's {child.first_name} {child.last_name} password """ + str(password) + """ 

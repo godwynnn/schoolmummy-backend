@@ -4,6 +4,7 @@ from apps.account.models import ProfessionalProfile
 from apps.authentication.models import DeletedUser, Profile, Security, User
 
 from apps.student.models import Student
+from .models import Address
 
 class SectionSerializer(serializers.ModelSerializer):
     class Meta:
@@ -62,6 +63,12 @@ class UserSerializer(serializers.ModelSerializer):
         try:
             representation = super().to_representation(instance)
             representation['username'] = ProfessionalProfile.objects.get_or_create(user = instance)[0].username
+            
+            try:
+                representation['address']=AddressSerializer(Address.objects.get(user=instance)).data
+            except Address.DoesNotExist:
+                representation['address']=None
+                
             return representation
         except Exception as e:
             print(e)
@@ -97,4 +104,10 @@ class DeletedUserSerializer(serializers.ModelSerializer):
 class VerificationSerializer(serializers.ModelSerializer):
     class Meta:
         model=Profile
+        fields='__all__'
+
+
+class AddressSerializer(serializers.ModelSerializer):
+    class Meta:
+        model=Address
         fields='__all__'

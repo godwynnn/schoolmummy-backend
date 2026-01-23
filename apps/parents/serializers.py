@@ -2,8 +2,9 @@
 from rest_framework import serializers
 from .models import *
 from apps.authentication.serializers import *
-from apps.academy.serializers import SchoolSerializer,StudentSchoolProfileSerializer
+from apps.academy.serializers import SchoolSerializer,StudentSchoolProfileSerializer,StudentClassProfileSerializer
 from apps.student.models import StudentSchoolProfile
+from apps.academy.models import StudentClassProfile
 
 
 
@@ -51,8 +52,16 @@ class AdmissionRequestSerializer(serializers.ModelSerializer):
         representation['school']=SchoolSerializer(instance.school,
                                                 many=False).data if instance.school else None
 
-        representation['school_class']=SchoolClassSerializer(instance.school_class).data if instance.school_class else None
-        
+        representation['school_class']=SchoolClassSerializer(instance.school_class,
+                                                many=False).data if instance.school_class else None
+
+        try:
+            representation['student_school_class']=StudentClassProfileSerializer(
+                StudentClassProfile.objects.get(user=instance.child,school_class=instance.school_class)
+            ).data if instance.school_class else None
+        except StudentClassProfile.DoesNotExist:
+            representation['student_school_class']=None
+
         try:
             representation['student_school']=StudentSchoolProfileSerializer(StudentSchoolProfile.objects.filter(user=instance.child).first(),
                                                     many=False).data if instance.child else None

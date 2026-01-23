@@ -325,3 +325,21 @@ class Profile(models.Model):
     # def delete(self):
     #     self.is_deleted = True
     #     super(Profile,self).save()
+
+
+
+class Address(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
+    user=models.OneToOneField(User,on_delete=models.CASCADE,null=True,blank=True,related_name='user_address')
+
+    country=models.CharField(max_length=500,null=True,blank=True)
+    state=models.CharField(max_length=500,null=True,blank=True)
+    city=models.CharField(max_length=500,null=True,blank=True)
+    postal_code=models.CharField(max_length=500,null=True,blank=True)
+    description=models.CharField(max_length=1000,null=True,blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
