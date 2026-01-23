@@ -315,6 +315,17 @@ class StudentView(APIView):
             #     profile = profile_serializer.save(user = user, is_student= True)
             # else:
             #     return Response({'status': 'error', 'error': "An error occurred. Try again later."}, status=status.HTTP_400_BAD_REQUEST)
+            serializer = StudentSchoolProfileSerializer(data=request.data, partial = True)
+            if serializer.is_valid():
+                serializer = serializer.save(user=user,
+                school=school,
+                password = password,
+                sidn=sidn,
+                campus=campus,
+                is_admin_created = True,)
+            else:
+                user.delete()
+                return Response({'status': 'error', 'error': "An error occurred. Try again later."}, status=status.HTTP_400_BAD_REQUEST)
             if school_class:
                 school_class_profile,_ = StudentClassProfile.objects.get_or_create(
                     user=user,
@@ -323,16 +334,21 @@ class StudentView(APIView):
                     is_current = True,
                     school_class=school_class
                 )
-            student_school_profile,_ = StudentSchoolProfile.objects.get_or_create(
-                user=user,
-                school=school,
-                password = password,
-                sidn=sidn,
-                campus=campus,
-                is_admin_created = True,
-                department =Department.objects.get(id = request.data['department']) if request.data['department'] else None
-            )
-            return Response({'status': 'success', 'student_school_profile':StudentSchoolProfileSerializer(student_school_profile).data, 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
+
+            # StudentSchoolProfile.objects.get(
+                
+            #     department =Department.objects.get(id = request.data['department']) if request.data['department'] else None
+            # )
+            # student_school_profile,_ = StudentSchoolProfile.objects.get_or_create(
+            #     user=user,
+            #     school=school,
+            #     password = password,
+            #     sidn=sidn,
+            #     campus=campus,
+            #     is_admin_created = True,
+            #     department =Department.objects.get(id = request.data['department']) if request.data['department'] else None
+            # )
+            return Response({'status': 'success', 'student_school_profile':StudentSchoolProfileSerializer(serializer).data, 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
         except Exception as e:
             print(e)
             user.delete()
