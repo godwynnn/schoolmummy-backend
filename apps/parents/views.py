@@ -93,19 +93,43 @@ class ParentCreateChildView(APIView):
 class AllAdmissionRequest(APIView):
     permission_classes = [IsAuthenticated]
     def get(self,request,id):
+        
+        req_status=request.GET.get('status',None)
+        req_class=request.GET.get('class',None)
         try:
-            admissions=AdmissionRequest.objects.filter(school__id=id).order_by('-created_at')
+            req_status = request.GET.get("status")
+            req_class = request.GET.get("class")
+            admissions = AdmissionRequest.objects.filter(
+                school__id=id
+            )
 
-            return Response({
-                'data':AdmissionRequestSerializer(admissions,many=True).data,
-                'status':'success'
-            },status=status.HTTP_200_OK)
+            if req_status and req_status != "all":
+                admissions = admissions.filter(status=req_status)
+
+            if req_class and req_class != "all":
+                admissions = admissions.filter(
+                    school_class__name=str(req_class).strip()
+                )
+
+            admissions = admissions.order_by("-created_at")
+
+            serializer = AdmissionRequestSerializer(admissions, many=True)
+            return Response(
+                {
+                    "data": serializer.data,
+                    "status": "success",
+                },
+                status=status.HTTP_200_OK,
+            )
         except Exception as e:
             return Response({
                 'data':[],
                 'status':'error',
                 'message':f'error occured at {e}'
             },status=status.HTTP_200_OK)
+
+
+
 
 class RequestChildAdmissionView(APIView):
     permission_classes = [IsAuthenticated]
@@ -234,7 +258,8 @@ class ParentChildrenView(APIView):
 
         try:
             children = ParentChild.objects.filter(
-                parent=parent
+                parent=parent,
+                approved=True
             ).select_related("child")
             serializer= ParentChildSerializer(children,many=True).data
             for data in serializer:
