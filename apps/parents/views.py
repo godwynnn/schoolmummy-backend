@@ -94,8 +94,6 @@ class AllAdmissionRequest(APIView):
     permission_classes = [IsAuthenticated]
     def get(self,request,id):
         
-        req_status=request.GET.get('status',None)
-        req_class=request.GET.get('class',None)
         try:
             req_status = request.GET.get("status")
             req_class = request.GET.get("class")
