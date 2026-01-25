@@ -350,7 +350,10 @@ class StudentSchoolProfileSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-        representation['campus'] = CampusSerializer(instance.campus,many=False).data
+        try:
+            representation['campus'] = CampusSerializer(instance.campus,many=False).data
+        except Exception:
+            representation['campus'] = None
         representation['school'] = SchoolSerializer(instance.school,many=False).data
         representation['user'] = UserSerializer(
             instance.user, many=False).data
@@ -407,11 +410,8 @@ class SchoolSerializer(serializers.ModelSerializer):
         except ObjectDoesNotExist:
             plan={'name':'free'}
         plan = PlanSerializer(plan,many=False).data
-
-
         seven_days_ago = timezone.now().date() - timedelta(days=7)
-
-
+        representation['plan'] = plan
         representation["unpaid_invoices"] = Invoice.objects.filter(
             user=instance.user,
             items__item_type="subscription",

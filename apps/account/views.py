@@ -42,7 +42,9 @@ class PlanView(APIView):
             # Create the new plan
             new_plan = Plan.objects.create(user=request.user, name=request.data['name'])
             plan_data = PlanSerializer(new_plan, many=False).data
-
+            request.user.plan_selected = request.data['name']
+            request.user.has_selected_plan = True
+            request.user.save()
             # === Set free trial if this is the user's first subscription ===
             if not request.user.free_trial_end_date:
                 # Let's assume 30 days free trial

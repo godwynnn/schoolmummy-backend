@@ -97,6 +97,10 @@ class StudentSchoolProfile(models.Model):
     is_admin_created = models.BooleanField(default=False)
     is_parent_created = models.BooleanField(default=False)
     sidn = models.CharField(default='',max_length=200,blank=True)
+    guardian_phone_number = models.CharField(default='',max_length=200,blank=True)
+    guardian_email = models.CharField(default='',max_length=200,blank=True)
+    guardian_full_name = models.CharField(default='',max_length=200,blank=True)
+    relationship_with_guardian = models.CharField(default='',max_length=200,blank=True)
     ai_review = models.JSONField(default=dict)
     password = models.CharField(max_length=100, default='')
 

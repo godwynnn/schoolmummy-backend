@@ -260,55 +260,120 @@ class InvoiceItem(models.Model):
         ("adjustment", "Adjustment"),
     )
 
-    id = models.CharField(primary_key=True, max_length=50, default=generate_custom_id, editable=False)
+    BILLING_SUBJECT_CHOICES = (
+        ("school", "School"),
+        ("campus", "Campus"),
+        ("user", "User"),
+        ("system", "System"),
+    )
+
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
+    )
 
     invoice = models.ForeignKey(
         "Invoice",
         null=True,
-        default=None,
+        blank=True,
         related_name="items",
         on_delete=models.CASCADE,
     )
 
     user = models.ForeignKey(User, on_delete=models.CASCADE)
 
-    item_type = models.CharField(max_length=30, choices=ITEM_TYPE_CHOICES)
+    # -------------------------------
+    # BILLING CLASSIFICATION
+    # -------------------------------
+    item_type = models.CharField(
+        max_length=30,
+        choices=ITEM_TYPE_CHOICES,
+    )
+
+    billing_subject_type = models.CharField(
+        max_length=20,
+        default='',
+        choices=BILLING_SUBJECT_CHOICES,
+        help_text="What entity this item bills (school, campus, etc.)",
+    )
+
+    billing_subject_id = models.CharField(
+        max_length=100,
+        default='',
+        help_text="ID of the billed entity",
+    )
+
+    # Optional external reference (plan ID, verification ID, etc.)
     reference_id = models.CharField(
         max_length=100,
         null=True,
         blank=True,
-        help_text="Plan ID, Verification ID, etc."
+        help_text="Optional external reference (plan, verification, etc.)",
     )
 
+    # -------------------------------
+    # FINANCIALS
+    # -------------------------------
     description = models.CharField(max_length=255)
     amount = models.DecimalField(max_digits=12, decimal_places=2)
 
+    # -------------------------------
+    # PAYMENT STATE
+    # -------------------------------
     is_paid = models.BooleanField(default=False)
     is_migrated = models.BooleanField(default=False)
 
     due_date = models.DateField(null=True, blank=True)
+
+    # Billing period (CRITICAL)
     start_date = models.DateField(null=True)
     expiry_date = models.DateField(null=True)
 
+    # -------------------------------
+    # LIFECYCLE FLAGS
+    # -------------------------------
     is_active = models.BooleanField(default=False)
     is_expired = models.BooleanField(default=False)
     is_used = models.BooleanField(default=False)
 
-    purpose = models.CharField(max_length=200, default="Invoice item")
+    purpose = models.CharField(
+        max_length=200,
+        default="Invoice item",
+    )
+
     expire_notification_sent = models.BooleanField(default=False)
     is_reminder_sent = models.BooleanField(default=False)
+
     date_time_added = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         db_table = "invoice_items"
+
         indexes = [
             models.Index(fields=["user", "is_paid"]),
             models.Index(fields=["invoice"]),
+            models.Index(fields=["billing_subject_type", "billing_subject_id"]),
+            models.Index(fields=["start_date", "expiry_date"]),
+        ]
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=[
+                    "user",
+                    "item_type",
+                    "billing_subject_type",
+                    "billing_subject_id",
+                    "start_date",
+                    "expiry_date",
+                ],
+                name="unique_billing_item_per_period",
+            )
         ]
 
     def __str__(self):
-        return f"{self.description} - {self.amount}"
-
+        return f"{self.description} ({self.amount})"
 
 @receiver([post_save, post_delete], sender=InvoiceItem)
 def update_invoice_total(sender, instance, **kwargs):

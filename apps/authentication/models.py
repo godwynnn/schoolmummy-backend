@@ -97,6 +97,8 @@ class User(AbstractUser, PermissionsMixin):
     is_deleted = models.BooleanField(default=False)
     has_taken_onboard_next_step = models.BooleanField(default=False)
     onboard_step_taken = models.CharField(max_length=200,default='',blank=False)
+    has_selected_plan = models.BooleanField(default=False)
+    plan_selected = models.CharField(max_length=200,default='',blank=False)
     emails_received = models.JSONField(default=list)
 
     objects = MyUserManager()
