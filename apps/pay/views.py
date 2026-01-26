@@ -296,6 +296,7 @@ class CheckAccountNumber(APIView):
             account_number=account_number, bank_code=bank_code)
         if verification_response['status']:
             data = verification_response
+            data['status'] = 'success'
         else:
             data = {'status': False}
         return Response(data=data)
