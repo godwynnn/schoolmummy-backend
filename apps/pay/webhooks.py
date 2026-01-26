@@ -1,8 +1,15 @@
+import hmac
+import hashlib
+
+from django.conf import settings
+from django.http import HttpResponse
+from django.utils import timezone
 import json
 import logging
 from datetime import timedelta, datetime
 from django.views.decorators.csrf import csrf_exempt
 from django.utils.decorators import method_decorator
+from apps.partners.models import Payout, PayoutAttempt
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
@@ -11,6 +18,50 @@ from .models import Payment, PaymentAttempt, Invoice, PaymentWebhookLog
 
 logger = logging.getLogger(__name__)
 
+
+
+def handle_transfer_success(data):
+    reference = data.get("reference")
+
+    try:
+        payout = Payout.objects.get(reference=reference, paid=False)
+    except Payout.DoesNotExist:
+        return
+
+    payout.paid = True
+    payout.paid_at = timezone.now()
+    payout.save(update_fields=["paid", "paid_at"])
+
+
+def handle_transfer_failed(data):
+    reference = data.get("reference")
+
+    try:
+        payout = Payout.objects.get(reference=reference, paid=False)
+    except Payout.DoesNotExist:
+        return
+
+    PayoutAttempt.objects.create(
+        payout=payout,
+        attempt_number=payout.attempts.count() + 1,
+        status="failed",
+        response_payload=data,
+        error_message=data.get("message"),
+    )
+
+
+def verify_paystack_signature(request):
+    signature = request.headers.get("x-paystack-signature")
+    if not signature:
+        return False
+
+    computed = hmac.new(
+        key=settings.PAYSTACK_SECRET_KEY.encode(),
+        msg=request.body,
+        digestmod=hashlib.sha512
+    ).hexdigest()
+
+    return hmac.compare_digest(computed, signature)
 
 # ---------------------------------------------------------------------
 # LOGGING HELPER
@@ -88,28 +139,56 @@ def handle_successful_payment(reference, processor_name=None, data=None):
 # BASE WEBHOOK VIEW
 # ---------------------------------------------------------------------
 class BaseWebhookView(APIView):
-    """Reusable base class for all payment webhooks."""
+    """
+    Base webhook handler for payment processors.
+    Handles SUCCESSFUL CUSTOMER PAYMENTS only.
+    """
 
-    processor_name = None          # e.g., "Paystack"
-    success_event_types = []       # list of success event names
+    processor_name = None
+    payment_success_events = []
 
     def parse_json_payload(self, request):
         try:
             return json.loads(request.body.decode("utf-8"))
         except ValueError:
-            log_webhook_event(self.processor_name, "invalid_json", request.body, status_code=400)
+            log_webhook_event(
+                self.processor_name,
+                "invalid_json",
+                request.body,
+                status_code=400,
+            )
             return None
 
-    def handle_event(self, event_type, data, reference=None):
-        log_webhook_event(self.processor_name, event_type, data, reference)
-        logger.info(f"[{self.processor_name}] Webhook event: {event_type}, ref={reference}")
+    def handle_successful_payment_event(self, event_type, payload, reference):
+        """
+        Finalizes a successful customer payment:
+        - marks Payment successful
+        - updates PaymentAttempt
+        - activates related Invoice(s)
+        """
+        log_webhook_event(
+            self.processor_name,
+            event_type,
+            payload,
+            reference,
+            processed=False,
+        )
 
-        if event_type in self.success_event_types and reference:
-            handle_successful_payment(reference, self.processor_name, data)
-            log_webhook_event(self.processor_name, event_type, data, reference, processed=True)
+        handle_successful_payment(
+            reference=reference,
+            processor_name=self.processor_name,
+            data=payload,
+        )
+
+        log_webhook_event(
+            self.processor_name,
+            event_type,
+            payload,
+            reference,
+            processed=True,
+        )
 
         return Response({"status": "ok"}, status=status.HTTP_200_OK)
-
 
 # ---------------------------------------------------------------------
 # PAYSTACK WEBHOOK
@@ -117,23 +196,76 @@ class BaseWebhookView(APIView):
 @method_decorator(csrf_exempt, name="dispatch")
 class PaystackWebhookView(BaseWebhookView):
     processor_name = "Paystack"
-    success_event_types = ["charge.success"]
+
+    payment_success_events = ["charge.success"]
+
+    transfer_success_events = ["transfer.success"]
+    transfer_failure_events = ["transfer.failed", "transfer.reversed"]
 
     def post(self, request):
+        if not verify_paystack_signature(request):
+            return Response({"error": "Invalid signature"}, status=401)
+
         payload = self.parse_json_payload(request)
         if not payload:
-            return Response({"error": "Invalid payload"}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": "Invalid payload"}, status=400)
 
         event_type = payload.get("event")
         data = payload.get("data", {})
-        reference = data.get("reference")
 
-        # ✅ Confirm success
-        if event_type == "charge.success" and data.get("status") == "success":
-            return self.handle_event(event_type, payload, reference)
+        reference = data.get("reference") or data.get("transfer_code")
 
-        log_webhook_event(self.processor_name, event_type or "unknown", payload, reference, processed=False)
-        return Response({"status": "ignored"}, status=status.HTTP_200_OK)
+        # -------------------------
+        # CUSTOMER PAYMENTS
+        # -------------------------
+        if (
+            event_type in self.payment_success_events
+            and data.get("status") == "success"
+            and reference
+        ):
+            return self.handle_successful_payment_event(
+                event_type=event_type,
+                payload=payload,
+                reference=reference,
+            )
+
+        # -------------------------
+        # PARTNER TRANSFERS
+        # -------------------------
+        if event_type in self.transfer_success_events:
+            handle_transfer_success(data)
+            log_webhook_event(
+                self.processor_name,
+                event_type,
+                payload,
+                reference,
+                processed=True,
+            )
+            return Response({"status": "ok"}, status=200)
+
+        if event_type in self.transfer_failure_events:
+            handle_transfer_failed(data)
+            log_webhook_event(
+                self.processor_name,
+                event_type,
+                payload,
+                reference,
+                processed=True,
+            )
+            return Response({"status": "ok"}, status=200)
+
+        # -------------------------
+        # IGNORED EVENTS
+        # -------------------------
+        log_webhook_event(
+            self.processor_name,
+            event_type or "unknown",
+            payload,
+            reference,
+            processed=False,
+        )
+
+        return Response({"status": "ignored"}, status=200)
 
 
 # ---------------------------------------------------------------------
@@ -159,3 +291,23 @@ class FlutterwaveWebhookView(BaseWebhookView):
 
         log_webhook_event(self.processor_name, event_type or "unknown", payload, reference, processed=False)
         return Response({"status": "ignored"}, status=status.HTTP_200_OK)
+
+
+
+
+@csrf_exempt
+def paystack_webhook(request):
+    if not verify_paystack_signature(request):
+        return HttpResponse(status=401)
+
+    payload = json.loads(request.body)
+    event = payload.get("event")
+    data = payload.get("data", {})
+
+    if event == "transfer.success":
+        handle_transfer_success(data)
+
+    elif event == "transfer.failed":
+        handle_transfer_failed(data)
+
+    return HttpResponse(status=200)

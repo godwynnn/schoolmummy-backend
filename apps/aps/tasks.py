@@ -3,18 +3,18 @@ import calendar
 from decimal import Decimal
 import threading
 from datetime import date, timedelta
-
+import requests
 from django.utils import timezone
 from django.template.loader import render_to_string
-
 from apps.academy.models import Campus, School
 from apps.authentication.models import User
 from apps.parents.models import ParentChild
-from apps.partners.models import Commission, Partner, Payout, Referral
+from apps.partners.models import Commission, Partner, Payout, PayoutAttempt, Referral
+from apps.pay.config import get_paystack_keys
 from apps.utils.email_sender import resend_sendmail
 from decouple import config
 from paystackapi.paystack import Paystack
-
+from django.db.models import Sum
 from apps.account.models import Plan
 from apps.pay.models import Invoice, InvoiceItem
 from .threads import TaskRunner
@@ -510,86 +510,172 @@ def send_welcome_emails():
 
 
 
-def generate_commissions():
-    today = timezone.now().date()
-    one_year_ago = today - timedelta(days=365)
+COMMISSION_RATE = Decimal("0.20")
+MAX_COMMISSIONS_PER_REFERRAL = 12
 
-    referrals = Referral.objects.filter(active=True, subscription_start__gte=one_year_ago)
+
+def generate_commissions():
+    """
+    Generate commissions for paid invoices.
+    Partners earn 20% of invoice amount for up to 12 invoices per referral.
+    Safe to run multiple times (idempotent).
+    """
+
+    referrals = (
+        Referral.objects
+        .select_related("partner", "referred_user")
+        .prefetch_related("commissions")
+        .filter(active=True)
+    )
 
     for referral in referrals:
-        # Find all paid invoices after referral activation
-        paid_invoices = Invoice.objects.filter(
-            user=referral.referred_user,
-            paid=True,
-            created_at__date__gte=referral.subscription_start
+        # How many commissions already exist for this referral
+        existing_count = referral.commissions.count()
+
+        if existing_count >= MAX_COMMISSIONS_PER_REFERRAL:
+            # Referral has completed 1 year worth of commissions
+            referral.active = False
+            referral.save(update_fields=["active"])
+            continue
+
+        remaining_slots = MAX_COMMISSIONS_PER_REFERRAL - existing_count
+
+        # Paid invoices that do NOT yet have a commission
+        paid_invoices = (
+            Invoice.objects
+            .filter(
+                user=referral.referred_user,
+                paid=True,
+            )
+            .exclude(
+                commissions__referral=referral
+            )
+            .order_by("created_at")[:remaining_slots]
         )
 
         for invoice in paid_invoices:
-            # Avoid duplicate commissions
-            if not Commission.objects.filter(referral=referral, invoice=invoice).exists():
-                commission_amount = invoice.amount * 0.2
-                Commission.objects.create(
-                    referral=referral,
-                    invoice=invoice,
-                    amount=commission_amount
-                )
-                print(f"Commission of {commission_amount} NGN created for {referral.partner.user.email}")
-    today = timezone.now().date()
-    one_year_ago = today - timedelta(days=365)
+            commission_amount = (invoice.amount * COMMISSION_RATE).quantize(Decimal("0.01"))
 
-    # Active referrals within 1 year
-    referrals = Referral.objects.filter(active=True, subscription_start__gte=one_year_ago)
-
-    for partner in Partner.objects.filter(active=True):
-        partner_commissions = []
-        for referral in referrals.filter(partner=partner):
-            # Only consider paid invoices after referral activation
-            paid_invoices = Invoice.objects.filter(
-                user=referral.referred_user,
-                paid=True,
-                created_at__date__gte=referral.subscription_start
+            Commission.objects.create(
+                referral=referral,
+                invoice=invoice,
+                amount=commission_amount,
+                paid=False,
             )
 
-            for invoice in paid_invoices:
-                # Avoid duplicate commissions
-                if not Commission.objects.filter(referral=referral, invoice=invoice).exists():
-                    commission_amount = invoice.amount * 0.2
-                    commission = Commission.objects.create(
-                        referral=referral,
-                        invoice=invoice,
-                        amount=commission_amount
-                    )
-                    partner_commissions.append(commission)
-
-        if partner_commissions:
-            total_amount = sum(c.amount for c in partner_commissions)
-            payout = Payout.objects.create(
-                partner=partner,
-                total_amount=total_amount
+            print(
+                f"Commission created: ₦{commission_amount} "
+                f"for partner {referral.partner.user.email} "
+                f"(invoice #{invoice.id})"
             )
-            payout.commissions.set(partner_commissions)
-            # Mark commissions as paid
-            for c in partner_commissions:
-                c.paid = True
-                c.save()
-
-            print(f"Created payout of {total_amount} NGN for {partner.user.email}")
-
-
 
 def generate_monthly_payouts():
-    # Loop over active partners
-    for partner in Partner.objects.filter(active=True):
-        # Get all unpaid commissions
-        unpaid_commissions = Commission.objects.filter(referral__partner=partner, paid=False)
+    """
+    Groups all unmigrated commissions into payouts.
+    Does NOT mark payouts as paid.
+    Safe to run multiple times.
+    """
 
-        if unpaid_commissions.exists():
-            total_amount = sum(c.amount for c in unpaid_commissions)
+    partners = Partner.objects.filter(active=True)
+
+    for partner in partners:
+        # Commissions not yet migrated into a payout
+        commissions = (
+            Commission.objects
+            .select_related("referral")
+            .filter(
+                referral__partner=partner,
+                migrated=False
+            )
+        )
+
+        if not commissions.exists():
+            continue
+
+        total_amount = commissions.aggregate(
+            total=Sum("amount")
+        )["total"] or 0
+
+        if total_amount <= 0:
+            continue
+
+        with transaction.atomic():
             payout = Payout.objects.create(
                 partner=partner,
-                total_amount=total_amount
+                total_amount=total_amount,
+                paid=False,
+                paid_at=None,
             )
-            payout.commissions.set(unpaid_commissions)
-            # Mark commissions as paid (in payout context, not the partner account yet)
-            unpaid_commissions.update(paid=True)
-            print(f"Payout of {total_amount} NGN created for {partner.user.email}")
+
+            payout.commissions.set(commissions)
+
+            # Mark commissions as migrated (locked into this payout)
+            commissions.update(migrated=True)
+
+        print(
+            f"Payout created for {partner.user.email} | "
+            f"Amount: ₦{total_amount} | "
+            f"Commissions: {commissions.count()}"
+        )
+
+
+def paystack_headers():
+    keys = get_paystack_keys()
+    secret_key = keys["secret_key"]
+    headers = {"Authorization": f"Bearer {secret_key}", "Content-Type": "application/json",}
+    return headers
+
+MAX_RETRIES = 3
+
+def execute_pending_payouts():
+    unpaid_payouts = Payout.objects.filter(paid=False)
+
+    for payout in unpaid_payouts:
+        partner = payout.partner
+
+        if not partner.user.account_detail.recipient_code:
+            continue
+
+        attempt_count = payout.attempts.count()
+        if attempt_count >= MAX_RETRIES:
+            continue
+
+        attempt = PayoutAttempt.objects.create(
+            payout=payout,
+            attempt_number=attempt_count + 1,
+            status="pending",
+        )
+
+        payload = {
+            "source": "balance",
+            "amount": int(Decimal(payout.total_amount) * 100),
+            "recipient": partner.user.account_detail.recipient_code,
+            "reason": f"SchoolMummy Partner Payout {payout.reference}",
+            "reference": payout.reference,
+        }
+
+        try:
+            response = requests.post(
+                "https://api.paystack.co/transfer",
+                headers=paystack_headers(),
+                json=payload,
+                timeout=30,
+            )
+
+            data = response.json()
+            attempt.response_payload = data
+
+            if response.status_code == 200 and data.get("status") is True:
+                payout.transfer_code = data["data"]["transfer_code"]
+                payout.save(update_fields=["transfer_code"])
+
+                attempt.status = "success"
+            else:
+                attempt.status = "failed"
+                attempt.error_message = data.get("message")
+
+        except Exception as e:
+            attempt.status = "failed"
+            attempt.error_message = str(e)
+
+        attempt.save()

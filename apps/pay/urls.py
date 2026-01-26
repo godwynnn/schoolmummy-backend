@@ -12,7 +12,7 @@ urlpatterns = [
     path('my-transactions', payviews.MyTransactions.as_view(),
          name='my_transactions'),
     path('my-payments', payviews.MyPayments.as_view(), name='my_payments'),
-    path('check-account-number', payviews.CheckAccountNumber.as_view(),
+    path('verify-account', payviews.CheckAccountNumber.as_view(),
          name='check_account_number'),
     path("invoices", payviews.InvoicesView.as_view()),
     path("payments", payviews.PaymentView.as_view()),
@@ -25,5 +25,9 @@ urlpatterns = [
     path("confirm/paystack", PaystackConfirmView.as_view()),
     path("init/flutterwave", InitializeFlutterwavePayment.as_view()),
     path("init/paystack", InitializePaystackPayment.as_view()),
+    path("account-details", payviews.AccountDetailView.as_view(),
+         name="account-details"),
+    path("banks", payviews.FlutterwaveBanksView.as_view()),
+
     # path("capture-paypal-order/", payviews.CapturePayPalOrder.as_view(), name="paypal-capture"),
 ]
