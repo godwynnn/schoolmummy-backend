@@ -1,3 +1,4 @@
+from apps.base.models import AccountDetail
 from rest_framework import serializers
 from apps.academy.models import SchoolClass, Section
 from apps.account.models import ProfessionalProfile
@@ -42,6 +43,11 @@ class StudentSerializer(serializers.ModelSerializer):
     # def create(self, validated_data):
     
 
+class AccountDetailserializer(serializers.ModelSerializer):
+    class Meta:
+        model = AccountDetail
+        fields = '__all__'
+
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
@@ -60,8 +66,13 @@ class UserSerializer(serializers.ModelSerializer):
         return user
 
     def to_representation(self, instance):
+        representation = super().to_representation(instance)
         try:
-            representation = super().to_representation(instance)
+            representation['account_detail'] = AccountDetailserializer(instance.account_detail).data
+        except Exception:
+            representation['account_detail'] = False
+
+        try:
             representation['username'] = ProfessionalProfile.objects.get_or_create(user = instance)[0].username
             
             try:
@@ -80,6 +91,7 @@ class SecuritySerializer(serializers.ModelSerializer):
     class Meta:
         model = Security
         fields = '__all__'
+
 
     
 class UserTwoFactorSerializer(serializers.ModelSerializer):

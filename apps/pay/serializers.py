@@ -1,3 +1,4 @@
+from apps.base.models import AccountDetail
 from rest_framework import serializers
 
 from apps.authentication.serializers import UserSerializer
@@ -21,6 +22,13 @@ class TransferSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
+
+class AccountDetailserializer(serializers.ModelSerializer):
+    class Meta:
+        model = AccountDetail
+        fields = '__all__'
+
+        
 class InvoiceSerializer(serializers.ModelSerializer):
     class Meta:
         model = Invoice

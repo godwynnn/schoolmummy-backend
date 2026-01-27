@@ -9,7 +9,6 @@ class Partner(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE)
     active = models.BooleanField(default=True)
     joined_at = models.DateTimeField(auto_now_add=True)
-
     def __str__(self):
         return f"{self.user.email} Partner"
 
@@ -29,7 +28,7 @@ class Commission(models.Model):
     referral = models.ForeignKey(Referral, on_delete=models.CASCADE, related_name="commissions")
     invoice = models.ForeignKey(Invoice, on_delete=models.CASCADE, null=True, blank=True)  # link to invoice
     amount = models.DecimalField(max_digits=10, decimal_places=2)
-    paid = models.BooleanField(default=False)
+    migrated = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
@@ -37,11 +36,50 @@ class Commission(models.Model):
 
 
 class Payout(models.Model):
-    partner = models.ForeignKey(Partner, on_delete=models.CASCADE, related_name="payouts")
-    commissions = models.ManyToManyField('Commission', related_name='payouts')  # link to commissions
-    total_amount = models.DecimalField(max_digits=10, decimal_places=2)
+    partner = models.ForeignKey(
+        Partner,
+        on_delete=models.CASCADE,
+        related_name="payouts"
+    )
+
+    total_amount = models.DecimalField(max_digits=12, decimal_places=2)
+
+    paid = models.BooleanField(default=False)
     paid_at = models.DateTimeField(null=True, blank=True)
+
+    reference = models.CharField(max_length=100,default='', unique=True)
+    transfer_code = models.CharField(max_length=100, null=True, blank=True)
+
     created_at = models.DateTimeField(auto_now_add=True)
 
+    commissions = models.ManyToManyField("Commission", related_name="payouts")
+
     def __str__(self):
-        return f"Payout of {self.total_amount} NGN to {self.partner.user.email}"
+        return f"Payout {self.reference} - {self.partner.user.email}"
+
+
+
+class PayoutAttempt(models.Model):
+    payout = models.ForeignKey(
+        Payout,
+        on_delete=models.CASCADE,
+        related_name="attempts"
+    )
+
+    attempt_number = models.PositiveIntegerField()
+    status = models.CharField(
+        max_length=20,
+        choices=[
+            ("pending", "Pending"),
+            ("success", "Success"),
+            ("failed", "Failed"),
+        ]
+    )
+
+    response_payload = models.JSONField(null=True, blank=True)
+    error_message = models.TextField(null=True, blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("payout", "attempt_number")
