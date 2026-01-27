@@ -322,7 +322,7 @@ class SchoolClass(models.Model):
 # ---------- Campus / Class / Subject ----------
 class Campus(models.Model):
     id = models.CharField(primary_key=True, max_length=50, default=generate_custom_id, editable=False)
-    school = models.ForeignKey(School, on_delete=models.CASCADE, null=True)
+    school = models.ForeignKey(School, on_delete=models.CASCADE, null=True, related_name = "campuses")
     name = models.CharField(default='', max_length=200, blank=True)
     address = models.CharField(default='', max_length=500, blank=True)
     longitude = models.CharField(default='', max_length=20, blank=True)

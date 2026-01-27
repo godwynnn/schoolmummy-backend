@@ -28,6 +28,11 @@ class AccountDetailserializer(serializers.ModelSerializer):
         model = AccountDetail
         fields = '__all__'
 
+class InvoiceItemSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = InvoiceItem
+        fields = '__all__'
+
         
 class InvoiceSerializer(serializers.ModelSerializer):
     class Meta:
@@ -37,5 +42,7 @@ class InvoiceSerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         representation = super().to_representation(instance)
         if instance.payment:
-            representation['payment'] = PaymentSerializer(instance.payment,many=False).data
+            representation['payment'] = PaymentSerializer(instance.payment).data
+        representation['items'] = InvoiceItemSerializer(instance.items, many=True).data
+        representation['user'] = UserSerializer(instance.user).data
         return representation

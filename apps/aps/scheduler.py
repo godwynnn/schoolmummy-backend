@@ -6,6 +6,9 @@ from apps.aps.tasks import (
     CreateInvoicesFromUnpaidItems,
     CreatesSchoolMonthlySubscriptionInvoiceItems,
     CreateStudentAndFamilySubscriptionInvoiceItems,
+    execute_pending_payouts,
+    generate_commissions,
+    generate_monthly_payouts,
     send_unpaid_invoice_reminders,
     send_welcome_emails,
     update_user_subscription_status,
@@ -80,6 +83,36 @@ def start_scheduler():
             trigger="interval",
             minutes=1,
             id="send_invoice_reminders_dev",
+            replace_existing=True,
+            max_instances=1,
+            coalesce=True,
+        )
+        # 🔹 Send unpaid invoice reminders
+        scheduler.add_job(
+            generate_commissions,
+            trigger="interval",
+            minutes=1,
+            id="generate_commissions_dev",
+            replace_existing=True,
+            max_instances=1,
+            coalesce=True,
+        )
+        # 🔹 Send unpaid invoice reminders
+        scheduler.add_job(
+            generate_monthly_payouts,
+            trigger="interval",
+            minutes=1,
+            id="generate_monthly_payouts_dev",
+            replace_existing=True,
+            max_instances=1,
+            coalesce=True,
+        )
+        # 🔹 Send unpaid invoice reminders
+        scheduler.add_job(
+            execute_pending_payouts,
+            trigger="interval",
+            minutes=1,
+            id="execute_pending_payouts_dev",
             replace_existing=True,
             max_instances=1,
             coalesce=True,

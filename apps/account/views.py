@@ -64,8 +64,8 @@ class InvoicesView(APIView):
 
     def get(self,request):
         invoices = Invoice.objects.filter(user=request.user).order_by('-date_time_added')
-        invoices = InvoiceSerializer(invoices,many=True).data
-        return Response({'invoices':invoices,'status':'success'},status=status.HTTP_200_OK)
+        serializer = InvoiceSerializer(invoices,many=True).data
+        return Response({'invoices':serializer,'status':'success'},status=status.HTTP_200_OK)
 
 
 
