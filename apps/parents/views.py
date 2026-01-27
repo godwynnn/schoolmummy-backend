@@ -401,3 +401,86 @@ class AllParentChildAccessRequests(APIView):
                 'status':'error',
                 'message':f'error occured at {e}'
             },status=status.HTTP_200_OK)
+
+
+class ApproveParentRequestView(APIView):
+    def put(self,request,id):
+        try:
+            access_request=ParentAccessRequest.objects.get(
+                id=id
+            )
+            if access_request.status == 'approved':
+                return Response({
+                    'data':ParentAccessRequestSerializer(access_request).data,
+                    'status':'success',
+                    'message':'Request already approved'
+                },status=status.HTTP_200_OK)
+            
+            parent_child,_=ParentChild.objects.get_or_create(
+                child=access_request.child,
+                parent=access_request.parent,
+                # school=access_request.school,
+                # school_class=access_request.school_class,
+                
+            )
+            parent_child.approved=True
+            parent_child.save()
+            access_request.status='approved'
+            access_request.save()
+            return Response({
+                'data':ParentAccessRequestSerializer(access_request).data,
+                'status':'success',
+                'message':'Request  approved'
+                },status=status.HTTP_200_OK)
+
+        
+        except ObjectDoesNotExist:
+            return Response({
+                'data':[],
+                'status':'error',
+                'message':'No data found'
+
+            },status=status.HTTP_404_NOT_FOUND)
+        
+
+
+
+
+class RejectParentRequestView(APIView):
+    def put(self,request,id):
+        try:
+            access_request=ParentAccessRequest.objects.get(
+                id=id
+            )
+            if access_request.status == 'rejected':
+                return Response({
+                    'data':ParentAccessRequestSerializer(access_request).data,
+                    'status':'success',
+                    'message':'Request already Declined'
+                },status=status.HTTP_200_OK)
+            
+            parent_child,_=ParentChild.objects.get_or_create(
+                child=access_request.child,
+                parent=access_request.parent,
+                # school=access_request.school,
+                # school_class=access_request.school_class,
+                
+            )
+            parent_child.approved=False
+            parent_child.save()
+            access_request.status='rejected'
+            access_request.save()
+            return Response({
+                'data':ParentAccessRequestSerializer(access_request).data,
+                'status':'success',
+                'message':'Request  Rejected'
+                },status=status.HTTP_200_OK)
+
+        
+        except ObjectDoesNotExist:
+            return Response({
+                'data':[],
+                'status':'error',
+                'message':'No data found'
+
+            },status=status.HTTP_404_NOT_FOUND)

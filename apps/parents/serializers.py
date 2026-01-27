@@ -75,3 +75,19 @@ class ParentAccessRequestSerializer(serializers.ModelSerializer):
     class Meta:
         model=ParentAccessRequest
         fields='__all__'
+
+    def to_representation(self, instance):
+        # print(instance)
+        representation= super().to_representation(instance)
+
+        representation['parent']=UserSerializer(instance.parent).data if instance.parent else None
+        
+        representation['child']=UserSerializer(instance.child).data if instance.child else None
+        
+
+        representation['school']=SchoolSerializer(instance.school).data if instance.school else None
+
+        representation['school_class']=SchoolClassSerializer(instance.school_class).data if instance.school_class else None
+        
+
+        return representation

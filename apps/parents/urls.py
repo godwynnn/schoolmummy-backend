@@ -13,5 +13,7 @@ urlpatterns=[
     path("child/<str:id>", ParentChildDetailView.as_view(), name="child"),
     path("request-child/access", RequestChildAccessView.as_view(), name="request_child_access"),
     path("all/request/access/<str:id>", AllParentChildAccessRequests.as_view()),
+    path("request/access/approve/<str:id>", ApproveParentRequestView.as_view()),
+    path("request/access/reject/<str:id>", RejectParentRequestView.as_view()),
 
 ]
