@@ -2,7 +2,9 @@ from django.db import models
 from django.utils import timezone
 
 from apps.authentication.models import User
-from apps.pay.models import Invoice
+from apps.pay.models import Invoice, Transfers
+from apps.utils.uuid_generator import generate_random_numbers
+from django.core.exceptions import ObjectDoesNotExist
 
 
 class Partner(models.Model):
@@ -49,6 +51,12 @@ class Payout(models.Model):
         on_delete=models.CASCADE,
         related_name="payouts"
     )
+    transfer = models.OneToOneField(
+        Transfers,
+        null=True, default=None,blank=True,
+        on_delete=models.CASCADE,
+        related_name="payout"
+    )
 
     total_amount = models.DecimalField(max_digits=12, decimal_places=2)
 
@@ -65,6 +73,17 @@ class Payout(models.Model):
     def __str__(self):
         return f"Payout {self.reference} - {self.partner.user.email}"
 
+
+    def save(self, *args, **kwargs):
+        if not self.reference:
+            for _ in range(5):
+                reference = generate_random_numbers(10)
+                try:
+                    Invoice.objects.get(reference = reference)
+                except ObjectDoesNotExist:
+                    self.reference = reference
+                    break
+        super().save(*args, **kwargs)
 
 
 class PayoutAttempt(models.Model):

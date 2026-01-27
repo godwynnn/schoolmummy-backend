@@ -3,20 +3,22 @@ import calendar
 from decimal import Decimal
 import threading
 from datetime import date, timedelta
-import requests
 from django.utils import timezone
 from django.template.loader import render_to_string
 from apps.academy.models import Campus, School
 from apps.authentication.models import User
 from apps.parents.models import ParentChild
+from django.db.models import Q
 from apps.partners.models import Commission, Partner, Payout, PayoutAttempt, Referral
 from apps.pay.config import get_paystack_keys
+from apps.pay.services import verify_transfer
 from apps.utils.email_sender import resend_sendmail
 from decouple import config
+from paystackapi.transfer import Transfer
 from paystackapi.paystack import Paystack
 from django.db.models import Sum
 from apps.account.models import Plan
-from apps.pay.models import Invoice, InvoiceItem
+from apps.pay.models import Invoice, InvoiceItem, Transfers
 from .threads import TaskRunner
 from django.db import transaction
 from django.conf import settings
@@ -766,57 +768,106 @@ def paystack_headers():
     headers = {"Authorization": f"Bearer {secret_key}", "Content-Type": "application/json",}
     return headers
 
+
 MAX_RETRIES = 3
 
+
+
 def execute_pending_payouts():
-    unpaid_payouts = Payout.objects.filter(paid=False)
+    payouts = (
+        Payout.objects
+        .select_related(
+            "partner__user__account_detail",
+            "transfer"
+        )
+        .prefetch_related("attempts")
+        .filter(
+    Q(transfer__isnull=True) |
+    Q(transfer__is_approved=False)
+)
+    )
 
-    for payout in unpaid_payouts:
-        partner = payout.partner
+    for payout in payouts:
+        account = payout.partner.user.account_detail
 
-        if not partner.user.account_detail.recipient_code:
+        # 1️⃣ Verify existing transfer first
+        if payout.transfer and payout.transfer.transfer_code:
+            verify_transfer(payout.transfer)
+            continue
+
+        # 2️⃣ Preconditions
+        if not account.recipient_code:
             continue
 
         attempt_count = payout.attempts.count()
         if attempt_count >= MAX_RETRIES:
             continue
 
+        # 3️⃣ Create payout attempt (BEFORE Paystack call)
         attempt = PayoutAttempt.objects.create(
             payout=payout,
             attempt_number=attempt_count + 1,
             status="pending",
         )
 
-        payload = {
-            "source": "balance",
-            "amount": int(Decimal(payout.total_amount) * 100),
-            "recipient": partner.user.account_detail.recipient_code,
-            "reason": f"SchoolMummy Partner Payout {payout.reference}",
-            "reference": payout.reference,
-        }
-
         try:
-            response = requests.post(
-                "https://api.paystack.co/transfer",
-                headers=paystack_headers(),
-                json=payload,
-                timeout=30,
-            )
+            with transaction.atomic():
 
-            data = response.json()
-            attempt.response_payload = data
+                # 4️⃣ Create authoritative Transfers record
+                transfer = Transfers.objects.create(
+                    user=payout.partner.user,
+                    amount=int(Decimal(payout.total_amount) * 100),
+                    reference=payout.reference,
+                    recipient_code=account.recipient_code,
+                    currency="NGN",
+                    status="pending",
+                    description=f"SchoolMummy Partner Payout {payout.reference}",
+                )
 
-            if response.status_code == 200 and data.get("status") is True:
-                payout.transfer_code = data["data"]["transfer_code"]
-                payout.save(update_fields=["transfer_code"])
+                payout.transfer = transfer
+                payout.save(update_fields=["transfer"])
 
-                attempt.status = "success"
-            else:
-                attempt.status = "failed"
-                attempt.error_message = data.get("message")
+                # 5️⃣ Initiate Paystack transfer
+                response = Transfer.initiate(
+                    source="balance",
+                    amount=transfer.amount,
+                    recipient=transfer.recipient_code,
+                    reference=transfer.reference,
+                    reason=transfer.description,
+                )
+
+                attempt.response_payload = response
+
+                if response.get("status") is True:
+                    transfer.transfer_code = response["data"]["transfer_code"]
+                    transfer.status = response["data"]["status"]
+                    attempt.status = "success"
+                else:
+                    transfer.status = "failed"
+                    attempt.status = "failed"
+                    attempt.error_message = response.get(
+                        "message", "Transfer initiation failed"
+                    )
 
         except Exception as e:
             attempt.status = "failed"
             attempt.error_message = str(e)
+            transfer.status = "failed"
+            transfer.delete_reason = str(e)
 
-        attempt.save()
+        # 6️⃣ Persist attempt + transfer outcome
+        attempt.save(
+            update_fields=[
+                "status",
+                "response_payload",
+                "error_message",
+            ]
+        )
+
+        transfer.save(
+            update_fields=[
+                "transfer_code",
+                "status",
+                "delete_reason",
+            ]
+        )

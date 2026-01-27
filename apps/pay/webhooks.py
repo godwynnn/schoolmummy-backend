@@ -3,7 +3,6 @@ import hashlib
 
 from django.conf import settings
 from django.http import HttpResponse
-from django.utils import timezone
 import json
 import logging
 from datetime import timedelta, datetime
@@ -14,23 +13,61 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 
-from .models import Payment, PaymentAttempt, Invoice, PaymentWebhookLog
+from .models import Payment, PaymentAttempt, Invoice, PaymentWebhookLog, Transfers
 
 logger = logging.getLogger(__name__)
 
 
 
-def handle_transfer_success(data):
-    reference = data.get("reference")
 
-    try:
-        payout = Payout.objects.get(reference=reference, paid=False)
-    except Payout.DoesNotExist:
+
+def handle_transfer_failed(data):
+    transfer_code = data.get("transfer_code")
+
+    if not transfer_code:
         return
 
-    payout.paid = True
-    payout.paid_at = timezone.now()
-    payout.save(update_fields=["paid", "paid_at"])
+    try:
+        transfer = Transfers.objects.get(
+            transfer_code=transfer_code,
+            is_deleted=False,
+        )
+    except Transfers.DoesNotExist:
+        return
+
+    transfer.status = data.get("status", "failed")
+    transfer.delete_reason = data.get("reason", "")
+    transfer.save(update_fields=["status", "delete_reason"])
+
+
+
+def handle_transfer_success(data):
+    """
+    Paystack webhook: transfer.success
+    Transfers is the single source of truth.
+    """
+    transfer_code = data.get("transfer_code")
+    reference = data.get("reference")
+
+    if not transfer_code:
+        return
+
+    try:
+        transfer = Transfers.objects.select_for_update().get(
+            transfer_code=transfer_code,
+            is_deleted=False,
+        )
+    except Transfers.DoesNotExist:
+        return
+
+    # Idempotency: webhook may fire multiple times
+    if transfer.is_approved:
+        return
+
+    transfer.status = data.get("status", "success")
+    transfer.is_approved = True
+    transfer.save(update_fields=["status", "is_approved"])
+
 
 
 def handle_transfer_failed(data):
