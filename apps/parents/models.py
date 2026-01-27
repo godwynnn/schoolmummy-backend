@@ -97,8 +97,8 @@ class ParentAccessRequest(models.Model):
         max_length=20,
         choices=(
             ("pending", "Pending"),
-            ("approved", "Approved"),
-            ("rejected", "Rejected"),
+            ("approved", "approved"),
+            ("rejected", "rejected"),
         ),
         default="pending",
     )

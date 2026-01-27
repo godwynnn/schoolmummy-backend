@@ -11,5 +11,7 @@ urlpatterns=[
      path("reject-admission/<str:id>", RejectAdmissionRequest.as_view(), name="reject_admission"),
     path("children", ParentChildrenView.as_view(), name="children"),
     path("child/<str:id>", ParentChildDetailView.as_view(), name="child"),
+    path("request-child/access", RequestChildAccessView.as_view(), name="request_child_access"),
+    path("all/request/access/<str:id>", AllParentChildAccessRequests.as_view()),
 
 ]

@@ -300,31 +300,104 @@ class ParentChildDetailView(APIView):
 
 
 
-# class RequestChildAccessView(APIView):
-#     permission_classes = [IsAuthenticated]
+class RequestChildAccessView(APIView):
+    permission_classes = [IsAuthenticated]
 
-#     def post(self, request):
-#         parent = request.user
-#         child_id = request.data.get("child_id")
-#         relationship = request.data.get("relationship", "parent")
+    def post(self, request):
+        parent = request.user
+        child_id = request.data.get("child_id")
 
-#         try:
-#             child = User.objects.get(id=child_id)
-#         except User.DoesNotExist:
-#             return Response(
-#                 {"status": "error", "message": "Child not found"},
-#                 status=404,
-#             )
+        try:
+            child = User.objects.get(public_id=child_id)
+        except User.DoesNotExist:
+            return Response(
+                {"status": "error", "message": "Child not found"},
+                status=status.HTTP_404_NOT_FOUND
+            )
 
-#         ParentAccessRequest.objects.create(
-#             parent=parent,
-#             child=child,
-#             school=school,
-#         )
+        try:
+            school = School.objects.get(slug=request.data.get('school'))
+            school_class = SchoolClass.objects.get(id=request.data.get('school_class'))
+        except (School.DoesNotExist, SchoolClass.DoesNotExist):
+            return Response(
+                {"status": "error", "message": "Invalid school or class"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
 
-#         return Response(
-#             {
-#                 "status": "success",
-#                 "message": "Access request submitted",
-#             }
-#         )
+        try:
+            access_request,_=ParentAccessRequest.objects.get_or_create(
+                child=child,
+                parent=parent,
+                school=school,
+                school_class=school_class,
+                reason=request.data.get('reason','')
+            )
+            serializer = ParentAccessRequestSerializer(access_request).data
+            
+            if access_request.status in ['approved','rejected']:
+                 return Response(
+                {
+                    "status": "success",
+                    "message": f"request was {access_request.status}",
+                    "data": serializer
+                },
+                status=status.HTTP_201_CREATED
+                )
+        
+            
+            return Response(
+                {
+                    "status": "success",
+                    "message": "Access request submitted",
+                    "data": serializer
+                },
+                status=status.HTTP_201_CREATED
+                )
+        except Exception as e:
+            return Response(
+                {
+                    "status": "error",
+                    "message": f"error occured at {e}",
+                    
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+
+
+class AllParentChildAccessRequests(APIView):
+    permission_classes = [IsAuthenticated]
+    def get(self,request,id):
+        
+        try:
+            req_status = request.GET.get("status")
+            req_class = request.GET.get("class")
+            access_requests = ParentAccessRequest.objects.filter(
+                school__id=id
+            )
+            print(access_requests)
+
+            if req_status and req_status != "all":
+                access_requests = access_requests.filter(status=req_status)
+
+            if req_class and req_class != "all":
+                access_requests = access_requests.filter(
+                    school_class__name=str(req_class).strip()
+                )
+
+            access_requests = access_requests.order_by("-created_at")
+
+            serializer = AdmissionRequestSerializer(access_requests, many=True)
+            return Response(
+                {
+                    "data": serializer.data,
+                    "status": "success",
+                },
+                status=status.HTTP_200_OK,
+            )
+        except Exception as e:
+            return Response({
+                'data':[],
+                'status':'error',
+                'message':f'error occured at {e}'
+            },status=status.HTTP_200_OK)
