@@ -4,7 +4,7 @@ from datetime import datetime
 from django.core.exceptions import ObjectDoesNotExist
 # from users import models as cmodels
 from django.utils.crypto import get_random_string
-from apps.utils.uuid_generator import generate_custom_id
+from apps.utils.uuid_generator import generate_custom_id, generate_random_numbers
 from django.utils import timezone
 from django.db.models.signals import post_save, post_delete
 from django.dispatch import receiver
@@ -210,10 +210,10 @@ class Payment(models.Model):
 class Invoice(models.Model):
     id = models.CharField(primary_key=True, max_length=50, default=generate_custom_id, editable=False)
     user = models.ForeignKey(User, on_delete=models.CASCADE)
-
+    reference = models.CharField(max_length=50, default=generate_random_numbers, editable=False)
     payment = models.ForeignKey(Payment, null=True, blank=True, on_delete=models.CASCADE)
     payment_attempts = models.ManyToManyField(PaymentAttempt, blank=True, related_name="invoices")
-
+    billing_month = models.DateField(default=None, null = True)
     amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
 
     start_date = models.DateField(null=True)
@@ -221,6 +221,7 @@ class Invoice(models.Model):
 
     is_active = models.BooleanField(default=False)
     is_expired = models.BooleanField(default=False)
+    is_deleted = models.BooleanField(default=False)
     is_used = models.BooleanField(default=False)
 
     purpose = models.CharField(max_length=200, default="Invoice")
@@ -231,6 +232,7 @@ class Invoice(models.Model):
 
     class Meta:
         db_table = "invoices"
+        unique_together = ("user", "billing_month")
 
     def recalculate_amount(self):
         total = self.items.aggregate(
@@ -248,6 +250,14 @@ class Invoice(models.Model):
             self.is_expired = self.expiry_date < today
             self.is_active = not self.is_expired
             self.is_used = self.is_expired
+        if not self.reference:
+            for _ in range(5):
+                reference = generate_random_numbers(10)
+                try:
+                    Invoice.objects.get(reference = reference)
+                except ObjectDoesNotExist:
+                    self.reference = reference
+                    break
         super().save(*args, **kwargs)
 
 
@@ -347,7 +357,7 @@ class InvoiceItem(models.Model):
     is_reminder_sent = models.BooleanField(default=False)
 
     date_time_added = models.DateTimeField(auto_now_add=True)
-
+    billing_month = models.DateField(default=None, null = True)
     class Meta:
         db_table = "invoice_items"
 
@@ -365,10 +375,9 @@ class InvoiceItem(models.Model):
                     "item_type",
                     "billing_subject_type",
                     "billing_subject_id",
-                    "start_date",
-                    "expiry_date",
+                    "billing_month",
                 ],
-                name="unique_billing_item_per_period",
+                name="unique_invoice_item_per_billing_month",
             )
         ]
 

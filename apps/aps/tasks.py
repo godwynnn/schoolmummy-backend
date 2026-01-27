@@ -63,6 +63,7 @@ def create_subscription_invoice_item(
     plan,
     billing_subject_type,
     billing_subject,
+    billing_month,  # 👈 REQUIRED (e.g. date(2026, 4, 1))
     start_date,
     expiry_date,
     description,
@@ -71,38 +72,45 @@ def create_subscription_invoice_item(
     """
     Idempotent creator for subscription InvoiceItems.
     Safe to call multiple times.
+    One item per billing month per subject.
     """
 
-    if InvoiceItem.objects.filter(
-        user=user,
-        item_type="subscription",
-        billing_subject_type=billing_subject_type,
-        billing_subject_id=billing_subject.id,
-        start_date=start_date,
-        expiry_date=expiry_date,
-    ).exists():
-        return
+    if billing_month.day != 1:
+        raise ValueError("billing_month must be the first day of the month")
 
     if full_month:
         amount = Decimal(plan.price)
     else:
-        days_in_month = calendar.monthrange(start_date.year, start_date.month)[1]
+        days_in_month = calendar.monthrange(
+            billing_month.year,
+            billing_month.month
+        )[1]
+
         days_used = (expiry_date - start_date).days + 1
         daily_rate = Decimal(plan.price) / Decimal(days_in_month)
-        amount = (daily_rate * Decimal(days_used)).quantize(Decimal("0.01"))
 
-    InvoiceItem.objects.create(
-        user=user,
-        item_type="subscription",
-        billing_subject_type=billing_subject_type,
-        billing_subject_id=billing_subject.id,
-        description=description,
-        amount=amount,
-        due_date=expiry_date,
-        start_date=start_date,
-        expiry_date=expiry_date,
-    )
+        amount = (daily_rate * Decimal(days_used)).quantize(
+            Decimal("0.01")
+        )
 
+    with transaction.atomic():
+        invoice_item, created = InvoiceItem.objects.get_or_create(
+            user=user,
+            item_type="subscription",
+            billing_subject_type=billing_subject_type,
+            billing_subject_id=billing_subject.id,
+            billing_month=billing_month,
+            defaults={
+                "description": description,
+                "amount": amount,
+                "start_date": start_date,
+                "expiry_date": expiry_date,
+                "due_date": expiry_date,
+            },
+        )
+
+        return invoice_item
+    
 
 def create_invoice_and_notify(*, user, purpose, amount, start_date, expiry_date):
     invoice = Invoice.objects.create(
@@ -190,72 +198,119 @@ def resolve_billing_subjects(school, period_start):
 
 class BaseSubscriptionBillingTask:
     """Base class for subscription invoice item tasks."""
+
     def _get_subject_name(self, subject_type, subject):
         if subject_type == "user":
             return subject.get_full_name()
         elif subject_type == "child":
-            return subject.get_full_name() if isinstance(subject, User) else subject.child.get_full_name()
+            return (
+                subject.get_full_name()
+                if isinstance(subject, User)
+                else subject.child.get_full_name()
+            )
         else:  # "school" or "campus"
             return getattr(subject, "name", str(subject))
-    
+
     def _get_billing_period(self, plan, next_plan, billing_start, billing_ceiling):
         """Calculate effective start and end for this plan period."""
         plan_start = max(plan.date_time_added.date(), billing_start)
-        plan_end = (next_plan.date_time_added.date() - timedelta(days=1)) if next_plan else billing_ceiling
+        plan_end = (
+            next_plan.date_time_added.date() - timedelta(days=1)
+            if next_plan
+            else billing_ceiling
+        )
+
         if plan_start > plan_end:
             return None, None
+
         return plan_start, plan_end
 
-    def _bill_period(self, user, plan, start_date, end_date, subjects, full_month_first=False):
-        """Create invoice items for all subjects in the period."""
+    def _bill_period(
+        self,
+        user,
+        plan,
+        start_date,
+        end_date,
+        subjects,
+        full_month_first=False,
+    ):
+        """
+        Create subscription invoice items per subject per billing month.
+        Fully idempotent and constraint-safe.
+        """
         if not subjects:
             return
 
+        # ---- First (possibly partial) month ----
         first_month_end = end_of_month(start_date)
         first_period_end = min(first_month_end, end_date)
+        first_billing_month = start_of_month(start_date)
 
         for subject_type, subject in subjects:
-            # Only check created_at for subjects that have it
             if subject_type != "user" and subject.created_at.date() > first_period_end:
                 continue
-            effective_start = start_date
-            if subject_type != "user":
-                effective_start = max(start_date, subject.created_at.date())
+
+            effective_start = (
+                max(start_date, subject.created_at.date())
+                if subject_type != "user"
+                else start_date
+            )
+
             if effective_start > first_period_end:
                 continue
+
             create_subscription_invoice_item(
                 user=user,
                 plan=plan,
                 billing_subject_type=subject_type,
                 billing_subject=subject,
+                billing_month=first_billing_month,
                 start_date=effective_start,
                 expiry_date=first_period_end,
                 full_month=full_month_first,
-                description=f"{self._get_subject_name(subject_type, subject)} - {plan.name} subscription ({effective_start:%d %b} – {first_period_end:%d %b})"
+                description=(
+                    f"{self._get_subject_name(subject_type, subject)} - "
+                    f"{plan.name} subscription "
+                    f"({effective_start:%d %b} – {first_period_end:%d %b})"
+                ),
             )
 
-        # Full months
+        # ---- Subsequent full months ----
         cursor = start_of_month(first_month_end + timedelta(days=1))
+
         while cursor <= end_date:
             month_end = min(end_of_month(cursor), end_date)
+            billing_month = cursor  # always first day of month
+
             for subject_type, subject in subjects:
                 if subject_type != "user" and subject.created_at.date() > month_end:
                     continue
-                effective_start = cursor
-                if subject_type != "user":
-                    effective_start = max(cursor, subject.created_at.date())
+
+                effective_start = (
+                    max(cursor, subject.created_at.date())
+                    if subject_type != "user"
+                    else cursor
+                )
+
                 if effective_start > month_end:
                     continue
+
                 create_subscription_invoice_item(
                     user=user,
                     plan=plan,
                     billing_subject_type=subject_type,
                     billing_subject=subject,
+                    billing_month=billing_month,
                     start_date=effective_start,
                     expiry_date=month_end,
                     full_month=True,
-                    description=f"{self._get_subject_name(subject_type, subject)} - {plan.name} subscription ({effective_start:%d %b} – {month_end:%d %b})"
+                    description=(
+                        f"{self._get_subject_name(subject_type, subject)} - "
+                        f"{plan.name} subscription "
+                        f"({effective_start:%d %b} – {month_end:%d %b})"
+                    ),
                 )
+
             cursor = start_of_month(month_end + timedelta(days=1))
 
 
@@ -265,6 +320,7 @@ class BaseSubscriptionBillingTask:
 
 class CreatesSchoolMonthlySubscriptionInvoiceItems(BaseSubscriptionBillingTask):
     """Backwards-looking school subscription invoice item creation."""
+
     SCHOOL_PLANS = {"businessgo", "businessplus", "premium", "prime"}
 
     def __init__(self):
@@ -285,34 +341,56 @@ class CreatesSchoolMonthlySubscriptionInvoiceItems(BaseSubscriptionBillingTask):
             else user.date_joined.date()
         )
 
-        plans = Plan.objects.filter(user=user).order_by("date_time_added")
-        # Skip non-school plans
+        plans = (
+            Plan.objects
+            .filter(user=user)
+            .order_by("date_time_added")
+        )
+
         plans = [p for p in plans if p.name.lower() in self.SCHOOL_PLANS]
         if not plans:
             return
 
-        schools = School.objects.filter(user=user, is_deleted=False)
+        schools = (
+            School.objects
+            .filter(user=user, is_deleted=False)
+            .prefetch_related("campuses")
+        )
 
         for idx, plan in enumerate(plans):
             next_plan = plans[idx + 1] if idx + 1 < len(plans) else None
-            plan_start, plan_end = self._get_billing_period(plan, next_plan, billing_start, billing_ceiling)
+
+            plan_start, plan_end = self._get_billing_period(
+                plan, next_plan, billing_start, billing_ceiling
+            )
+
             if not plan_start:
                 continue
 
             for school in schools:
-                # Subjects: each campus or the school itself if no campus
-                campuses = Campus.objects.filter(school=school)
-                subjects = [(("campus", c)) for c in campuses if c.created_at.date() <= plan_end]
-                if not subjects:
-                    subjects = [("school", school)] if school.created_at.date() <= plan_end else []
-                self._bill_period(user, plan, plan_start, plan_end, subjects, full_month_first=False)
+                campuses = list(school.campuses.all())
 
+                subjects = (
+                    [("campus", c) for c in campuses]
+                    if campuses
+                    else [("school", school)]
+                )
+
+                self._bill_period(
+                    user=user,
+                    plan=plan,
+                    start_date=plan_start,
+                    end_date=plan_end,
+                    subjects=subjects,
+                    full_month_first=False,
+                )
 
 # ============================================================
 # STUDENT/FAMILY SUBSCRIPTION TASK
 # ============================================================
 class CreateStudentAndFamilySubscriptionInvoiceItems(BaseSubscriptionBillingTask):
-    """StudentLite and Family billing."""
+    """StudentLite and Family subscription billing."""
+
     STUDENT_PLANS = {"studentlite", "family"}
 
     def __init__(self):
@@ -333,26 +411,50 @@ class CreateStudentAndFamilySubscriptionInvoiceItems(BaseSubscriptionBillingTask
             else user.date_joined.date()
         )
 
-        plans = Plan.objects.filter(user=user).order_by("date_time_added")
+        plans = (
+            Plan.objects
+            .filter(user=user)
+            .order_by("date_time_added")
+        )
+
         plans = [p for p in plans if p.name.lower() in self.STUDENT_PLANS]
         if not plans:
             return
 
         for idx, plan in enumerate(plans):
             next_plan = plans[idx + 1] if idx + 1 < len(plans) else None
-            plan_start, plan_end = self._get_billing_period(plan, next_plan, billing_start, billing_ceiling)
+
+            plan_start, plan_end = self._get_billing_period(
+                plan, next_plan, billing_start, billing_ceiling
+            )
+
             if not plan_start:
                 continue
 
             plan_name = plan.name.lower()
+
             if plan_name == "studentlite":
-                subjects = [(("user", user))]
-                self._bill_period(user, plan, plan_start, plan_end, subjects, full_month_first=False)
+                subjects = [("user", user)]
+
             elif plan_name == "family":
-                # Only approved children
-                children_links = ParentChild.objects.filter(parent=user)
-                subjects = [(("child", link.child)) for link in children_links if link.created_at.date() <= plan_end]
-                self._bill_period(user, plan, plan_start, plan_end, subjects, full_month_first=False)
+                children = (
+                    ParentChild.objects
+                    .filter(parent=user)
+                    .select_related("child")
+                )
+                subjects = [("child", link.child) for link in children]
+
+            else:
+                continue
+
+            self._bill_period(
+                user=user,
+                plan=plan,
+                start_date=plan_start,
+                end_date=plan_end,
+                subjects=subjects,
+                full_month_first=False,
+            )
 
 # ============================================================
 # TASK 2: CREATE INVOICES ON 2ND OF MONTH (FROM UNPAID ITEMS)
@@ -360,7 +462,8 @@ class CreateStudentAndFamilySubscriptionInvoiceItems(BaseSubscriptionBillingTask
 class CreateInvoicesFromUnpaidItems:
     """
     Runs on the 2nd of every month.
-    Creates invoices only if unpaid subscription items exist.
+    Creates invoices for unpaid subscription items,
+    grouped by billing month.
     """
 
     def __init__(self):
@@ -370,8 +473,6 @@ class CreateInvoicesFromUnpaidItems:
         today = timezone.now().date()
         if today.day != 2:
             return
-
-        previous_month = (today.replace(day=1) - timedelta(days=1)).strftime("%B %Y")
 
         for user in User.objects.all():
             unpaid_items = InvoiceItem.objects.filter(
@@ -384,16 +485,27 @@ class CreateInvoicesFromUnpaidItems:
             if not unpaid_items.exists():
                 continue
 
-            with transaction.atomic():
-                invoice = Invoice.objects.create(
-                    user=user,
-                    purpose=f"Invoice for {previous_month}",
-                )
+            # Group by billing month
+            billing_months = (
+                unpaid_items
+                .values_list("billing_month", flat=True)
+                .distinct()
+            )
 
-                unpaid_items.update(invoice=invoice)
-                invoice.recalculate_amount()
-                send_invoice_email(invoice)
+            for billing_month in billing_months:
+                month_items = unpaid_items.filter(billing_month=billing_month)
+                month_label = billing_month.strftime("%B %Y")
 
+                with transaction.atomic():
+                    invoice = Invoice.objects.create(
+                        user=user,
+                        purpose=f"Invoice for {month_label}",
+                        billing_month=billing_month,  # 👈 set it explicitly
+                    )
+
+                    month_items.update(invoice=invoice)
+                    invoice.recalculate_amount()
+                    send_invoice_email(invoice)
 # ============================================================
 # TASK 3: MARK ITEMS PAID WHEN INVOICE IS PAID
 # ============================================================
@@ -517,57 +629,86 @@ MAX_COMMISSIONS_PER_REFERRAL = 12
 def generate_commissions():
     """
     Generate commissions for paid invoices.
-    Partners earn 20% of invoice amount for up to 12 invoices per referral.
-    Safe to run multiple times (idempotent).
+    Partners earn 20% of invoice amount for the
+    first 12 PAID invoices per referral.
+    Idempotent and concurrency-safe.
     """
+    print("Generating Commissions")
 
     referrals = (
         Referral.objects
         .select_related("partner", "referred_user")
-        .prefetch_related("commissions")
         .filter(active=True)
     )
 
     for referral in referrals:
-        # How many commissions already exist for this referral
-        existing_count = referral.commissions.count()
-
-        if existing_count >= MAX_COMMISSIONS_PER_REFERRAL:
-            # Referral has completed 1 year worth of commissions
-            referral.active = False
-            referral.save(update_fields=["active"])
-            continue
-
-        remaining_slots = MAX_COMMISSIONS_PER_REFERRAL - existing_count
-
-        # Paid invoices that do NOT yet have a commission
-        paid_invoices = (
-            Invoice.objects
-            .filter(
-                user=referral.referred_user,
-                paid=True,
-            )
-            .exclude(
-                commissions__referral=referral
-            )
-            .order_by("created_at")[:remaining_slots]
-        )
-
-        for invoice in paid_invoices:
-            commission_amount = (invoice.amount * COMMISSION_RATE).quantize(Decimal("0.01"))
-
-            Commission.objects.create(
-                referral=referral,
-                invoice=invoice,
-                amount=commission_amount,
-                paid=False,
+        with transaction.atomic():
+            # Lock referral row to prevent race conditions
+            referral = (
+                Referral.objects
+                .select_for_update()
+                .get(pk=referral.pk)
             )
 
-            print(
-                f"Commission created: ₦{commission_amount} "
-                f"for partner {referral.partner.user.email} "
-                f"(invoice #{invoice.id})"
+            # Count PAID commissions only
+            paid_commission_count = (
+                Commission.objects
+                .filter(
+                    referral=referral,
+                    invoice__payment__is_paid=True,
+                )
+                .count()
             )
+
+            if paid_commission_count >= MAX_COMMISSIONS_PER_REFERRAL:
+                referral.active = False
+                referral.save(update_fields=["active"])
+                continue
+
+            remaining_slots = MAX_COMMISSIONS_PER_REFERRAL - paid_commission_count
+
+            # First PAID invoices in chronological order
+            eligible_invoices = (
+                Invoice.objects
+                .filter(
+                    user=referral.referred_user,
+                    payment__is_paid=True,
+                )
+                .exclude(
+                    commissions__referral=referral
+                )
+                .order_by("date_time_added")
+                [:remaining_slots]
+            )
+
+            for invoice in eligible_invoices:
+                commission_amount = (
+                    invoice.amount * COMMISSION_RATE
+                ).quantize(Decimal("0.01"))
+
+                Commission.objects.create(
+                    referral=referral,
+                    invoice=invoice,
+                    amount=commission_amount,
+                )
+
+                print(
+                    f"Commission created: ₦{commission_amount} "
+                    f"for partner {referral.partner.user.email} "
+                    f"(invoice #{invoice.id})"
+                )
+
+            # Deactivate if limit reached after creation
+            total_commissions = (
+                Commission.objects
+                .filter(referral=referral)
+                .count()
+            )
+
+            if total_commissions >= MAX_COMMISSIONS_PER_REFERRAL:
+                referral.active = False
+                referral.save(update_fields=["active"])
+
 
 def generate_monthly_payouts():
     """

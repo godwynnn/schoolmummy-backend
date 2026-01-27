@@ -28,7 +28,7 @@ class BaseInitializeInvoicePayment(APIView):
         if invoice.payment and getattr(invoice.payment, "status", None) == "success":
             return None, Response({"error": "This invoice has already been paid"}, status=400)
 
-        if int(invoice.amount) != int(amount):
+        if float(invoice.amount) != float(amount):
             return None, Response({"error": "Amount mismatch with invoice"}, status=400)
 
         return invoice, None
@@ -75,7 +75,7 @@ class InitializePaystackPayment(BaseInitializeInvoicePayment):
             "public_key": public_key,
             "reference": attempt.reference,  # ✅ Use PaymentAttempt reference
             "invoice_id": invoice.id,
-            "amount": int(amount),
+            "amount": float(amount),
             "email": email,
             "currency": "NGN",
         })

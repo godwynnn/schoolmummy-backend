@@ -26,10 +26,18 @@ class Referral(models.Model):
 
 class Commission(models.Model):
     referral = models.ForeignKey(Referral, on_delete=models.CASCADE, related_name="commissions")
-    invoice = models.ForeignKey(Invoice, on_delete=models.CASCADE, null=True, blank=True)  # link to invoice
+    invoice = models.ForeignKey(Invoice, on_delete=models.CASCADE, null=True, blank=True,related_name="commissions")  # link to invoice
     amount = models.DecimalField(max_digits=10, decimal_places=2)
     migrated = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
+    
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["referral", "invoice"],
+                name="unique_commission_per_referral_invoice",
+            )
+        ]
 
     def __str__(self):
         return f"{self.amount} NGN for {self.referral.referred_user.email}"

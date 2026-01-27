@@ -295,10 +295,9 @@ class CheckAccountNumber(APIView):
         verification_response = Verification.verify_account(
             account_number=account_number, bank_code=bank_code)
         if verification_response['status']:
-            data = verification_response
-        else:
-            data = {'status': False}
-        return Response(data=data)
+            print(verification_response)
+            return Response({'status':'success',"data":verification_response['data']}, status = status.HTTP_200_OK)
+        return Response({'status':"error"}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class PaymentView(APIView):
@@ -321,7 +320,7 @@ class InvoicesView(APIView):
     def get(self, request):
         try:
             invoice = InvoiceSerializer(Invoice.objects.get(
-                id=request.GET.get('invoice_id'), is_deleted=False, user=request.user), many=False).data
+                reference=request.GET.get('invoice_id'), is_deleted=False, user=request.user), many=False).data
         except ObjectDoesNotExist:
             return Response({'status': 'error', 'error': 'invoice record not found', 'not_found': True}, status=status.HTTP_404_NOT_FOUND)
         return Response({'invoice': invoice, 'status': 'success'}, status=status.HTTP_200_OK)
@@ -723,11 +722,7 @@ class AccountDetailView(APIView):
         return Response(
             {
                 "status": "success",
-                "data": {
-                    "account_name": account_detail.account_name,
-                    "account_number": account_detail.account_number,
-                    "bank_name": account_detail.bank_name,
-                }
+                "data": AccountDetailserializer(account_detail).data
             },
             status=status.HTTP_200_OK,
         )
