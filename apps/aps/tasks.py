@@ -13,6 +13,7 @@ from apps.partners.models import Commission, Partner, Payout, PayoutAttempt, Ref
 from apps.pay.config import get_paystack_keys
 from apps.pay.services import verify_transfer
 from apps.utils.email_sender import resend_sendmail
+from apps.utils.uuid_generator import generate_random_numbers
 from decouple import config
 from paystackapi.transfer import Transfer
 from paystackapi.paystack import Paystack
@@ -630,12 +631,16 @@ MAX_COMMISSIONS_PER_REFERRAL = 12
 
 def generate_commissions():
     """
-    Generate commissions for paid invoices.
-    Partners earn 20% of invoice amount for the
-    first 12 PAID invoices per referral.
-    Idempotent and concurrency-safe.
+    Generate commissions for PAID invoices.
+    Partners earn COMMISSION_RATE of invoice amount for the
+    first MAX_COMMISSIONS_PER_REFERRAL PAID invoices per referral.
+
+    Idempotent.
+    Concurrency-safe.
+    FK-safe with payout model.
     """
-    print("Generating Commissions")
+
+    print("Generating commissions...")
 
     referrals = (
         Referral.objects
@@ -645,31 +650,30 @@ def generate_commissions():
 
     for referral in referrals:
         with transaction.atomic():
-            # Lock referral row to prevent race conditions
+            # 🔒 Lock referral row (prevents double creation)
             referral = (
                 Referral.objects
                 .select_for_update()
                 .get(pk=referral.pk)
             )
 
-            # Count PAID commissions only
-            paid_commission_count = (
+            # ✅ Count existing commissions (invoice already paid by definition)
+            commission_count = (
                 Commission.objects
-                .filter(
-                    referral=referral,
-                    invoice__payment__is_paid=True,
-                )
+                .filter(referral=referral)
                 .count()
             )
 
-            if paid_commission_count >= MAX_COMMISSIONS_PER_REFERRAL:
+            if commission_count >= MAX_COMMISSIONS_PER_REFERRAL:
                 referral.active = False
                 referral.save(update_fields=["active"])
                 continue
 
-            remaining_slots = MAX_COMMISSIONS_PER_REFERRAL - paid_commission_count
+            remaining_slots = (
+                MAX_COMMISSIONS_PER_REFERRAL - commission_count
+            )
 
-            # First PAID invoices in chronological order
+            # ✅ Eligible PAID invoices without commission
             eligible_invoices = (
                 Invoice.objects
                 .filter(
@@ -679,15 +683,18 @@ def generate_commissions():
                 .exclude(
                     commissions__referral=referral
                 )
-                .order_by("date_time_added")
-                [:remaining_slots]
+                .order_by("date_time_added")[:remaining_slots]
             )
+
+            if not eligible_invoices:
+                continue
 
             for invoice in eligible_invoices:
                 commission_amount = (
                     invoice.amount * COMMISSION_RATE
                 ).quantize(Decimal("0.01"))
 
+                # 🔐 DB-level uniqueness guarantees idempotency
                 Commission.objects.create(
                     referral=referral,
                     invoice=invoice,
@@ -700,35 +707,36 @@ def generate_commissions():
                     f"(invoice #{invoice.id})"
                 )
 
-            # Deactivate if limit reached after creation
-            total_commissions = (
+            # 🔒 Deactivate referral if limit reached
+            final_count = (
                 Commission.objects
                 .filter(referral=referral)
                 .count()
             )
 
-            if total_commissions >= MAX_COMMISSIONS_PER_REFERRAL:
+            if final_count >= MAX_COMMISSIONS_PER_REFERRAL:
                 referral.active = False
                 referral.save(update_fields=["active"])
 
-
+                
 def generate_monthly_payouts():
     """
-    Groups all unmigrated commissions into payouts.
+    Groups all unpaid commissions into payouts.
     Does NOT mark payouts as paid.
     Safe to run multiple times.
+    FK-safe and race-condition safe.
     """
 
     partners = Partner.objects.filter(active=True)
 
     for partner in partners:
-        # Commissions not yet migrated into a payout
+        # 🔒 Lock unpaid commissions for this partner
         commissions = (
             Commission.objects
-            .select_related("referral")
+            .select_for_update()
             .filter(
                 referral__partner=partner,
-                migrated=False
+                payout__isnull=True,
             )
         )
 
@@ -748,19 +756,17 @@ def generate_monthly_payouts():
                 total_amount=total_amount,
                 paid=False,
                 paid_at=None,
+                reference=generate_random_numbers(10),
             )
 
-            payout.commissions.set(commissions)
-
-            # Mark commissions as migrated (locked into this payout)
-            commissions.update(migrated=True)
+            # ✅ FK assignment (authoritative lock)
+            commissions.update(payout=payout)
 
         print(
             f"Payout created for {partner.user.email} | "
             f"Amount: ₦{total_amount} | "
             f"Commissions: {commissions.count()}"
         )
-
 
 def paystack_headers():
     keys = get_paystack_keys()

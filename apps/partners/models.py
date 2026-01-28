@@ -3,8 +3,6 @@ from django.utils import timezone
 
 from apps.authentication.models import User
 from apps.pay.models import Invoice, Transfers
-from apps.utils.uuid_generator import generate_random_numbers
-from django.core.exceptions import ObjectDoesNotExist
 
 
 class Partner(models.Model):
@@ -27,22 +25,43 @@ class Referral(models.Model):
         return f"Referral: {self.referred_user.email} by {self.partner.user.email}"
 
 class Commission(models.Model):
-    referral = models.ForeignKey(Referral, on_delete=models.CASCADE, related_name="commissions")
-    invoice = models.ForeignKey(Invoice, on_delete=models.CASCADE, null=True, blank=True,related_name="commissions")  # link to invoice
+    referral = models.ForeignKey(
+        Referral,
+        on_delete=models.CASCADE,
+        related_name="commissions"
+    )
+
+    invoice = models.ForeignKey(
+        Invoice,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="commissions"
+    )
+
+    payout = models.ForeignKey(
+        "Payout",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="commissions"
+    )
+
     amount = models.DecimalField(max_digits=10, decimal_places=2)
     migrated = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
-    
+
     class Meta:
         constraints = [
+            # Prevent duplicate commissions per invoice
             models.UniqueConstraint(
                 fields=["referral", "invoice"],
                 name="unique_commission_per_referral_invoice",
-            )
+            ),
         ]
 
     def __str__(self):
-        return f"{self.amount} NGN for {self.referral.referred_user.email}"
+        return f"{self.amount} NGN - {self.referral.referred_user.email}"
 
 
 class Payout(models.Model):
@@ -51,9 +70,11 @@ class Payout(models.Model):
         on_delete=models.CASCADE,
         related_name="payouts"
     )
+
     transfer = models.OneToOneField(
         Transfers,
-        null=True, default=None,blank=True,
+        null=True,
+        blank=True,
         on_delete=models.CASCADE,
         related_name="payout"
     )
@@ -63,27 +84,22 @@ class Payout(models.Model):
     paid = models.BooleanField(default=False)
     paid_at = models.DateTimeField(null=True, blank=True)
 
-    reference = models.CharField(max_length=100,default='', unique=True)
+    reference = models.CharField(max_length=100, unique=True)
     transfer_code = models.CharField(max_length=100, null=True, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
 
-    commissions = models.ManyToManyField("Commission", related_name="payouts")
+    class Meta:
+        constraints = [
+            # Prevent duplicate payout references
+            models.UniqueConstraint(
+                fields=["reference"],
+                name="unique_payout_reference"
+            )
+        ]
 
     def __str__(self):
-        return f"Payout {self.reference} - {self.partner.user.email}"
-
-
-    def save(self, *args, **kwargs):
-        if not self.reference:
-            for _ in range(5):
-                reference = generate_random_numbers(10)
-                try:
-                    Invoice.objects.get(reference = reference)
-                except ObjectDoesNotExist:
-                    self.reference = reference
-                    break
-        super().save(*args, **kwargs)
+        return f"Payout {self.reference}"
 
 
 class PayoutAttempt(models.Model):
