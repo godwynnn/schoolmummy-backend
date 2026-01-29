@@ -4,4 +4,4 @@ from django.contrib import admin
 from .models import *
 
 
-admin.site.register([Partner, Referral, Commission, Payout])
+admin.site.register([Partner, Referral, Commission, Payout, PayoutAttempt])

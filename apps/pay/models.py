@@ -252,7 +252,7 @@ class Invoice(models.Model):
             self.is_used = self.is_expired
         if not self.reference:
             for _ in range(5):
-                reference = generate_random_numbers(10)
+                reference = f'SMI_{generate_random_numbers(10)}'
                 try:
                     Invoice.objects.get(reference = reference)
                 except ObjectDoesNotExist:
@@ -430,18 +430,14 @@ class Transfers(models.Model):
     )
     user=models.ForeignKey(User,on_delete=models.CASCADE,null=True,blank=True)
     amount = models.IntegerField(default=0,blank=True)
-    transfer_ref = models.CharField(max_length=100,default='', blank=True,)
-    transfer_id = models.CharField(max_length=100,default='',blank=True,)
+    reference = models.CharField(max_length=100,default='', blank=True,)
+    transfer_code = models.CharField(max_length=100,default='',blank=True,)
     date_time_added = models.DateTimeField(auto_now=True)
     is_approved = models.BooleanField(default=False)
     is_deleted = models.BooleanField(default=False)
     description = models.TextField(default='',max_length=1000,blank=True)
     currency = models.CharField(default='',max_length=10,blank=True)
     status = models.CharField(default='status',max_length=500,blank=True)
-    bank_code = models.CharField(default='',max_length=100,blank=True)
-    bank_name = models.CharField(default='',max_length=100,blank=True)
-    account_number = models.CharField(default='',blank=True,max_length=500)
-    account_name = models.CharField(default='',blank=True,max_length=500)
     recipient_code = models.CharField(max_length=200,default='',blank=True,)
     delete_reason = models.CharField(max_length=100,default='', blank=True,)
 
@@ -452,20 +448,20 @@ class Transfers(models.Model):
         db_table = 'transfers'
 
     def __str__(self):
-        return self.transfer_id + ' '+ str(self.amount)
+        return self.reference + ' '+ str(self.amount)
 
     def save(self,*args, **kwargs):
         super(Transfers,self).save( *args, **kwargs)
         self.formatted_amount = '{:,.2f}'.format(self.amount)
-        if not self.transfer_id:
+        if not self.reference:
             exist = True
             while exist:
-                transfer_id = get_random_string(50)
+                reference =f'{get_random_string(10)}' 
                 try:                
-                    Transfers.objects.get(transfer_id=transfer_id)
+                    Transfers.objects.get(reference=reference)
 
                 except ObjectDoesNotExist:
-                    self.transfer_id=transfer_id
+                    self.reference=reference
                     exist = False
                     break
         super(Transfers,self).save()

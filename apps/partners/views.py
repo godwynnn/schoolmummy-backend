@@ -10,7 +10,7 @@ from apps.account.serializers import PlanSerializer
 from .models import Partner, Referral, Commission
 from datetime import timedelta
 from apps.authentication.models import User
-
+from django.db.models import Q
 class ActivateReferralView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -100,11 +100,11 @@ class PartnerReferralsView(APIView):
     
             results.append({
                 "id": r.id,
-                "public_id": r.referred_user.public_id,
+                "full_name": User.objects.get(id=r.referred_user.id).get_full_name(),
                 "plan":plan['name'],
                 "commission_count": commission_count,
                 "amount_earned": amount_earned,
-                "status": 'active' if commission_count < 12 else 'inactive',
+                "active": r.active,
                 "created_at": r.created_at,
             })
 
@@ -120,31 +120,43 @@ class PartnerReferralsView(APIView):
 
 
 
+
 class PartnerPayoutsView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
         partner = get_object_or_404(Partner, user=request.user)
 
-        qs = partner.payouts.prefetch_related("commissions").order_by("-created_at")
+        qs = (
+            partner.payouts
+            .select_related("transfer")
+            .prefetch_related("commissions")
+            .order_by("-created_at")
+        )
+
         paginated = paginate_queryset(qs, request)
 
-        results = [
-            {
-                "id": p.id,
-                "reference": p.reference,
-                "amount": float(p.total_amount),
-                "status": p.status,
-                "created_at": p.created_at,
-            }
-            for p in paginated["items"]
-        ]
+        results = []
+        for payout in paginated["items"]:
+            transfer = payout.transfer
+
+            results.append({
+                "id": payout.id,
+                "reference": payout.reference,
+                "amount": float(payout.total_amount),
+                "status": (
+                    transfer.status
+                    if transfer
+                    else "pending"
+                ),
+                "created_at": payout.created_at,
+            })
 
         return Response({
             "count": paginated["count"],
             "page": paginated["page"],
             "page_size": paginated["page_size"],
-            "results": results
+            "results": results,
         })
 
 
@@ -152,34 +164,86 @@ class PartnerCommissionsView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        partner = get_object_or_404(Partner, user=request.user)
+        partner, _ = Partner.objects.get_or_create(user=request.user)
 
         qs = (
             Commission.objects
             .filter(referral__partner=partner)
-            .select_related("referral__referred_user", "invoice")
+            .select_related(
+                "referral__referred_user",
+                "invoice",
+                "payout__transfer",
+            )
             .order_by("-created_at")
         )
 
         paginated = paginate_queryset(qs, request)
 
-        results = [
-            {
-                "id": c.id,
-                "referral_email": c.referral.referred_user.email,
-                "invoice_id": c.invoice.id if c.invoice else None,
-                "amount": float(c.amount),
-                "status": "paid" if c.paid else "pending",
-                "created_at": c.created_at,
-            }
-            for c in paginated["items"]
-        ]
+        results = []
+        for commission in paginated["items"]:
+            payout = commission.payout
+            transfer = payout.transfer if payout else None
+
+            is_paid = bool(transfer and transfer.is_approved)
+
+            results.append({
+                "id": commission.id,
+                "full_name": User.objects.get(id=commission.referral.referred_user.id).get_full_name(),
+                "invoice_id": commission.invoice.id if commission.invoice else None,
+                "amount": float(commission.amount),
+                "status": is_paid,
+                "created_at": commission.created_at,
+            })
 
         return Response({
             "count": paginated["count"],
             "page": paginated["page"],
             "page_size": paginated["page_size"],
-            "results": results
+            "results": results,
+        })
+
+
+
+class PartnerCommissionsView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        partner, _ = Partner.objects.get_or_create(user=request.user)
+
+        qs = (
+            Commission.objects
+            .filter(referral__partner=partner)
+            .select_related(
+                "referral__referred_user",
+                "invoice",
+                "payout__transfer",  # FK-safe
+            )
+            .order_by("-created_at")
+        )
+
+        paginated = paginate_queryset(qs, request)
+
+        results = []
+        for commission in paginated["items"]:
+            payout = commission.payout
+            transfer = payout.transfer if payout else None
+
+            is_paid = bool(transfer and transfer.is_approved)
+
+            results.append({
+                "id": commission.id,
+                "full_name": User.objects.get(id=commission.referral.referred_user.id).get_full_name(),
+                "invoice_id": commission.invoice.id if commission.invoice else None,
+                "amount": float(commission.amount),
+                "status": "paid" if is_paid else "pending",
+                "created_at": commission.created_at,
+            })
+        return Response({
+            'status':"success",
+            "count": paginated["count"],
+            "page": paginated["page"],
+            "page_size": paginated["page_size"],
+            "results": results,
         })
 
 
@@ -188,20 +252,36 @@ class PartnerDashboardView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        partner = get_object_or_404(Partner, user=request.user)
+        partner, _ = Partner.objects.get_or_create(user=request.user)
 
+        # ✅ All commissions for this partner
+        commissions = (
+            Commission.objects
+            .filter(referral__partner=partner)
+            .select_related("payout__transfer")
+        )
+
+        # ✅ Total earned: only commissions linked to approved transfers
         total_earned = (
-            Commission.objects
-            .filter(referral__partner=partner, paid=True)
-            .aggregate(total=Sum("amount"))["total"] or 0
+            commissions
+            .filter(payout__transfer__is_approved=True)
+            .aggregate(total=Sum("amount"))["total"]
+            or 0
         )
 
+        # ✅ Current balance: commissions not yet in paid transfers
         current_balance = (
-            Commission.objects
-            .filter(referral__partner=partner, paid=False)
-            .aggregate(total=Sum("amount"))["total"] or 0
+            commissions
+            .filter(
+                Q(payout__isnull=True) |
+                Q(payout__transfer__isnull=True) |
+                Q(payout__transfer__is_approved=False)
+            )
+            .aggregate(total=Sum("amount"))["total"]
+            or 0
         )
 
+        # 📊 Monthly earnings (total commissions per month)
         today = timezone.now().date()
         start = partner.joined_at.date().replace(day=1)
 
@@ -213,14 +293,13 @@ class PartnerDashboardView(APIView):
             next_month = (current + timedelta(days=32)).replace(day=1)
 
             monthly_total = (
-                Commission.objects
+                commissions
                 .filter(
-                    referral__partner=partner,
-                    paid=True,
-                    created_at__date__gte=current,
-                    created_at__date__lt=next_month
+                    created_at__gte=current,
+                    created_at__lt=next_month
                 )
-                .aggregate(total=Sum("amount"))["total"] or 0
+                .aggregate(total=Sum("amount"))["total"]
+                or 0
             )
 
             months.append(current.strftime("%b %Y"))
