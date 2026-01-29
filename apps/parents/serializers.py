@@ -26,7 +26,7 @@ class ParentChildSerializer(serializers.ModelSerializer):
                                                 many=False).data if instance.child else None
         
 
-        representation['child_report']=ReportSerializer(Report.objects.filter(user=instance.child).first(),
+        representation['child_report']=ReportSerializer(Report.objects.filter(user=instance.child),many=True
                                                 ).data if instance.child else None
         
         return representation
