@@ -54,7 +54,7 @@ class CustomTokenObtainPairView(TokenObtainPairView):
             
             email = str(request.data.get("email", "")).lower().strip()
             password = str(request.data.get("password", "")).strip()
-
+        
             if not email or not password:
                 return Response(
                     {"status": "error", "error": "Email and password required"},
@@ -67,17 +67,19 @@ class CustomTokenObtainPairView(TokenObtainPairView):
                 try:
                     user = User.objects.get(is_deleted=False, username=email)
                 except ObjectDoesNotExist:
-                    return Response(
-                        {"status": "error", "error": "Invalid credentials"},
-                        status=status.HTTP_400_BAD_REQUEST,
-                    )
-
+                    try:
+                        user = User.objects.get(is_deleted=False, public_id=email)
+                    except ObjectDoesNotExist:
+                        return Response(
+                            {"status": "error", "error": "Invalid credentials"},
+                            status=status.HTTP_400_BAD_REQUEST,
+                        )
             if not user.check_password(password):
                 return Response(
                     {"status": "error", "error": "Invalid credentials"},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
-
+            request.data['email'] = user.email
             if not user.is_active:
                 return Response(
                     {
@@ -95,7 +97,6 @@ class CustomTokenObtainPairView(TokenObtainPairView):
             tokens = jwt_response.data
             access_token = tokens["access"]
             refresh_token = tokens["refresh"]
-
             # Authenticate ONCE for session usage (React app)
             authenticated_user = authenticate(
                 request,
@@ -110,6 +111,7 @@ class CustomTokenObtainPairView(TokenObtainPairView):
                     backend="django.contrib.auth.backends.ModelBackend",
                 )
 
+            print("WE got here 2")
             res = Response(
                 {
                     "status": "success",
