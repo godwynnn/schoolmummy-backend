@@ -28,9 +28,9 @@ class PlanView(APIView):
     def get(self,request):
         try:
             plan = Plan.objects.get(user=request.user, is_active = True)
+            plan = PlanSerializer(plan,many=False).data 
         except ObjectDoesNotExist:
-            plan={'name':'free'}
-        plan = PlanSerializer(plan,many=False).data
+            plan=False
         return Response({'plan':plan,'status':'success'},status=status.HTTP_200_OK)
 
 

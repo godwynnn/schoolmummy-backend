@@ -950,7 +950,7 @@ class InviteParticipantView(APIView):
             invite_email_template = 'classrooms/participant_invite_email.html'
             context = {
                 'classroom': classroom,
-                'url': f'{settings.HOST_URL}/student-area/classrooms/{classroom.id}'
+                'url': f'{settings.HOST_URL}/studentarea/classrooms/{classroom.id}'
             }
             message = render_to_string(invite_email_template, context)
             subject = "Classroom Invitation - SchoolMummy"

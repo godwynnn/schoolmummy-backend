@@ -989,7 +989,7 @@ class InviteTeacherView(APIView):
         # except ObjectDoesNotExist:
         teacher_invite = TeacherInvite.objects.get_or_create(email=email, school=school, invited_by=request.user,is_accepted=False, is_rejected=False, is_deleted=False)[0]
         invite_email_template = 'academy/teacher_invite_email.html'
-        context = {'school': school, 'url': f'{settings.HOST_URL}/teacher-workspace/school/invite/{teacher_invite.id}'}
+        context = {'school': school, 'url': f'{settings.HOST_URL}/teacherworkspace/school/invite/{teacher_invite.id}'}
         message = render_to_string(invite_email_template, context)
         subject = "School Invitation - SchoolMummy"
         threading.Thread(target=resend_sendmail, args=(subject, [email], message,)).start()
@@ -1013,7 +1013,7 @@ class InviteStudentView(APIView):
         # except ObjectDoesNotExist:
         student_invite = StudentInvite.objects.get_or_create(email=email, school=school, invited_by=request.user,is_accepted=False, is_rejected=False, is_deleted=False)[0]
         invite_email_template = 'academy/student_invite_email.html'
-        context = {'school': school, 'url': f'{settings.HOST_URL}/student-area/schools/invite/{student_invite.id}'}
+        context = {'school': school, 'url': f'{settings.HOST_URL}/studentarea/schools/invite/{student_invite.id}'}
         message = render_to_string(invite_email_template, context)
         subject = "School Invitation - SchoolMummy"
         threading.Thread(target=resend_sendmail, args=(subject, [email], message,)).start()
