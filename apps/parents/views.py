@@ -260,13 +260,17 @@ class ParentChildrenView(APIView):
                 approved=True
             ).select_related("child")
             serializer= ParentChildSerializer(children,many=True).data
+            children_reports=[]
             for data in serializer:
                 # print(data)
                 data['admission_status']=AdmissionRequestSerializer(
                                 AdmissionRequest.objects.filter(child__id=data['child']['id']).first()).data
                 
-
-            return Response({"status": "success", "data":serializer})
+            for person in children:
+                reports=Report.objects.filter(user=person.child).order_by('-generated_at')
+                children_reports.append(ReportSerializer(reports,many=True).data)
+            return Response({"status": "success", "data":serializer,
+                             'children_reports':children_reports},status=status.HTTP_200_OK)
         except ParentChild.DoesNotExist:
             return Response(
                     {"status": "error",'message':'not found','data':[]},
