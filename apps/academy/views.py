@@ -14,6 +14,7 @@ from rest_framework.views import APIView
 from rest_framework import status
 from django.core.paginator import Paginator
 from django.utils.dateparse import parse_date
+from .paginator import CustomSchoolPagination
 
 
 
@@ -1040,10 +1041,25 @@ class SchoolCampusProfileView(APIView):
 
 class AllSchoolsView(APIView):
     permission_classes = [AllowAny]
+    pagination_class = CustomSchoolPagination
 
     def get(self, request):
-        schools = SchoolSerializer(School.objects.all(), many=True).data
-        return Response({'status': 'success', 'profiles': schools}, status=status.HTTP_200_OK)
+        queryset = School.objects.all()
+        q = request.query_params.get('q')
+
+        if q:
+            queryset = queryset.filter(
+                Q(name__icontains=q)
+                # | Q(city__icontains=q)
+                # | Q(code__icontains=q)
+            )
+
+        paginator = self.pagination_class()
+        paginated_queryset = paginator.paginate_queryset(queryset, request)
+
+        serializer = SchoolSerializer(paginated_queryset, many=True)
+        return Response({'status': 'success', 
+                         'profiles': serializer.data}, status=status.HTTP_200_OK)
 
 
 class SchoolDetailView(APIView):
