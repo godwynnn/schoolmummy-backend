@@ -312,17 +312,17 @@ class RequestChildAccessView(APIView):
         child_id = request.data.get("child_id")
 
         try:
-            child = User.objects.get(public_id=child_id)
-        except User.DoesNotExist:
+            child = StudentSchoolProfile.objects.get(public_id=child_id)
+        except StudentSchoolProfile.DoesNotExist:
             return Response(
                 {"status": "error", "message": "Child not found"},
                 status=status.HTTP_404_NOT_FOUND
             )
 
         try:
-            school = School.objects.get(slug=request.data.get('school'))
+            # school = School.objects.get(slug=request.data.get('school'))
             school_class = SchoolClass.objects.get(id=request.data.get('school_class'))
-        except (School.DoesNotExist, SchoolClass.DoesNotExist):
+        except (SchoolClass.DoesNotExist):
             return Response(
                 {"status": "error", "message": "Invalid school or class"},
                 status=status.HTTP_400_BAD_REQUEST
@@ -332,7 +332,7 @@ class RequestChildAccessView(APIView):
             access_request,_=ParentAccessRequest.objects.get_or_create(
                 child=child,
                 parent=parent,
-                school=school,
+                school=child.school,
                 school_class=school_class,
                 reason=request.data.get('reason','')
             )
