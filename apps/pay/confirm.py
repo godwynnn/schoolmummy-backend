@@ -60,7 +60,6 @@ class BasePaymentConfirmView(APIView):
                 {"error": verify_result["message"]},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-
         data = verify_result["data"]
         if not self.success_check(data):
             attempt.status = "failed"
