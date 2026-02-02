@@ -1,0 +1,24 @@
+<p>Hello,</p>
+
+<p>
+  You have been invited to join
+  <strong>{{ school.name }}</strong>
+  as a member of staff.
+</p>
+
+<p>
+  <strong>Assigned role{{ roles|pluralize }}:</strong>
+  {{ roles }}
+</p>
+
+<p>
+  Please click the link below to review and respond to the invitation:
+</p>
+
+<p>
+  <a href="{{ url }}">{{ url }}</a>
+</p>
+
+<p>
+  — SchoolMummy Team
+</p>

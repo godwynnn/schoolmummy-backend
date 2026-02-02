@@ -1,9 +1,9 @@
 # academy/urls.py
 
 from .views import (
-    AcademicCycleView, AllSessionsView, AssignStudentToCampus, AssignStudentToClass, CampusesView, ClassProfileView, ClassView, ClassesView, CreateSubjectView, DepartmentView, FacultyView, InviteStudentView, MakeRevokeSchoolAdmin, RemoveClassFromSchoolView, 
+    AcademicCycleView, AllSessionsView, AssignStudentToCampus, AssignStudentToClass, CampusesView, ClassProfileView, ClassView, ClassesView, CreateSubjectView, DepartmentView, FacultyView, InviteStaffView, InviteStudentView, MakeRevokeSchoolAdmin, RemoveClassFromSchoolView, 
     RemoveSubjectFromSchoolView, SchoolAttendancesView, SchoolBrandingView, SchoolDetailView, SchoolProfileView, SchoolSlugCheckView, SchoolStudentProfilsView, SchoolTeacherCampusProfilesView, SchoolTeacherProfilesView, SchoolTestTypeView, SectionsView, AllSessionsView, CampusesView, ClassProfileView, ClassesView, CreateSubjectView, RemoveClassFromSchoolView, RemoveSubjectFromSchoolView, SectionsView, 
-    SessionView, SubjectsView, JoinRequestView, StudentView, RemoveTeacherFromSchool,
+    SessionView, StaffUpdateDeleteView, SubjectsView, JoinRequestView, StudentView, RemoveTeacherFromSchool,
     AssignTeacherToSchool, AssignTeacherToCampus, MakeAdminCampus, AssignTeacherToClass,
     AssignSubjectToTeacher, SuggestSchoolSlugView, TeacherCampusProfileView, TeacherProfessional, StudentReportsView, SchoolCampusTeachersView,
     TeacherSchoolCampusProfileView, TeacherClassProfileView, ReportPinView,
@@ -64,6 +64,8 @@ urlpatterns = [
     path('dashboard',DashboardView.as_view(), name="dashboard"),
     path('invite-teacher',InviteTeacherView.as_view()),
     path('invite-student',InviteStudentView.as_view()),
+    path('staffs/invite',InviteStaffView.as_view()),
+    path('staffs/update',StaffUpdateDeleteView.as_view()),
     path('school-campus-profile',SchoolCampusProfileView.as_view(), name="school-campus-profile"),
     path('all-schools',AllSchoolsView.as_view(), name="all-schools"),
     path('school/<str:id>',SchoolDetailView.as_view(), name="school-detail"),

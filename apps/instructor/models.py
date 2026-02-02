@@ -51,7 +51,7 @@ class TeacherCampusProfile(models.Model):
         editable=False,
     )    
     user = models.ForeignKey(User, models.CASCADE, default=None, blank=True, null=True)
-    school = models.ForeignKey(School,models.CASCADE,null=True, default=None, blank=True, related_name='teacher_campus_profiles')
+    school_profile = models.ForeignKey(TeacherSchoolProfile,models.CASCADE,null=True, default=None, blank=True, related_name='campus_profile')
     date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
     section = models.ForeignKey(Section, on_delete=models.SET_NULL,null=True, default=None)
     campus = models.ForeignKey(Campus,models.CASCADE,null=True, blank=True, default=None)

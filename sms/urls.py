@@ -37,6 +37,7 @@ urlpatterns = [
     path('attendance/',include('apps.attendance.urls')),
     path('cbt/',include('apps.cbt.urls')),
     path('ai/',include('apps.ai.urls')),
+    path('staffs/',include('apps.staff.urls')),
     path('parent/',include('apps.parents.urls')),
     re_path(r'^oauth/', include('drf_social_oauth2.urls', namespace='drf'))
 

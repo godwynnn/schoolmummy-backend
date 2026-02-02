@@ -1,0 +1,9 @@
+<p>Hello {{ admin.get_full_name|default:admin.email }},</p>
+
+<p>
+  {{ staff.get_full_name|default:staff.email }}
+  has declined the staff invitation for
+  <strong>{{ school.name }}</strong>.
+</p>
+
+<p>— SchoolMummy</p>
