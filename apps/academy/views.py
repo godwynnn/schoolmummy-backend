@@ -1050,7 +1050,7 @@ class AllSchoolsView(APIView):
         if q:
             queryset = queryset.filter(
                 Q(name__icontains=q)
-                # | Q(city__icontains=q)
+                | Q(motto__icontains=q)
                 # | Q(code__icontains=q)
             )
 
