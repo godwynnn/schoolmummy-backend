@@ -312,29 +312,29 @@ class RequestChildAccessView(APIView):
         child_id = request.data.get("child_id")
 
         try:
-            child = StudentSchoolProfile.objects.get(public_id=child_id)
+            student_school = StudentSchoolProfile.objects.get(sidn=child_id)
         except StudentSchoolProfile.DoesNotExist:
             return Response(
                 {"status": "error", "message": "Child not found"},
                 status=status.HTTP_404_NOT_FOUND
             )
 
-        try:
-            # school = School.objects.get(slug=request.data.get('school'))
-            school_class = SchoolClass.objects.get(id=request.data.get('school_class'))
-        except (SchoolClass.DoesNotExist):
-            return Response(
-                {"status": "error", "message": "Invalid school or class"},
-                status=status.HTTP_400_BAD_REQUEST
-            )
+        # try:
+        #     # school = School.objects.get(slug=request.data.get('school'))
+        #     school_class = SchoolClass.objects.get(id=request.data.get('school_class'))
+        # except (SchoolClass.DoesNotExist):
+        #     return Response(
+        #         {"status": "error", "message": "Invalid school or class"},
+        #         status=status.HTTP_400_BAD_REQUEST
+        #     )
 
         try:
             access_request,_=ParentAccessRequest.objects.get_or_create(
-                child=child,
+                child=student_school.user,
                 parent=parent,
-                school=child.school,
-                school_class=school_class,
-                reason=request.data.get('reason','')
+                school=student_school.school,
+                student_school=student_school,
+                defaults={'reason': request.data.get('reason','')}
             )
             serializer = ParentAccessRequestSerializer(access_request).data
             

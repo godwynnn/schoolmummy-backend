@@ -88,6 +88,7 @@ class ParentAccessRequestSerializer(serializers.ModelSerializer):
         representation['school']=SchoolSerializer(instance.school).data if instance.school else None
 
         representation['school_class']=SchoolClassSerializer(instance.school_class).data if instance.school_class else None
+        representation['student_school']=StudentSchoolProfileSerializer(instance.student_school).data if instance.student_school else None
         
 
         return representation
