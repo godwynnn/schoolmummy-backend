@@ -177,7 +177,7 @@ class RespondToJob(APIView):
                 context = {}
                 context['teacher'] = application.user        
                 context['school'] = school        
-                context['url'] = f'{settings.HOST_URL}/teacher-workspace/schools/{school.pk}'
+                context['url'] = f'{settings.HOST_URL}/teacherworkspace/schools/{school.pk}'
                 message = render_to_string(application_accepted_email_template,context)
                 subject= "Application Accepted - SchoolMummy"
                 application.is_accepted = True

@@ -198,6 +198,44 @@ def start_scheduler():
             max_instances=1,
             coalesce=True,
         )
+        
+        # 🔹 Generate commissions (DAILY)
+        scheduler.add_job(
+            generate_commissions,
+            trigger="cron",
+            hour=1,
+            minute=0,
+            id="generate_commissions_prod",
+            replace_existing=True,
+            max_instances=1,
+            coalesce=True,
+        )
+
+        # 🔹 Generate monthly payouts (24th)
+        scheduler.add_job(
+            generate_monthly_payouts,
+            trigger="cron",
+            day=24,
+            hour=2,
+            minute=0,
+            id="generate_monthly_payouts_prod",
+            replace_existing=True,
+            max_instances=1,
+            coalesce=True,
+        )
+
+        # 🔹 Execute payouts (25th)
+        scheduler.add_job(
+            execute_pending_payouts,
+            trigger="cron",
+            day=25,
+            hour=2,
+            minute=0,
+            id="execute_pending_payouts_prod",
+            replace_existing=True,
+            max_instances=1,
+            coalesce=True,
+        )
 
         # 🔹 Welcome emails remain interval-based
         scheduler.add_job(

@@ -555,8 +555,8 @@ class BrandingSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
-        representation['logo'] = MediaAssetSerializer(instance.logo).data
-        representation['hero_image'] = MediaAssetSerializer(instance.hero_image).data
-        representation['facilities'] = MediaAssetSerializer(instance.facilities, many=True).data
-        representation['gallery'] = MediaAssetSerializer(instance.gallery, many=True).data
+        representation['logo'] = MediaAssetSerializer(instance.logo).data  if instance.logo else False
+        representation['hero_image'] = MediaAssetSerializer(instance.hero_image).data if instance.hero_image else False
+        representation['facilities'] = MediaAssetSerializer(instance.facilities, many=True).data  if instance.facilities else False
+        representation['gallery'] = MediaAssetSerializer(instance.gallery, many=True).data  if instance.gallery else False
         return representation
