@@ -122,6 +122,12 @@ def get_all_school_profiles(request):
             Q(user=request.user)
             |
             Q(
+               staff__user=request.user,
+                staff__roles__code="ADMIN",
+                staff__is_active=True,
+            )
+            |
+            Q(
                 teacher_school_profiles__user=request.user,
                 teacher_school_profiles__is_deleted=False,
                 teacher_school_profiles__is_admin=True,
@@ -569,12 +575,10 @@ class AssignStudentToClass(APIView):
             student_school_profile.save()
         except ObjectDoesNotExist:
             return Response({'status': 'error', 'error': 'student Profile not found for this school'}, status=status.HTTP_404_NOT_FOUND)
-        try:
-            student_class_profile,_ = StudentClassProfile.objects.get_or_create(user=student_school_profile.user, school=student_school_profile.school,is_current=True, is_deleted=False)
-            student_class_profile.school_class = school_class
-            student_class_profile.save()
-        except ObjectDoesNotExist:
-            return Response({'status': 'error', 'error': 'No class profile for this student'}, status=status.HTTP_404_NOT_FOUND)
+        student_class_profile,_ = StudentClassProfile.objects.get_or_create(user=student_school_profile.user, school=student_school_profile.school,is_current=True, is_deleted=False)
+        student_class_profile.school_class = school_class
+        student_class_profile.save()
+
 
         school = SchoolSerializer(student_class_profile.school).data
         return Response({'status': 'success', 'profile': school})
@@ -1448,7 +1452,9 @@ class SchoolsView(APIView):
         serializer = SchoolSerializer(data=request.data, partial = True)
         if serializer.is_valid():
             school = serializer.save(user=request.user)
-            TeacherSchoolProfile.objects.create(school=school, user=request.user)
+            admin_role, _ = Role.objects.get_or_create(code = 'ADMIN')
+            staff = Staff.objects.create(school=school, user=request.user)
+            staff.roles.set([admin_role])
             return Response({'status': 'success', 'school': SchoolSerializer(school).data, 'profiles': get_all_school_profiles(request)}, status=status.HTTP_200_OK)
         return Response({'status': 'error', 'error': str(serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
 
