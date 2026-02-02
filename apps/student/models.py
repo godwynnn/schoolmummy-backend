@@ -1,15 +1,22 @@
 from datetime import datetime
 import random
 from django.core.exceptions import ObjectDoesNotExist
-from django.db import models
+from django.db import models,IntegrityError
 from apps.academy.models import AcademicCycle, Department, School, Session, SchoolClass, Subject,Campus
 from apps.authentication.models import Profile, User
 from apps.classrooms.models import Classroom
 from apps.pay.models import Payment
 from apps.utils.files import upload_student_files
 from apps.utils.uuid_generator import generate_custom_id
+import secrets
+import string
 
 
+
+def generate_public_id():
+    """Generate a random alphanumeric ID of specified length."""
+    characters = string.digits
+    return ''.join(secrets.choice(characters) for _ in range(10))
 
 class Student(models.Model):
     id = models.CharField(
@@ -86,6 +93,11 @@ class StudentSchoolProfile(models.Model):
         default=generate_custom_id,
         editable=False,
     )
+    public_id =  models.CharField(
+        max_length=50,
+        default= '',
+        blank=True,
+    )
     user = models.ForeignKey(User, models.CASCADE, default='',)
     school = models.ForeignKey(School,models.CASCADE,null=True, default=None, blank=True,)
     date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)
@@ -112,9 +124,22 @@ class StudentSchoolProfile(models.Model):
 
     def __str__(self):
         try:
-            return f"{self.student.user.first_name} {self.school.name}"
+            return f"{self.user.first_name} {self.school.name}"
         except Exception:
             return str(self.id)
+        
+    def save(self, *args, **kwargs):
+        if self.public_id:
+            return super().save(*args, **kwargs)
+
+        for _ in range(5):
+            self.public_id = generate_public_id()
+            try:
+                return super().save(*args, **kwargs)
+            except IntegrityError:
+                self.public_id = None
+
+        raise RuntimeError("Failed to generate unique public_id")
 
     # def save(self,*args,**kwargs):
     #     try:

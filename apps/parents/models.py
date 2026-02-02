@@ -1,6 +1,7 @@
 from django.db import models
 from apps.authentication.models import User
 from apps.academy.models import School,SchoolClass
+from apps.student.models import StudentSchoolProfile
 from apps.utils.uuid_generator import generate_custom_id
 
 # Create your models here.
@@ -91,7 +92,9 @@ class ParentAccessRequest(models.Model):
     parent = models.ForeignKey(User, on_delete=models.CASCADE,related_name='parent_access')
     child = models.ForeignKey(User, on_delete=models.CASCADE,related_name='child_access')
     school_class = models.ForeignKey(SchoolClass, on_delete=models.CASCADE,null=True,blank=True)
-    school = models.ForeignKey(School, on_delete=models.CASCADE,null=True)
+    student_school = models.ForeignKey(StudentSchoolProfile, on_delete=models.CASCADE,null=True,blank=True)
+    school = models.ForeignKey(School, on_delete=models.CASCADE,null=True,blank=True)
+
 
     status = models.CharField(
         max_length=20,
