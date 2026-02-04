@@ -18,7 +18,7 @@ class Status(models.Model):
     date_time_modified = models.DateTimeField(auto_now=True)
     liked_by = models.ManyToManyField(User,default='',blank=True, related_name='status_liked_by')
     viewed_by = models.ManyToManyField(User,default='',blank=True,related_name='status_viewed_by')
-
+    views = models.PositiveIntegerField(default=0)
     class Meta:
         db_table = 'statuses'
     
@@ -78,6 +78,8 @@ class Comment(models.Model):
     date_time_modified = models.DateTimeField(auto_now=True)
     liked_by = models.ManyToManyField(User,default='',blank=True, related_name='liked_by')
     viewed_by = models.ManyToManyField(User,default='',blank=True,related_name='viewed_by')
+    views = models.PositiveIntegerField(default=0)
+
     class Meta:
         db_table = 'comments'
 
