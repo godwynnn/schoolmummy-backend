@@ -61,6 +61,7 @@ class ProfessionalProfile(models.Model):
     subjects = models.ManyToManyField(Subject,default='',blank=True) 
     about = models.TextField(max_length=1000,default='',blank=True) 
     username = models.CharField(max_length=100,default='',blank=True) 
+    hourly_rate=models.IntegerField(default=0,null=True,blank=True)
     is_deleted = models.BooleanField(default=False) 
     is_visible = models.BooleanField(default=False) 
     
