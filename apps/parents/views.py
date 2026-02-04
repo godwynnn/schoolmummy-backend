@@ -5,7 +5,7 @@ from rest_framework.permissions import IsAuthenticated
 
 from .models import *
 from .serializers import *
-from apps.authentication.models import User,Address
+from apps.authentication.models import Address
 from apps.authentication.serializers import UserSerializer
 from apps.academy.models import *
 from apps.student.models import *
@@ -13,7 +13,6 @@ import random
 from rest_framework import status
 from apps.utils.email_sender import resend_sendmail
 import threading
-from rest_framework_simplejwt.authentication import JWTAuthentication
 
 
 
@@ -57,10 +56,9 @@ class ParentCreateChildView(APIView):
         if data['reside'] is not True:
             address=Address.objects.create(
                 user=child,
-                country=data['countryData'].get('name',None),
-                state=data['stateData'].get('name',None),
-                city=data['cityData'].get('name',None),
-                description=data['description'],
+                country=data['countryData'],
+                state=data['stateData'],
+                city=data['cityData'],
             )
         else:
             parent_address = getattr(parent, "user_address", None)

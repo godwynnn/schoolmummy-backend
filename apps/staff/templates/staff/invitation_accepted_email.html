@@ -1,0 +1,13 @@
+<p>Hello {{ admin.get_full_name|default:admin.email }},</p>
+
+<p>
+  {{ staff.get_full_name|default:staff.email }}
+  has accepted the staff invitation for
+  <strong>{{ school.name }}</strong>.
+</p>
+
+<p>
+  They are now active on your school dashboard.
+</p>
+
+<p>SchoolMummy Team</p>

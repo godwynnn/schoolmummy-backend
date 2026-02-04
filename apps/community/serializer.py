@@ -11,15 +11,15 @@ class StatusSerializer(serializers.ModelSerializer):
 
 
     def to_representation(self, instance):
-        representation = super().to_representation(instance)
-        representation['user'] = UserSerializer(instance.user,many=False).data
+        data = super().to_representation(instance)
+        data['user'] = UserSerializer(instance.user,many=False).data
         comments =Comment.objects.filter(status=instance)
         replies_count = 0
         for comment in comments:
             replies_count += Reply.objects.filter(comment=comment).count()
-        representation['comments_count'] = comments.count() + replies_count
-        representation['comments'] =CommentSerializer(comments, many = True).data
-        return representation
+        data['comments_count'] = comments.count() + replies_count
+        data['comments'] =CommentSerializer(comments, many = True).data
+        return data
 
 
 class SpaceSerializer(serializers.ModelSerializer):
@@ -28,9 +28,9 @@ class SpaceSerializer(serializers.ModelSerializer):
         fields = '__all__'
         
     def to_representation(self, instance):
-        representation = super().to_representation(instance)
-        representation['statuses'] = StatusSerializer(instance.statuses,many=True).data
-        return representation
+        data = super().to_representation(instance)
+        data['statuses'] = StatusSerializer(instance.statuses,many=True).data
+        return data
     
 
 class ReplySerializer(serializers.ModelSerializer):
@@ -39,10 +39,10 @@ class ReplySerializer(serializers.ModelSerializer):
         fields = '__all__'
         
     def to_representation(self, instance):
-        representation = super().to_representation(instance)
-        representation['user'] = UserSerializer(instance.user,many=False).data
+        data = super().to_representation(instance)
+        data['user'] = UserSerializer(instance.user,many=False).data
 
-        return representation
+        return data
     
 
 class CommentSerializer(serializers.ModelSerializer):
@@ -51,11 +51,11 @@ class CommentSerializer(serializers.ModelSerializer):
         fields = '__all__'
         
     def to_representation(self, instance):
-        representation = super().to_representation(instance)
-        representation['replies'] = ReplySerializer(Reply.objects.filter(comment=instance),many=True).data
-        representation['user'] = UserSerializer(instance.user,many=False).data
+        data = super().to_representation(instance)
+        data['replies'] = ReplySerializer(Reply.objects.filter(comment=instance),many=True).data
+        data['user'] = UserSerializer(instance.user,many=False).data
 
-        return representation
+        return data
 
 
 

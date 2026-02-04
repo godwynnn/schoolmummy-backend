@@ -570,7 +570,7 @@ class InviteTeacherView(APIView):
             school_id = request.data['school_id']
             campus_id = request.data['campus_id']
             campus_profile = TeacherCampusProfile.objects.get(
-                user=request.user, school=school_id, campus=campus_id, is_admin=True, is_deleted=False)
+                user=request.user, school_profile__school=school_id, campus=campus_id, is_admin=True, is_deleted=False)
             school = campus_profile.school
         except ObjectDoesNotExist:
             return Response({'status': 'error', 'error': 'School not found'}, status=status.HTTP_404_NOT_FOUND)
@@ -748,7 +748,7 @@ class AssignTeacherToClass(APIView):
                 return Response({'status': 'error', 'error': 'Teacher Profile not found for this teacher'})
             try:
                 teacher_campus_profile = TeacherCampusProfile.objects.get(
-                    teacher=teacher_school_profile.user, school=school_id, campus=campus_id, is_deleted=False)
+                   school_profile = teacher_school_profile, campus=campus_id, is_deleted=False)
             except ObjectDoesNotExist:
                 return Response({'status': 'error', 'error': 'Campus Profile not found for this teacher'})
         except Exception as e:
@@ -776,7 +776,7 @@ class AssignSubjectToTeacher(APIView):
         school_id = request.data['school_id']
         try:
             campus_profile = TeacherCampusProfile.objects.get(
-                user=request.user, school=school_id, campus=campus_id, is_admin=True, is_deleted=False)
+                user=request.user, school_profile__school=school_id, campus=campus_id, is_admin=True, is_deleted=False)
         except ObjectDoesNotExist:
             return Response({'status': 'error', 'error': 'Sorry! You cannot perform this action'}, status=status.HTTP_403_FORBIDDEN)
         try:
@@ -789,7 +789,7 @@ class AssignSubjectToTeacher(APIView):
                 return Response({'status': 'error', 'error': 'Teacher Profile not found for this teacher'}, status=status.HTTP_404_NOT_FOUND)
             try:
                 teacher_campus_profile = TeacherCampusProfile.objects.get(
-                    teacher=teacher_school_profile.user, school=school_id, campus=campus_id, is_deleted=False)
+                    school_profile = teacher_school_profile, campus=campus_id, is_deleted=False)
             except ObjectDoesNotExist:
                 return Response({'status': 'error', 'error': 'Campus Profile not found for this teacher'}, status=status.HTTP_404_NOT_FOUND)
         except Exception as e:
@@ -816,7 +816,7 @@ class RemoveTeacherFromSchool(APIView):
         teacher_id = request.data['teacher_id']
         try:
             campus_profile = TeacherCampusProfile.objects.get(
-                user=request.user, school=school_id, campus=campus_id, is_admin=True, is_deleted=False)
+                user=request.user, school_profile__school=school_id, campus=campus_id, is_admin=True, is_deleted=False)
         except ObjectDoesNotExist:
             return Response({'status': 'error', 'error': 'Sorry! You cannot perform this action'}, status=status.HTTP_403_FORBIDDEN)
         teacher = Teacher.objects.get(id=teacher_id)
@@ -908,7 +908,7 @@ class TeacherSchoolCampusProfile(APIView):
             campus = Campus.objects.get(
                 id=request.GET.get('campus_id'), school=school)
             teacher_campus_profile = TeacherCampusProfile.objects.get(
-                campus=campus, is_deleted=False, school=school, user=request.user)
+                campus=campus, is_deleted=False, school_profile__school=school, user=request.user)
             serialized_teacher_campus_profile = TeacherCampusProfileSerializer(
                 teacher_campus_profile).data
             teacher_school_profile = TeacherSchoolProfile.objects.get(

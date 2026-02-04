@@ -122,11 +122,16 @@ class View(APIView):
             elif content_type == 'comment':
                 content_id = request.data['content_id']
                 content_instance = Comment.objects.get(id=content_id, status=status_id)
-
-            if request.user in content_instance.viewed_by.all():
-                pass
+            if request.user.is_authenticated:
+                if request.user in content_instance.viewed_by.all():
+                    pass
+                else:
+                    content_instance.viewed_by.add(request.user)
+                    content_instance.views +=1
+                    content_instance.save()
             else:
-                content_instance.viewed_by.add(request.user)
+                content_instance.views +=1
+                content_instance.save()
 
             return Response({'status':'success'},status=status.HTTP_200_OK)
         except Exception as e:

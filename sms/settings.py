@@ -131,6 +131,7 @@ INSTALLED_APPS = [
     'apps.ai',
     'apps.cbt',
     'apps.parents',
+    'apps.staff',
     "django_apscheduler",
     'django_cleanup.apps.CleanupConfig',
     'django.contrib.humanize',
