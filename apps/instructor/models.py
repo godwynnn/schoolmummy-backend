@@ -157,7 +157,6 @@ class JoinRequest(models.Model):
     #     super(JoinRequest,self).save()
 
 
-
 class TeacherInvoice(models.Model):
 
     STATUS_PENDING = "pending"
@@ -214,8 +213,97 @@ class TeacherInvoice(models.Model):
 
     is_sent = models.BooleanField(default=False)
     sent_at = models.DateTimeField(null=True, blank=True)
-
+    amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     date_time_created = models.DateTimeField(default=timezone.now)
 
     def __str__(self):
         return f"{self.id} | {self.teacher} → {self.parent} | {self.status}"
+
+
+
+
+class TeacherService(models.Model):
+
+    STATUS_PENDING = "pending"
+    STATUS_ACCEPTED = "accepted"
+    STATUS_REJECTED = "rejected"
+    STATUS_COMPLETED = "completed"
+    STATUS_CANCELLED = "cancelled"
+
+    STATUS_CHOICES = (
+        (STATUS_PENDING, "Pending"),
+        (STATUS_ACCEPTED, "Accepted"),
+        (STATUS_REJECTED, "Rejected"),
+        (STATUS_COMPLETED, "Completed"),
+        (STATUS_CANCELLED, "Cancelled"),
+    )
+
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False
+    )
+
+    # Who is involved
+    teacher = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="service_requests"
+    )
+
+    parent = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="requested_services"
+    )
+
+    # Child info
+    child = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="child_service"
+    )
+
+
+    # Service details
+    subject = models.CharField(max_length=100)
+    description = models.TextField(blank=True, null=True)
+    
+    requested_start_date = models.DateField(null=True, blank=True)
+    requested_end_date = models.DateField(null=True, blank=True)
+
+    sessions_per_week = models.PositiveIntegerField(default=1)
+    session_duration_minutes = models.PositiveIntegerField(default=60)
+
+    # Financial (optional — used before invoice creation)
+    proposed_rate = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        help_text="Proposed rate per session"
+    )
+
+    status = models.CharField(
+        max_length=15,
+        choices=STATUS_CHOICES,
+        default=STATUS_PENDING
+    )
+
+    # Linking later
+    teacher_invoice = models.OneToOneField(
+        TeacherInvoice,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="service"
+    )
+
+    date_time_created = models.DateTimeField(default=timezone.now)
+    date_time_updated = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.subject} | {self.child} | {self.status}"
+
+
