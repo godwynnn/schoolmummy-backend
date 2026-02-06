@@ -2,6 +2,8 @@ from django.db import models
 from apps.academy.models import Campus, SchoolClass, School,Section, Subject
 from apps.authentication.models import User
 from apps.utils.uuid_generator import generate_custom_id
+from apps.pay.models import Invoice
+from django.utils import timezone
 
 # Create your models here.
 
@@ -153,3 +155,67 @@ class JoinRequest(models.Model):
     # def delete(self,*args,**kwargs):
     #     self.is_deleted = True
     #     super(JoinRequest,self).save()
+
+
+
+class TeacherInvoice(models.Model):
+
+    STATUS_PENDING = "pending"
+    STATUS_SUCCESS = "success"
+    STATUS_FAILED = "failed"
+
+    STATUS_CHOICES = (
+        (STATUS_PENDING, "Pending"),
+        (STATUS_SUCCESS, "Success"),
+        (STATUS_FAILED, "Failed"),
+    )
+
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False
+    )
+
+    invoice = models.OneToOneField(
+        Invoice,
+        on_delete=models.CASCADE,
+        related_name="teacher_invoice"
+    )
+
+    teacher = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="teacher_invoices"
+    )
+
+    parent = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="parent_invoices"
+    )
+
+    student_name = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True
+    )
+
+    description = models.CharField(
+        max_length=255,
+        default="Tuition Fee"
+    )
+
+    status = models.CharField(
+        max_length=10,
+        choices=STATUS_CHOICES,
+        default=STATUS_PENDING
+    )
+
+    is_sent = models.BooleanField(default=False)
+    sent_at = models.DateTimeField(null=True, blank=True)
+
+    date_time_created = models.DateTimeField(default=timezone.now)
+
+    def __str__(self):
+        return f"{self.id} | {self.teacher} → {self.parent} | {self.status}"

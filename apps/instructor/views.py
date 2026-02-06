@@ -33,6 +33,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.core.paginator import Paginator
 from django.utils.dateparse import parse_date
+from apps.account.models import ProfessionalProfile
 
 class CustomLoginRequiredMixin(LoginRequiredMixin):
     redirect_field_name = 'go_to'
@@ -2115,3 +2116,7 @@ class ClassAttendancesView(APIView):
         }, status=status.HTTP_200_OK)
 
        
+
+class EarningsView(APIView):
+    def get(self,request):
+        pass

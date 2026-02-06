@@ -377,14 +377,14 @@ class AllParentChildAccessRequests(APIView):
             access_requests = ParentAccessRequest.objects.filter(
                 school__id=id
             )
-            print(access_requests)
+            # print(access_requests)
 
             if req_status and req_status != "all":
                 access_requests = access_requests.filter(status=req_status)
 
             if req_class and req_class != "all":
                 access_requests = access_requests.filter(
-                    school_class__name=str(req_class).strip()
+                    student_school__school_class__name=str(req_class).strip()
                 )
 
             access_requests = access_requests.order_by("-created_at")
