@@ -978,8 +978,12 @@ class RevisionView(APIView):
             )
 
             return Response({
-                'data':RevisionSerializer(revision).data
-            })
+                'data':RevisionSerializer(revision).data,
+                'status':'success'
+            },status=status.HTTP_200_OK)
+        else:
+          return Response({'error': 'question field can\'t be empty',
+                             }, status=status.HTTP_400_BAD_REQUEST)  
 
 
 class RevisionDetailView(APIView):
