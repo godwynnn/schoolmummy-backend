@@ -24,5 +24,7 @@ urlpatterns=[
     path('school/class/tests', SchoolClassTestsView.as_view()),
     path('organization/competition', OrganizationTestView.as_view()),
     path('classroom/tests', ClassroomTestsView.as_view()),
+    path('revision', RevisionView.as_view()),
+    path('revision/<str:id>', RevisionDetailView.as_view()),
 
 ]

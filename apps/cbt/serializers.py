@@ -60,3 +60,23 @@ class MockTestSerializer(serializers.ModelSerializer):
             "is_submitted",
         ]
         read_only_fields = ["id", "date_created", "score"]
+
+
+
+
+class RevisionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Revision
+        fields = [
+            "id",
+            "user",
+            "title",
+            "prompt",
+            "response",
+            "date_time_created",
+            "date_time_updated",
+            "answer",
+            "introduction",
+            'image',
+        ]
+        read_only_fields = ("id", "date_time_created", "date_time_updated")

@@ -143,6 +143,13 @@ class Assist(BaseModel):
     options: list[str]
 
 
+class AIRevision(BaseModel):
+    title:str
+    answer:str
+    introduction:str
+    image:str
+
+
 # -------------------------------------------------------------------
 # GEMINI HELPERS
 # -------------------------------------------------------------------
@@ -252,6 +259,33 @@ def ai_assistance(prompt: str, user) -> Tuple[dict, str]:
 
     data = json.loads(response.text)
     return data, response.text
+
+
+def generate_revision(prompt: str, user)-> Tuple[dict, str]:
+    response = client.models.generate_content(
+        model="gemini-2.5-flash",
+        contents=prompt,
+        config={
+            "response_mime_type": "application/json",
+            "response_schema": AIRevision,
+        },
+    )
+
+    usage = response.usage_metadata
+    # print(usage)
+
+    record_token_usage(
+        user=user,
+        provider="gemini",
+        model="gemini-2.5-flash",
+        prompt_tokens=usage.prompt_token_count,
+        completion_tokens=usage.candidates_token_count,
+        metadata={"feature": "analytics_report"},
+    )
+
+    data = json.loads(response.text)
+    return data, response.text
+
 
 
 # -------------------------------------------------------------------

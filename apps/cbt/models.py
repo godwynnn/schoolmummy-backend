@@ -161,3 +161,38 @@ class MockTest(models.Model):
         return f"MockTest #{self.id} - {self.user}"
     
     
+
+class Revision(models.Model):
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False
+    )
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="revisions"
+    )
+
+    title = models.CharField(max_length=150)
+
+    prompt = models.TextField(
+        help_text="Question or prompt submitted by the student"
+    )
+
+    answer = models.TextField(
+        help_text="AI or teacher-generated revision response",
+        null=True,blank=True
+        
+    )
+    response=models.JSONField(default=dict,null=True,blank=True)
+    introduction=models.CharField(max_length=500,null=True,blank=True)
+    image=models.URLField(null=True,blank=True)
+
+    date_time_created = models.DateTimeField(default=timezone.now)
+    date_time_updated = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.title} - {self.user}"

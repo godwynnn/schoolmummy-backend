@@ -932,3 +932,69 @@ class ClassroomTestsView(APIView):
                 'error': f"Test not found",
                 'status': 'error'
             }, status=status.HTTP_404_NOT_FOUND)
+
+
+class RevisionView(APIView):
+    permission_classes = ([IsAuthenticated])
+    def get(self,request):
+        try:
+            revisions = Revision.objects.filter(user=request.user)
+            return Response({
+                'data': RevisionSerializer(revisions, many=True).data,
+                # 'quota':{'today':revisions.filter(date_created__date = timezone.now().date()).count()},
+                'status': 'success'
+            }, status=status.HTTP_200_OK)
+
+        except Exception as e:
+            return Response({'error': f'error occured at {e}'
+                             }, status=status.HTTP_400_BAD_REQUEST)
+    def post(self,request):
+
+        question = request.data.get('question',None)
+
+        if question is not None:
+            prompt=f"""
+                {question}
+                Rules:
+                    -Answer must be not more than 1000 words,
+                    -title should be brief,catchy and relate with the topic of discuss no more than 15 words
+                    -With calculations where necessary
+                    -A brief introduction not more that 30 words
+                    -Image must be a url path related to the topic of discuss from pinterest or pexels
+                    """
+            response,raw_response = generate_revision(prompt, request.user)
+            # print(response)
+
+            revision=Revision.objects.create(
+               answer=response['answer'],
+               response=raw_response,
+               user=request.user,
+               title=str(response['title']).capitalize(),
+               image=response['image'],
+               introduction=response['introduction'],
+               prompt=question
+
+
+            )
+
+            return Response({
+                'data':RevisionSerializer(revision).data
+            })
+
+
+class RevisionDetailView(APIView):
+    def get(self, request, id):
+        try:
+            tests = Revision.objects.get(user=request.user, id=id)
+            return Response({
+                'data': RevisionSerializer(tests, many=False).data,
+                'status': 'success'
+            }, status=status.HTTP_200_OK)
+
+        except ObjectDoesNotExist:
+            return Response({'error': f'No data'
+                             }, status=status.HTTP_404_NOT_FOUND)
+
+        except Exception as e:
+            return Response({'error': f'error occured at {e}'
+                             }, status=status.HTTP_400_BAD_REQUEST)
