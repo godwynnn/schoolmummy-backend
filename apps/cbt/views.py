@@ -690,17 +690,22 @@ class MockTestView(APIView):
 
     def post(self, request):
         try:
-            prompt = f"""generate {request.data.get('numQuestions', 1)} question {request.data.get('description')},
-            attach calculation where necessary, also make a brief explantion for the questions answer with less than 300 words
+            prompt = f"""generate {request.data.get('numQuestions', 1)} question {request.data.get('description')}, also make a brief explantion for the questions answer with less than 300 words
+            
+            Rules:
+             -title should be brief,catchy and relate with the topic of discuss no more than 15 words
+             -With calculations where necessary
             """
             response = generate_from_prompt(prompt, request.user)
             questions = []
             for item in response:
                 questions.append(item)
+            
             data = MockTest.objects.create(
                 user=request.user,
                 duration=len(questions)*60,
-                questions=questions,
+                # questions=questions,
+                # title=str(questions['title']).capitalize(),
                 prompt = request.data.get('description')
             )
 

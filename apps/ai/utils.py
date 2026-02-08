@@ -107,6 +107,7 @@ def estimate_tokens(text: str) -> int:
 # -------------------------------------------------------------------
 
 class Quiz(BaseModel):
+    title:str
     question: str
     options: list[str]
     answer: str
