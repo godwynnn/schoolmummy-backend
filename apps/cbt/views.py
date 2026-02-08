@@ -956,11 +956,12 @@ class RevisionView(APIView):
             prompt=f"""
                 {question}
                 Rules:
-                    -Answer must be not more than 1000 words,
-                    -title should be brief,catchy and relate with the topic of discuss no more than 15 words
-                    -With calculations where necessary
+                    -Answer must be not more than 1000 words. Format paragraphs and new lines properly,
+                    -title might remain the same as prompted if there is no need to rephrase or make it brief
+                    -title rephrasing or adjustment is only necessary if prompt is not sufficient for a good title
+                    -If title must be different from prompt, it should be brief and relate with the topic of discuss no more than 15 words. Do not hallucinate
+                    -With calculation examples where necessary
                     -A brief introduction not more that 30 words
-                    -Image must be a url path related to the topic of discuss from pinterest or pexels
                     """
             response,raw_response = generate_revision(prompt, request.user)
             # print(response)
