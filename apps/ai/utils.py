@@ -147,7 +147,7 @@ class AIRevision(BaseModel):
     title:str
     answer:str
     introduction:str
-    image:str
+    # image:str
 
 
 # -------------------------------------------------------------------
