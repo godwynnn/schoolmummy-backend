@@ -977,7 +977,6 @@ class RevisionView(APIView):
                response=raw_response,
                user=request.user,
                title=str(response['title']).capitalize(),
-               image=response['image'],
                introduction=response['introduction'],
                prompt=question
 
