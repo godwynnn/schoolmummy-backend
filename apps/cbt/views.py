@@ -693,22 +693,21 @@ class MockTestView(APIView):
             prompt = f"""generate {request.data.get('numQuestions', 1)} question {request.data.get('description')}, also make a brief explantion for the questions answer with less than 300 words
             
             Rules:
-             -title should be brief,catchy and relate with the topic of discuss no more than 15 words
+             -title should be brief and relate with the topic of discuss no more than 15 words
              -With calculations where necessary
+             - Generate only {request.data.get('numQuestions', 5)} questions
             """
-            response = generate_from_prompt(prompt, request.user)
-            questions = []
-            for item in response:
-                questions.append(item)
-            
+            result = generate_from_prompt(prompt, request.user)
+
+            questions = [q.model_dump() for q in result.questions]
+
             data = MockTest.objects.create(
                 user=request.user,
-                duration=len(questions)*60,
-                # questions=questions,
-                # title=str(questions['title']).capitalize(),
-                prompt = request.data.get('description')
+                duration=len(questions) * 60,
+                title=result.title.capitalize(),
+                questions=questions,
+                prompt=request.data.get("description"),
             )
-
             return Response({
                 'data': MockTestSerializer(data).data,
                 'quota':{'today':MockTest.objects.filter(user = request.user, date_created__date = timezone.now().date()).count()},
@@ -716,6 +715,7 @@ class MockTestView(APIView):
             }, status=status.HTTP_200_OK)
 
         except Exception as e:
+            print(e)
             return Response({'error': f'error occured at {e}'
                              }, status=status.HTTP_400_BAD_REQUEST)
 
@@ -946,11 +946,12 @@ class RevisionView(APIView):
             revisions = Revision.objects.filter(user=request.user)
             return Response({
                 'data': RevisionSerializer(revisions, many=True).data,
-                # 'quota':{'today':revisions.filter(date_created__date = timezone.now().date()).count()},
+                'quota':{'today':revisions.filter(date_time_created__date = timezone.now().date()).count()},
                 'status': 'success'
             }, status=status.HTTP_200_OK)
 
         except Exception as e:
+            print(e)
             return Response({'error': f'error occured at {e}'
                              }, status=status.HTTP_400_BAD_REQUEST)
     def post(self,request):

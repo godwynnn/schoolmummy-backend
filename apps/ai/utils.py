@@ -4,9 +4,11 @@ from django.conf import settings
 import json
 import requests
 import json
-from typing import Generator, Tuple
+from typing import Tuple
 from django.utils import timezone
 from .models import DailyTokenUsage, MonthlyTokenUsage, AIUsageLog
+from typing import List
+
 
 client = genai.Client(api_key=settings.GEMINI_SECRET_KEY)
 API_URL = "https://router.huggingface.co/v1/chat/completions"
@@ -107,11 +109,14 @@ def estimate_tokens(text: str) -> int:
 # -------------------------------------------------------------------
 
 class Quiz(BaseModel):
-    title:str
     question: str
-    options: list[str]
+    options: List[str]
     answer: str
-    explanation:str
+    explanation: str
+
+class GeminiQuizResponse(BaseModel):
+    title: str
+    questions: List[Quiz]
 
 
 class Insight(BaseModel):
@@ -155,9 +160,9 @@ class AIRevision(BaseModel):
 # GEMINI HELPERS
 # -------------------------------------------------------------------
 
-def generate_from_prompt(prompt: str, user) -> Generator[dict, None, None]:
+def generate_from_prompt(prompt: str, user) -> GeminiQuizResponse:
     """
-    Generates quiz questions from Gemini and records token usage.
+    Generates quiz questions from Gemini and returns structured data.
     """
 
     response = client.models.generate_content(
@@ -165,12 +170,12 @@ def generate_from_prompt(prompt: str, user) -> Generator[dict, None, None]:
         contents=prompt,
         config={
             "response_mime_type": "application/json",
-            "response_schema": list[Quiz],
+            "response_schema": GeminiQuizResponse,
         },
     )
 
+    # Token usage tracking
     usage = response.usage_metadata
-
     record_token_usage(
         user=user,
         provider="gemini",
@@ -180,16 +185,9 @@ def generate_from_prompt(prompt: str, user) -> Generator[dict, None, None]:
         metadata={"feature": "quiz_generation"},
     )
 
-    try:
-        questions = json.loads(response.text)
-    except json.JSONDecodeError:
-        raise ValueError("Gemini returned invalid JSON")
+    # Gemini already parsed + validated the response
+    return response.parsed
 
-    if not isinstance(questions, list):
-        raise ValueError("Expected a list of questions")
-
-    for question in questions:
-        yield question
 
 
 
