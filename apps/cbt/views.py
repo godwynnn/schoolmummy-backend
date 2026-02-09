@@ -693,22 +693,21 @@ class MockTestView(APIView):
             prompt = f"""generate {request.data.get('numQuestions', 1)} question {request.data.get('description')}, also make a brief explantion for the questions answer with less than 300 words
             
             Rules:
-             -title should be brief,catchy and relate with the topic of discuss no more than 15 words
+             -title should be brief and relate with the topic of discuss no more than 15 words
              -With calculations where necessary
+             - Generate only {request.data.get('numQuestions', 5)} questions
             """
-            response = generate_from_prompt(prompt, request.user)
-            questions = []
-            for item in response:
-                questions.append(item)
-            
+            result = generate_from_prompt(prompt, request.user)
+
+            questions = [q.model_dump() for q in result.questions]
+
             data = MockTest.objects.create(
                 user=request.user,
-                duration=len(questions)*60,
-                # questions=questions,
-                # title=str(questions['title']).capitalize(),
-                prompt = request.data.get('description')
+                duration=len(questions) * 60,
+                title=result.title.capitalize(),
+                questions=questions,
+                prompt=request.data.get("description"),
             )
-
             return Response({
                 'data': MockTestSerializer(data).data,
                 'quota':{'today':MockTest.objects.filter(user = request.user, date_created__date = timezone.now().date()).count()},
@@ -716,6 +715,7 @@ class MockTestView(APIView):
             }, status=status.HTTP_200_OK)
 
         except Exception as e:
+            print(e)
             return Response({'error': f'error occured at {e}'
                              }, status=status.HTTP_400_BAD_REQUEST)
 
@@ -951,6 +951,7 @@ class RevisionView(APIView):
             }, status=status.HTTP_200_OK)
 
         except Exception as e:
+            print(e)
             return Response({'error': f'error occured at {e}'
                              }, status=status.HTTP_400_BAD_REQUEST)
     def post(self,request):
@@ -961,11 +962,12 @@ class RevisionView(APIView):
             prompt=f"""
                 {question}
                 Rules:
-                    -Answer must be not more than 1000 words,
-                    -title should be brief,catchy and relate with the topic of discuss no more than 15 words
-                    -With calculations where necessary
+                    -Answer must be not more than 1000 words. Format paragraphs and new lines properly,
+                    -title might remain the same as prompted if there is no need to rephrase or make it brief
+                    -title rephrasing or adjustment is only necessary if prompt is not sufficient for a good title
+                    -If title must be different from prompt, it should be brief and relate with the topic of discuss no more than 15 words. Do not hallucinate
+                    -With calculation examples where necessary
                     -A brief introduction not more that 30 words
-                    -Image must be a url path related to the topic of discuss from pinterest or pexels
                     """
             response,raw_response = generate_revision(prompt, request.user)
             # print(response)
@@ -975,7 +977,6 @@ class RevisionView(APIView):
                response=raw_response,
                user=request.user,
                title=str(response['title']).capitalize(),
-               image=response['image'],
                introduction=response['introduction'],
                prompt=question
 

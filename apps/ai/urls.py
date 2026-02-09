@@ -12,5 +12,4 @@ urlpatterns=[
     path("gen-ai", GenerateWithAI.as_view(), name="gen_ai"),
     path("assist", AiAssistanceView.as_view(), name="ai_assist"),
     
-    
 ]
