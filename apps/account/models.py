@@ -36,13 +36,13 @@ class Plan(models.Model):
         if self.name.lower() == 'studentlite':
             self.price=3000
         elif self.name.lower() == 'family':
-            self.price=5000
+            self.price=2000
         elif self.name.lower() == 'businessgo':
-            self.price=7000
+            self.price=11000
         elif self.name.lower() == 'businessplus':
-            self.price=15000
+            self.price=18000
         elif self.name.lower() == 'premium':
-            self.price=25000
+            self.price=35000
         super(Plan,self).save()
 
 
