@@ -58,6 +58,7 @@ class MockTestSerializer(serializers.ModelSerializer):
             "score",
             "date_created",
             "is_submitted",
+            "title",
         ]
         read_only_fields = ["id", "date_created", "score"]
 
