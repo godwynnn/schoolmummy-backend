@@ -946,7 +946,7 @@ class RevisionView(APIView):
             revisions = Revision.objects.filter(user=request.user)
             return Response({
                 'data': RevisionSerializer(revisions, many=True).data,
-                # 'quota':{'today':revisions.filter(date_created__date = timezone.now().date()).count()},
+                'quota':{'today':revisions.filter(date_time_created__date = timezone.now().date()).count()},
                 'status': 'success'
             }, status=status.HTTP_200_OK)
 
