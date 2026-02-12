@@ -357,7 +357,7 @@ class ScoreSerializer(serializers.ModelSerializer):
         data['academic_cycle'] = AcademicCycleSerializer(instance.academic_cycle,many=False).data
         return data
 
-  class TeacherServiceSerializer(serializers.ModelSerializer):
+class TeacherServiceSerializer(serializers.ModelSerializer):
     class Meta:
         model=TeacherService
         field='__all__'
