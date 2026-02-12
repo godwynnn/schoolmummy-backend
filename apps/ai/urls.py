@@ -11,5 +11,8 @@ urlpatterns=[
     path("school-summarize-reports", AISchoolReportOverview.as_view(),),
     path("gen-ai", GenerateWithAI.as_view(), name="gen_ai"),
     path("assist", AiAssistanceView.as_view(), name="ai_assist"),
+    path("interests",UserInterestsView.as_view()),
+    path("discoveries",DiscoverysView.as_view()),
+    path("discovery",DiscoveryView.as_view()),
     
 ]

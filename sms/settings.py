@@ -25,7 +25,6 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # env = environ.Env()
 # environ.Env.read_env()
 # SECURITY WARNING: don't run with debug turned on in production!
-SECRET_KEY = config('SECRET_KEY')
 
 SECRET_KEY = config('SECRET_KEY')
 DEBUG = bool(int(config('DEBUG')))

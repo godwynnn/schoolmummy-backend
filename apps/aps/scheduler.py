@@ -1,5 +1,6 @@
 import logging
 from django.conf import settings
+from apps.ai.tasks import generate_daily_exciting_things
 from apscheduler.schedulers.background import BackgroundScheduler
 from django_apscheduler.jobstores import DjangoJobStore, register_events
 
@@ -47,6 +48,15 @@ def start_scheduler():
             "interval",
             minutes=1,
             id="create_student_family_items_dev",
+            replace_existing=True,
+            max_instances=1,
+            coalesce=True,
+        )
+        scheduler.add_job(
+            generate_daily_exciting_things,
+            "interval",
+            minutes=1,
+            id="generate_daily_exciting_things",
             replace_existing=True,
             max_instances=1,
             coalesce=True,
@@ -138,7 +148,18 @@ def start_scheduler():
         # ==========================
         # PRODUCTION (STABLE CRON)
         # ==========================
+        scheduler.add_job(
+            generate_daily_exciting_things,
+            trigger="cron",
+            hour=2,              # 2 AM server time
+            minute=0,
+            id="generate_daily_exciting_things",
+            replace_existing=True,
+            max_instances=1,
+            coalesce=True,
+        )
 
+        
         scheduler.add_job(
             CreateStudentAndFamilySubscriptionInvoiceItems,
             "cron",

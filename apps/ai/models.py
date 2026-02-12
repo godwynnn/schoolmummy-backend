@@ -144,3 +144,48 @@ class AIUsageLog(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     metadata = models.JSONField(blank=True, null=True)
+
+
+
+
+
+class UserInterest(models.Model):
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        related_name="interests"
+    )
+    interests = models.JSONField(default=list)  # list of interest keys
+    is_skipped = models.BooleanField(default = False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+
+
+class Discovery(models.Model):
+    date = models.DateField(db_index=True)
+    id = models.CharField(primary_key=True, max_length=50, default=generate_custom_id, editable=False)
+    title = models.CharField(max_length=255)
+    intro = models.TextField(default='')
+    content = models.TextField(default='')
+
+    interest_key = models.CharField(max_length=100, db_index=True)
+
+    image_url = models.URLField(blank=True, null=True)
+    source_url = models.URLField(blank=True, null=True)
+
+    # Used for 14-day rotation control
+    topic_hash = models.CharField(
+        default='',
+        max_length=64,
+        db_index=True
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["interest_key", "topic_hash"]),
+            models.Index(fields=["date", "interest_key"]),
+        ]
+        ordering = ["-date", "created_at"]
