@@ -1,8 +1,13 @@
 import uuid
 from apps.student.models import StudentSchoolProfile
 from rest_framework.views import APIView
-
+from rest_framework.pagination import PageNumberPagination
 from django.utils import timezone
+from django.db.models import Case, When, Value, IntegerField
+from rest_framework.permissions import IsAuthenticatedOrReadOnly
+
+from .models import Discovery, UserInterest
+from .serializers import DiscoverySerializer
 
 from .models import DailyTokenUsage, MonthlyTokenUsage
 from .models import *
@@ -310,3 +315,142 @@ class AiAssistanceView(APIView):
         except Exception as e:
             return Response({'status': 'failed', 'error': f'error occured at {e}'}, status=status.HTTP_400_BAD_REQUEST)
             
+
+
+class InterestCatalogView(APIView):
+    def get(self, request):
+        return Response(INTEREST_CATALOG)
+    
+
+class UserInterestsView(APIView):
+    permission_classes = ([IsAuthenticated])
+
+
+    def get(self, request):
+        interest = UserInterestSerializer(UserInterest.objects.get_or_create(user=request.user)[0]).data
+        return Response({"status": "success",'data':interest})
+    
+    
+    def post(self, request):
+        interests = request.data["interests"]
+        obj, _ = UserInterest.objects.get_or_create(user=request.user)
+        obj.interests = interests
+        obj.is_skipped = request.data.get('is_skipped',False)
+        obj.save()
+        
+        return Response({"status": "success", 'data':UserInterestSerializer(obj).data})
+    
+
+
+
+class DiscoveryPagination(PageNumberPagination):
+    page_size = 6
+    page_size_query_param = "page_size"
+    max_page_size = 6
+
+
+
+
+
+class DiscoverysView(APIView):
+    permission_classes = [IsAuthenticatedOrReadOnly]
+
+    def get(self, request):
+        user = request.user
+        queryset = Discovery.objects.all()
+
+        needs_interests = False
+
+        # -----------------------------------------
+        # 1️⃣ User has interests → prioritize them
+        # -----------------------------------------
+        if user.is_authenticated:
+            try:
+                interest_list = user.interests.interests
+
+                if interest_list:
+                    queryset = queryset.annotate(
+                        priority=Case(
+                            When(
+                                interest_key__in=interest_list,
+                                then=Value(1)
+                            ),
+                            default=Value(0),
+                            output_field=IntegerField()
+                        )
+                    ).order_by(
+                        "-priority",     # Interest first
+                        "-created_at"    # Latest first
+                    )
+                else:
+                    needs_interests = True
+                    queryset = queryset.order_by("-created_at")
+
+            except UserInterest.DoesNotExist:
+                needs_interests = True
+                queryset = queryset.order_by("-created_at")
+
+        # -----------------------------------------
+        # 2️⃣ Anonymous users
+        # -----------------------------------------
+        else:
+            needs_interests = True
+            queryset = queryset.order_by("-created_at")
+
+        # -----------------------------------------
+        # 3️⃣ Limit pool to 12 before pagination
+        # -----------------------------------------
+        queryset = queryset[:12]
+
+        # -----------------------------------------
+        # 4️⃣ Paginate (6 per page)
+        # -----------------------------------------
+        paginator = DiscoveryPagination()
+        page = paginator.paginate_queryset(queryset, request)
+
+        serializer = DiscoverySerializer(page, many=True)
+
+        return paginator.get_paginated_response({
+            "needs_interests": needs_interests,
+            "items": serializer.data
+        })
+
+
+
+
+class DiscoveryView(APIView):
+    """
+    Fetch a specific Discovery by discovery_id
+    and return related discoveries based on interest_key.
+    """
+
+    def get(self, request):
+        discovery_id = request.GET.get("discovery_id")
+
+        if not discovery_id:
+            return Response(
+                {"error": "discovery_id is required"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # Get specific discovery
+        try:
+            discovery =Discovery.objects.get(id=discovery_id)
+        except ObjectDoesNotExist:
+            return Response({
+                "status": "error",
+            }, status = status.HTTP_404_NOT_FOUND)
+
+        # Fetch related discoveries
+        related_qs = Discovery.objects.filter(
+            interest_key=discovery.interest_key
+        ).exclude(
+            id=discovery.id
+        ).order_by("-created_at")[:6]
+
+        return Response({
+            "data": DiscoverySerializer(discovery).data,
+            "related": DiscoverySerializer(related_qs, many=True).data
+        })
+
+

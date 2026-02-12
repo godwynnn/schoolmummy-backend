@@ -37,7 +37,6 @@ from django.db import transaction
 from django.db.models import Q
 from django.core.paginator import Paginator
 from django.utils.dateparse import parse_date
-from apps.account.models import ProfessionalProfile
 
 class CustomLoginRequiredMixin(LoginRequiredMixin):
     redirect_field_name = 'go_to'
@@ -1524,11 +1523,7 @@ class ClassStudentsView(APIView):
             is_deleted=False,
             is_graduated = False
         )
-        print(campus_id)
-        print(students, "Are here")
-        if campus_id:
-            students = students.filter(campus = campus_id)
-        print(students, "New set")
+
         students = StudentClassProfileSerializer(students, many=True).data
         return Response({"status": "success", "profiles": students}, status=status.HTTP_200_OK)
     

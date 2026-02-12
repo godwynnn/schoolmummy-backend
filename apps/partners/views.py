@@ -2,7 +2,6 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from django.shortcuts import get_object_or_404
-from django.core.exceptions import ObjectDoesNotExist
 from django.utils import timezone
 from django.db.models import Sum
 from apps.account.models import Plan
@@ -26,13 +25,6 @@ class ActivateReferralView(APIView):
 
         try:
             referred_user = User.objects.get(public_id=public_id)
-            try:
-                user_plan = Plan.objects.get(user=referred_user, is_active = True)
-                accepted_plans = ['businessgo','businessplus','premium','prime']
-                if user_plan.name.lower() not in accepted_plans:
-                    return Response({"status": 'error', "error": "Referral's plan does not qualify"}, status=400)
-            except ObjectDoesNotExist:
-                    return Response({"status": 'error', "error": "Referral's plan does not qualify"}, status=400)
         except User.DoesNotExist:
             return Response({"success": False, "error": "User not found"}, status=404)
         partner,_ = Partner.objects.get_or_create(user=request.user)

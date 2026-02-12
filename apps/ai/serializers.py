@@ -35,4 +35,15 @@ class MessageSerializer(serializers.ModelSerializer):
         model=Message
         fields='__all__'
 
+class UserInterestSerializer(serializers.ModelSerializer):
+    class Meta:
+        model=UserInterest
+        fields='__all__'
+
+
+class DiscoverySerializer(serializers.ModelSerializer):
+    class Meta:
+        model=Discovery
+        fields='__all__'
+
     

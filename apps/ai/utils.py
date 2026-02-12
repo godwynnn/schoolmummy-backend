@@ -1,3 +1,10 @@
+import calendar
+from datetime import datetime
+from apps.ai.interests import INTEREST_CATALOG
+from datetime import date, timedelta
+import hashlib
+
+from .models import Discovery
 from pydantic import BaseModel
 from google import genai
 from django.conf import settings
@@ -8,14 +15,14 @@ from typing import Tuple
 from django.utils import timezone
 from .models import DailyTokenUsage, MonthlyTokenUsage, AIUsageLog
 from typing import List
-
+import logging
+from .schemas import DailyThingResponse
 
 client = genai.Client(api_key=settings.GEMINI_SECRET_KEY)
 API_URL = "https://router.huggingface.co/v1/chat/completions"
 headers = {
     "Authorization": f"Bearer 0",
 }
-
 
 
 def record_token_usage(
@@ -46,7 +53,8 @@ def record_token_usage(
     daily.prompt_tokens += prompt_tokens
     daily.completion_tokens += completion_tokens
     daily.total_tokens += total_tokens
-    daily.save(update_fields=["prompt_tokens", "completion_tokens", "total_tokens"])
+    daily.save(update_fields=["prompt_tokens",
+               "completion_tokens", "total_tokens"])
 
     # MONTHLY
     monthly, _ = MonthlyTokenUsage.objects.get_or_create(
@@ -63,7 +71,8 @@ def record_token_usage(
     monthly.prompt_tokens += prompt_tokens
     monthly.completion_tokens += completion_tokens
     monthly.total_tokens += total_tokens
-    monthly.save(update_fields=["prompt_tokens", "completion_tokens", "total_tokens"])
+    monthly.save(update_fields=["prompt_tokens",
+                 "completion_tokens", "total_tokens"])
 
     # LOG (optional but recommended)
     AIUsageLog.objects.create(
@@ -77,12 +86,9 @@ def record_token_usage(
     )
 
 
-
-
 # -------------------------------------------------------------------
 # CLIENTS / CONSTANTS
 # -------------------------------------------------------------------
-
 client = genai.Client(api_key=settings.GEMINI_SECRET_KEY)
 
 HF_API_URL = "https://router.huggingface.co/v1/chat/completions"
@@ -113,6 +119,7 @@ class Quiz(BaseModel):
     options: List[str]
     answer: str
     explanation: str
+
 
 class GeminiQuizResponse(BaseModel):
     title: str
@@ -150,9 +157,9 @@ class Assist(BaseModel):
 
 
 class AIRevision(BaseModel):
-    title:str
-    answer:str
-    introduction:str
+    title: str
+    answer: str
+    introduction: str
     # image:str
 
 
@@ -189,12 +196,42 @@ def generate_from_prompt(prompt: str, user) -> GeminiQuizResponse:
     return response.parsed
 
 
+logger = logging.getLogger(__name__)
 
 
 
 
+def get_recent_topic_hashes(days=14):
+    cutoff = date.today() - timedelta(days=days)
+
+    return set(
+        Discovery.objects.filter(date__gte=cutoff)
+        .values_list("topic_hash", flat=True)
+    )
 
 
+def make_topic_hash(title: str, interest_key: str) -> str:
+    raw = f"{interest_key}:{title.lower().strip()}"
+    return hashlib.sha256(raw.encode()).hexdigest()
+
+def get_seasonal_context():
+    now = datetime.now()
+    month_name = calendar.month_name[now.month]
+
+    seasonal_context = f"""
+Current month: {month_name}
+
+Consider:
+- Seasonal science (weather, astronomy events)
+- Historical events in this month
+- Cultural celebrations
+- School calendar relevance
+- Global awareness days
+"""
+
+    return seasonal_context
+
+    
 def generate_analytics_report(prompt: str, user) -> Tuple[dict, str]:
     """
     Generates structured analytics insights and records token usage.
@@ -222,13 +259,6 @@ def generate_analytics_report(prompt: str, user) -> Tuple[dict, str]:
 
     data = json.loads(response.text)
     return data, response.text
-
-
-
-
-
-
-
 
 
 def ai_assistance(prompt: str, user) -> Tuple[dict, str]:
@@ -260,7 +290,7 @@ def ai_assistance(prompt: str, user) -> Tuple[dict, str]:
     return data, response.text
 
 
-def generate_revision(prompt: str, user)-> Tuple[dict, str]:
+def generate_revision(prompt: str, user) -> Tuple[dict, str]:
     response = client.models.generate_content(
         model="gemini-2.5-flash",
         contents=prompt,
@@ -284,7 +314,6 @@ def generate_revision(prompt: str, user)-> Tuple[dict, str]:
 
     data = json.loads(response.text)
     return data, response.text
-
 
 
 # -------------------------------------------------------------------
@@ -335,3 +364,107 @@ def send_chat_message(prompt: str, session_id: str, user) -> dict:
     )
 
     return data
+
+def generate_daily_things(interests: List[str]) -> List[dict]:
+    """
+    Generates up to 5 educational learning items per day.
+    """
+
+    valid_keys = list(INTEREST_CATALOG.keys())
+    interests = [k for k in interests if k in valid_keys]
+    if not interests:
+        return []
+
+    seasonal_context = get_seasonal_context()
+    recent_hashes = get_recent_topic_hashes(days=14)
+    readable_list = [
+        f"{key} ({INTEREST_CATALOG[key]['label']})"
+        for key in interests
+    ]
+
+    prompt = f"""
+Generate up to 10 engaging educational items for students.
+
+Available interest categories (use ONLY these interest_key values):
+{", ".join(readable_list)}
+
+RULES:
+- Maximum 2 items per interest_key
+- Ensure category diversity
+- Be seasonally relevant
+- Avoid repeating common textbook facts from last 14 days
+- Educational, age-appropriate
+- Avoid sensitive, political, or adult topics
+- Each item must have:
+  1. A short engaging introduction (1-2 sentences)
+  2. A full, concise explanation (content) of 300-500 words
+  3. Why it matters
+- Image queries should be simple nouns
+
+{seasonal_context}
+
+Return JSON ONLY.
+"""
+
+    try:
+        response = client.models.generate_content(
+            model="gemini-2.5-flash-lite",
+            contents=prompt,
+            config={
+                "response_mime_type": "application/json",
+                "response_schema": DailyThingResponse,
+                "temperature": 0.8,
+                "max_output_tokens": 1200,
+            },
+        )
+
+        # 🚨 CRITICAL FIX
+        if not response or not response.parsed:
+            logger.error("AI returned no parsable JSON.")
+            logger.error("Raw response: %s", response)
+            return []
+
+        data: DailyThingResponse = response.parsed
+
+        if not hasattr(data, "items") or not data.items:
+            logger.warning("AI returned empty items list.")
+            return []
+
+        items = []
+        interest_counter = {}
+
+        for item in data.items:
+
+            if item.interest_key not in valid_keys:
+                continue
+
+            topic_hash = make_topic_hash(item.title, item.interest_key)
+
+            # Rotation protection
+            if topic_hash in recent_hashes:
+                continue
+
+            count = interest_counter.get(item.interest_key, 0)
+            if count >= 2:
+                continue
+
+            interest_counter[item.interest_key] = count + 1
+
+            items.append({
+                "title": item.title.strip(),
+                "intro": item.intro.strip(),
+                "content": item.content.strip(),
+                "interest_key": item.interest_key,
+                "image_search_query": item.image_search_query.strip(),
+                "source_url": item.source_url,
+                "topic_hash": topic_hash,
+            })
+
+            if len(items) >= 10:
+                break
+
+        return items
+
+    except Exception:
+        logger.exception("Failed to generate daily exciting things")
+        return []

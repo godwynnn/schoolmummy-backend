@@ -943,7 +943,7 @@ class RevisionView(APIView):
     permission_classes = ([IsAuthenticated])
     def get(self,request):
         try:
-            revisions = Revision.objects.filter(user=request.user)
+            revisions = Revision.objects.filter(user=request.user).order_by('-date_time_created')
             return Response({
                 'data': RevisionSerializer(revisions, many=True).data,
                 'quota':{'today':revisions.filter(date_time_created__date = timezone.now().date()).count()},
