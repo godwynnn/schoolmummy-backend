@@ -17,8 +17,12 @@ from apps.classrooms.serializers import AssignmentSerializer, AssignmentSubmissi
 from rest_framework.response import Response
 from apps.administrator.models import Administrator
 from apps.authentication.serializers import UserSerializer
-from apps.instructor.models import JoinRequest, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile
-from apps.instructor.serializer import JoinRequestSerializer, LessonSerializer, ModuleSerializer, ReportSerializer, SchoolSerializer, ScoreSerializer, StudentClassProfileSerializer, StudentSchoolProfileSerializer, TeacherCampusProfileSerializer, TeacherClassProfileSerializer, TeacherInviteSerializer, TeacherSchoolProfileSerializer, TopicSerializer
+from apps.instructor.models import JoinRequest, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile,TeacherService
+from apps.instructor.serializer import ( JoinRequestSerializer, LessonSerializer, ModuleSerializer, ReportSerializer, 
+                                       SchoolSerializer, ScoreSerializer, StudentClassProfileSerializer,
+                                         StudentSchoolProfileSerializer, TeacherServiceSerializer,
+                                         TeacherCampusProfileSerializer, TeacherClassProfileSerializer,
+                                           TeacherInviteSerializer, TeacherSchoolProfileSerializer, TopicSerializer)
 from apps.student.models import *
 from apps.student.serializers import StudentSerializer
 from apps.utils.email_sender import resend_sendmail
@@ -2115,8 +2119,70 @@ class ClassAttendancesView(APIView):
             }
         }, status=status.HTTP_200_OK)
 
+
+class TeacherServiceView(APIView):
+    def get(self,request):
+        try:
+            service_status = request.GET.get("status")
+            services=TeacherService.objects.filter(teacher=request.user)
+            if service_status != 'all':
+                services=services.filter(status=service_status)
+            services=services.order_by('-date_time_created')
+
+            return Response({
+                'data':TeacherServiceSerializer(services,many=True).data,
+                'status':'success',
+
+            },status=status.HTTP_200_OK)
+                
+
+        except Exception as e:
+            return Response({
+                'data':[],
+                'status':'error',
+                'message':f'error occured at {e}'
+            },status=status.HTTP_400_BAD_REQUEST)
        
+
+
+class RequestTeacherService(APIView):
+    def post(self,request):
+        try:
+            teacher_id=request.data.get('teacher')
+            students=request.data.get('students')
+
+            try:
+                teacher=User.objects.get(id=teacher_id)
+            except ObjectDoesNotExist:
+                return Response({
+                    'data':[],
+                    'status':'error',
+                    'message':'teacher not found'
+                },status=status.HTTP_404_NOT_FOUND)
+            services=[]
+            for student in students:
+                service=TeacherService.objects.create(
+                    teacher=teacher,
+                    parent=request.user,
+                    child=student
+                )
+
+                services.append(service)
+
+            return Response({
+                'data':TeacherServiceSerializer(services,many=true).data,
+                'status':'success',
+
+            },status=status.HTTP_200_OK)
+        
+        except Exception as e:
+            return Response({
+                'data':[],
+                'status':'error',
+                'message':f'error occured at {e}'
+            },status=status.HTTP_400_BAD_REQUEST)
 
 class EarningsView(APIView):
     def get(self,request):
         pass
+

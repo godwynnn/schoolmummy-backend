@@ -402,7 +402,7 @@ class AllParentChildAccessRequests(APIView):
                 'data':[],
                 'status':'error',
                 'message':f'error occured at {e}'
-            },status=status.HTTP_200_OK)
+            },status=status.HTTP_400_BAD_REQUEST)
 
 
 class ApproveParentRequestView(APIView):
