@@ -116,6 +116,17 @@ urlpatterns = [
         cviews.TeacherServiceView.as_view(),
         name="",
     ),
+    path(
+        "teacher/service/request",
+        cviews.RequestTeacherService.as_view(),
+        name="",
+    ),
+    path(
+        "teacher/service/status/<str:id>",
+        cviews.TeacherServiceRequestStatus.as_view(),
+        name="",
+    ),
+
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 
 urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)

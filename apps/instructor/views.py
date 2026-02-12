@@ -2161,10 +2161,10 @@ class RequestTeacherService(APIView):
                 },status=status.HTTP_404_NOT_FOUND)
             services=[]
             for student in students:
-                service=TeacherService.objects.create(
+                service,created=TeacherService.objects.get_or_create(
                     teacher=teacher,
                     parent=request.user,
-                    child=student
+                    child__id=student
                 )
 
                 services.append(service)
@@ -2181,6 +2181,40 @@ class RequestTeacherService(APIView):
                 'status':'error',
                 'message':f'error occured at {e}'
             },status=status.HTTP_400_BAD_REQUEST)
+
+
+
+
+
+class TeacherServiceRequestStatus(APIView):
+    def put(self,request,id):
+        try:
+            service_status=request.data.get('service_status')
+            try:
+                service=TeacherService.objects.get(id=id)
+            except ObjectDoesNotExist:
+                return Response({
+                    'data':[],
+                    'status':'error',
+                    'message':'service not found'
+                },status=status.HTTP_404_NOT_FOUND)
+            
+            service.status=service_status
+            service.save()
+            return Response({
+                'data':TeacherServiceSerializer(service).data,
+                'status':'success',
+
+            },status=status.HTTP_200_OK)
+        
+        except Exception as e:
+            return Response({
+                'data':[],
+                'status':'error',
+                'message':f'error occured at {e}'
+            },status=status.HTTP_400_BAD_REQUEST)
+
+        
 
 class EarningsView(APIView):
     def get(self,request):
