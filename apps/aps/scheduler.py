@@ -148,18 +148,26 @@ def start_scheduler():
         # ==========================
         # PRODUCTION (STABLE CRON)
         # ==========================
+        # scheduler.add_job(
+        #     generate_daily_exciting_things,
+        #     trigger="cron",
+        #     hour=2,              # 2 AM server time
+        #     minute=0,
+        #     id="generate_daily_exciting_things",
+        #     replace_existing=True,
+        #     max_instances=1,
+        #     coalesce=True,
+        # )
+
         scheduler.add_job(
             generate_daily_exciting_things,
-            trigger="cron",
-            hour=2,              # 2 AM server time
-            minute=0,
+            "interval",
+            minutes=1,
             id="generate_daily_exciting_things",
             replace_existing=True,
             max_instances=1,
             coalesce=True,
         )
-
-        
         scheduler.add_job(
             CreateStudentAndFamilySubscriptionInvoiceItems,
             "cron",

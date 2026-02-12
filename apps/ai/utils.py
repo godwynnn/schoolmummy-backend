@@ -460,7 +460,7 @@ Return JSON ONLY.
                 "topic_hash": topic_hash,
             })
 
-            if len(items) >= 5:
+            if len(items) >= 10:
                 break
 
         return items
