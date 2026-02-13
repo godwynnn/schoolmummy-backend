@@ -367,7 +367,7 @@ def send_chat_message(prompt: str, session_id: str, user) -> dict:
 
 def generate_daily_things(interests: List[str]) -> List[dict]:
     """
-    Generates up to 5 educational learning items per day.
+    Generates up to 2 educational learning items per day.
     """
 
     valid_keys = list(INTEREST_CATALOG.keys())
@@ -398,7 +398,6 @@ RULES:
 - Each item must have:
   1. A short engaging introduction (1-2 sentences)
   2. A full, concise explanation (content) of 300-400 words
-  3. Why it matters
 - Image queries should be simple nouns
 
 {seasonal_context}
