@@ -1,9 +1,9 @@
 import logging
 from django.conf import settings
-from apps.ai.tasks import generate_daily_exciting_things
 from apscheduler.schedulers.background import BackgroundScheduler
 from django_apscheduler.jobstores import DjangoJobStore, register_events
 
+from apps.ai.tasks import generate_daily_exciting_things
 from apps.aps.tasks import (
     CreateInvoicesFromUnpaidItems,
     CreatesSchoolMonthlySubscriptionInvoiceItems,
@@ -22,10 +22,8 @@ logger = logging.getLogger(__name__)
 def start_scheduler():
     """
     Starts APScheduler with DjangoJobStore.
-
     DEV:
         - Interval-based jobs (fast feedback)
-
     PROD:
         - Cron-based jobs (deterministic execution)
     """
@@ -35,14 +33,24 @@ def start_scheduler():
         jobstores={"default": DjangoJobStore()},
     )
 
-    # Register APScheduler event listeners (job execution, errors, etc.)
+    # Register APScheduler event listeners
     register_events(scheduler)
 
     if settings.DEBUG:
-        # ==========================
-        # DEVELOPMENT (FAST TESTING)
-        # ==========================
+        logger.info("Starting APScheduler in DEVELOPMENT mode (interval-based jobs).")
 
+        # Daily learning / AI content
+        scheduler.add_job(
+            generate_daily_exciting_things,
+            "interval",
+            minutes=1,
+            id="generate_daily_exciting_things_dev",
+            replace_existing=True,
+            max_instances=1,
+            coalesce=True,
+        )
+
+        # Subscription & invoice jobs
         scheduler.add_job(
             CreateStudentAndFamilySubscriptionInvoiceItems,
             "interval",
@@ -53,16 +61,6 @@ def start_scheduler():
             coalesce=True,
         )
         scheduler.add_job(
-            generate_daily_exciting_things,
-            "interval",
-            minutes=1,
-            id="generate_daily_exciting_things",
-            replace_existing=True,
-            max_instances=1,
-            coalesce=True,
-        )
-
-        scheduler.add_job(
             CreatesSchoolMonthlySubscriptionInvoiceItems,
             "interval",
             minutes=1,
@@ -71,7 +69,6 @@ def start_scheduler():
             max_instances=1,
             coalesce=True,
         )
-
         scheduler.add_job(
             CreateInvoicesFromUnpaidItems,
             "interval",
@@ -82,6 +79,7 @@ def start_scheduler():
             coalesce=True,
         )
 
+        # Status updates and reminders
         scheduler.add_job(
             update_user_subscription_status,
             "interval",
@@ -91,7 +89,6 @@ def start_scheduler():
             max_instances=1,
             coalesce=True,
         )
-
         scheduler.add_job(
             send_unpaid_invoice_reminders,
             "interval",
@@ -102,6 +99,7 @@ def start_scheduler():
             coalesce=True,
         )
 
+        # Commission & payout
         scheduler.add_job(
             generate_commissions,
             "interval",
@@ -111,7 +109,6 @@ def start_scheduler():
             max_instances=1,
             coalesce=True,
         )
-
         scheduler.add_job(
             generate_monthly_payouts,
             "interval",
@@ -121,7 +118,6 @@ def start_scheduler():
             max_instances=1,
             coalesce=True,
         )
-
         scheduler.add_job(
             execute_pending_payouts,
             "interval",
@@ -132,6 +128,7 @@ def start_scheduler():
             coalesce=True,
         )
 
+        # Welcome emails (less frequent)
         scheduler.add_job(
             send_welcome_emails,
             "interval",
@@ -142,35 +139,25 @@ def start_scheduler():
             coalesce=True,
         )
 
-        logger.info("APScheduler started in DEVELOPMENT mode (DjangoJobStore).")
-
     else:
-        # ==========================
-        # PRODUCTION (STABLE CRON)
-        # ==========================
-        # scheduler.add_job(
-        #     generate_daily_exciting_things,
-        #     trigger="cron",
-        #     hour=2,              # 2 AM server time
-        #     minute=0,
-        #     id="generate_daily_exciting_things",
-        #     replace_existing=True,
-        #     max_instances=1,
-        #     coalesce=True,
-        # )
+        logger.info("Starting APScheduler in PRODUCTION mode (cron-based jobs).")
 
+        # 🔹 Daily learning / AI content at 2 AM
         scheduler.add_job(
             generate_daily_exciting_things,
-            "interval",
-            minutes=1,
-            id="generate_daily_exciting_things",
+            trigger="cron",
+            hour=2,
+            minute=0,
+            id="generate_daily_exciting_things_prod",
             replace_existing=True,
             max_instances=1,
             coalesce=True,
         )
+
+        # 🔹 Student/family subscription items - 1st day monthly
         scheduler.add_job(
             CreateStudentAndFamilySubscriptionInvoiceItems,
-            "cron",
+            trigger="cron",
             day=1,
             hour=0,
             minute=30,
@@ -180,9 +167,10 @@ def start_scheduler():
             coalesce=True,
         )
 
+        # 🔹 School monthly subscription items - 1st day monthly
         scheduler.add_job(
             CreatesSchoolMonthlySubscriptionInvoiceItems,
-            "cron",
+            trigger="cron",
             day=1,
             hour=1,
             minute=0,
@@ -192,9 +180,10 @@ def start_scheduler():
             coalesce=True,
         )
 
+        # 🔹 Create invoices from unpaid items - 2nd day monthly
         scheduler.add_job(
             CreateInvoicesFromUnpaidItems,
-            "cron",
+            trigger="cron",
             day=2,
             hour=4,
             minute=0,
@@ -204,9 +193,10 @@ def start_scheduler():
             coalesce=True,
         )
 
+        # 🔹 Update user subscription status daily at 5 AM
         scheduler.add_job(
             update_user_subscription_status,
-            "cron",
+            trigger="cron",
             hour=5,
             minute=0,
             id="update_subscription_status_prod",
@@ -215,9 +205,10 @@ def start_scheduler():
             coalesce=True,
         )
 
+        # 🔹 Unpaid invoice reminders daily at 6 AM
         scheduler.add_job(
             send_unpaid_invoice_reminders,
-            "cron",
+            trigger="cron",
             hour=6,
             minute=0,
             id="send_invoice_reminders_prod",
@@ -226,10 +217,10 @@ def start_scheduler():
             coalesce=True,
         )
 
-        # 🔹 DAILY commission generation
+        # 🔹 Daily commission generation at 1 AM
         scheduler.add_job(
             generate_commissions,
-            "cron",
+            trigger="cron",
             hour=1,
             minute=0,
             id="generate_commissions_prod",
@@ -238,10 +229,10 @@ def start_scheduler():
             coalesce=True,
         )
 
-        # 🔹 Payout generation (24th)
+        # 🔹 Monthly payout generation - 24th at 2 AM
         scheduler.add_job(
             generate_monthly_payouts,
-            "cron",
+            trigger="cron",
             day=24,
             hour=2,
             minute=0,
@@ -251,10 +242,10 @@ def start_scheduler():
             coalesce=True,
         )
 
-        # 🔹 Payout execution (25th)
+        # 🔹 Payout execution - 25th at 2 AM
         scheduler.add_job(
             execute_pending_payouts,
-            "cron",
+            trigger="cron",
             day=25,
             hour=2,
             minute=0,
@@ -264,10 +255,10 @@ def start_scheduler():
             coalesce=True,
         )
 
-        # 🔹 Welcome emails (still interval-based)
+        # 🔹 Welcome emails every 4 minutes (interval still OK for frequent small tasks)
         scheduler.add_job(
             send_welcome_emails,
-            "interval",
+            trigger="interval",
             minutes=4,
             id="send_welcome_emails_prod",
             replace_existing=True,
@@ -275,6 +266,6 @@ def start_scheduler():
             coalesce=True,
         )
 
-        logger.info("APScheduler started in PRODUCTION mode (DjangoJobStore).")
-
+    # Start the scheduler
     scheduler.start()
+    logger.info("APScheduler started successfully.")
