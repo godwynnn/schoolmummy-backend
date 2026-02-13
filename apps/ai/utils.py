@@ -383,7 +383,7 @@ def generate_daily_things(interests: List[str]) -> List[dict]:
     ]
 
     prompt = f"""
-Generate up to 10 engaging educational items for students.
+Generate up to 2 engaging educational items for students.
 
 Available interest categories (use ONLY these interest_key values):
 {", ".join(readable_list)}
@@ -414,7 +414,7 @@ Return JSON ONLY.
                 "response_mime_type": "application/json",
                 "response_schema": DailyThingResponse,
                 "temperature": 0.8,
-                "max_output_tokens": 1200,
+                "max_output_tokens": 900,
             },
         )
 
