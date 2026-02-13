@@ -210,8 +210,9 @@ def get_recent_topic_hashes(days=14):
     )
 
 
-def make_topic_hash(title: str, interest_key: str) -> str:
-    raw = f"{interest_key}:{title.lower().strip()}"
+def make_topic_hash(title: str, interest_key: str, content: str) -> str:
+    fingerprint = content[:300]  # first 300 chars
+    raw = f"{interest_key}:{title.lower().strip()}:{fingerprint.lower().strip()}"
     return hashlib.sha256(raw.encode()).hexdigest()
 
 def get_seasonal_context():
@@ -381,29 +382,42 @@ def generate_daily_things(interests: List[str]) -> List[dict]:
         f"{key} ({INTEREST_CATALOG[key]['label']})"
         for key in interests
     ]
-
     prompt = f"""
-Generate up to 2 engaging educational items for students.
+    Generate up to 4 engaging educational items for students.
 
-Available interest categories (use ONLY these interest_key values):
-{", ".join(readable_list)}
+    Available interest categories (use ONLY these interest_key values):
+    {", ".join(readable_list)}
 
-RULES:
-- Maximum 2 items per interest_key
-- Ensure category diversity
-- Be seasonally relevant
-- Avoid repeating common textbook facts from last 14 days
-- Educational, age-appropriate
-- Avoid sensitive, political, or adult topics
-- Each item must have:
-  1. A short engaging introduction (1-2 sentences)
-  2. A full, concise explanation (content) of 300-400 words
-- Image queries should be simple nouns
+    TOPIC FOCUS (MANDATORY):
+    - Modern innovation
+    - Artificial Intelligence
+    - Robotics
+    - Emerging technologies
+    - Space exploration
+    - Climate and sustainability innovation
+    - Scientific breakthroughs
+    - Future careers and digital transformation
 
-{seasonal_context}
+    Do NOT generate generic seasonal topics.
+    Do NOT generate common textbook explanations.
+    Avoid repeating previously popular themes like:
+    AI in healthcare, snowflakes, basic solar system facts.
 
-Return JSON ONLY.
-"""
+    RULES:
+    - Maximum 1 item per interest_key
+    - Ensure category diversity
+    - Strongly future-oriented and innovation-focused
+    - Educational, age-appropriate
+    - Avoid sensitive, political, or adult topics
+    - Each item must include:
+    1. title
+    2. intro (1-2 sentences)
+    3. content (300-400 words)
+    4. interest_key
+    5. image_search_query (simple noun)
+
+    Return STRICT JSON ONLY.
+    """
 
     try:
         response = client.models.generate_content(
@@ -413,7 +427,7 @@ Return JSON ONLY.
                 "response_mime_type": "application/json",
                 "response_schema": DailyThingResponse,
                 "temperature": 0.8,
-                "max_output_tokens": 2000,
+                "max_output_tokens": 3000,
             },
         )
 
@@ -437,7 +451,7 @@ Return JSON ONLY.
             if item.interest_key not in valid_keys:
                 continue
 
-            topic_hash = make_topic_hash(item.title, item.interest_key)
+            topic_hash = make_topic_hash(item.title,item.interest_key,item.content)
 
             # Rotation protection
             if topic_hash in recent_hashes:
@@ -459,7 +473,7 @@ Return JSON ONLY.
                 "topic_hash": topic_hash,
             })
 
-            if len(items) >= 10:
+            if len(items) >= 4:
                 break
 
         return items
