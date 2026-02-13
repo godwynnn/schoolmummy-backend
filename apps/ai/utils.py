@@ -397,7 +397,7 @@ RULES:
 - Avoid sensitive, political, or adult topics
 - Each item must have:
   1. A short engaging introduction (1-2 sentences)
-  2. A full, concise explanation (content) of 120-160 words
+  2. A full, concise explanation (content) of 300-400 words
   3. Why it matters
 - Image queries should be simple nouns
 
@@ -414,7 +414,7 @@ Return JSON ONLY.
                 "response_mime_type": "application/json",
                 "response_schema": DailyThingResponse,
                 "temperature": 0.8,
-                "max_output_tokens": 900,
+                "max_output_tokens": 2000,
             },
         )
 
