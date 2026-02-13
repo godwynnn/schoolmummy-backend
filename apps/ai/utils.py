@@ -1,5 +1,6 @@
 import calendar
 from datetime import datetime
+import random
 from apps.ai.interests import INTEREST_CATALOG
 from datetime import date, timedelta
 import hashlib
@@ -210,8 +211,9 @@ def get_recent_topic_hashes(days=14):
     )
 
 
-def make_topic_hash(title: str, interest_key: str) -> str:
-    raw = f"{interest_key}:{title.lower().strip()}"
+def make_topic_hash(title: str, interest_key: str, content: str) -> str:
+    fingerprint = content[:300]  # first 300 chars
+    raw = f"{interest_key}:{title.lower().strip()}:{fingerprint.lower().strip()}"
     return hashlib.sha256(raw.encode()).hexdigest()
 
 def get_seasonal_context():
@@ -365,45 +367,122 @@ def send_chat_message(prompt: str, session_id: str, user) -> dict:
 
     return data
 
+
+STEM_KEYS = {
+    "science", "technology", "engineering",
+    "mathematics", "environment", "future_careers"
+}
+
+CREATIVE_KEYS = {
+    "arts", "music", "literature",
+    "culture", "languages"
+}
+
+SOCIAL_KEYS = {
+    "history", "geography", "civics",
+    "life_skills", "financial_literacy",
+    "sports", "games", "health"
+}
+
+
+# ---------------------------------------------------
+# UTILITIES
+# ---------------------------------------------------
+
+def normalize(text: str) -> str:
+    return " ".join(text.lower().strip().split())
+
+
+def make_topic_hash(title: str, interest_key: str, content: str) -> str:
+    """
+    Stronger deduplication using partial content fingerprint.
+    """
+    fingerprint = normalize(content[:300])
+    raw = f"{interest_key}:{normalize(title)}:{fingerprint}"
+    return hashlib.sha256(raw.encode()).hexdigest()
+
+
+def select_rotating_interests(interests: List[str], count: int = 4) -> List[str]:
+    """
+    Semi-random selection to prevent category starvation.
+    """
+    shuffled = interests[:]
+    random.shuffle(shuffled)
+    return shuffled[:min(count, len(shuffled))]
+
+
+def build_focus_instruction(selected_keys: List[str]) -> str:
+    """
+    Category-sensitive content guidance.
+    """
+    instructions = []
+
+    for key in selected_keys:
+        if key in STEM_KEYS:
+            instructions.append(
+                f"- {key}: May include discoveries, research, modern applications, or emerging ideas."
+            )
+        elif key in CREATIVE_KEYS:
+            instructions.append(
+                f"- {key}: Emphasize creativity, culture, artistic influence, storytelling, or global perspectives."
+            )
+        else:
+            instructions.append(
+                f"- {key}: Focus on real-world relevance, practical knowledge, or societal impact."
+            )
+
+    return "\n".join(instructions)
+
+
+# ---------------------------------------------------
+# MAIN GENERATION FUNCTION
+# ---------------------------------------------------
+
 def generate_daily_things(interests: List[str]) -> List[dict]:
     """
-    Generates up to 5 educational learning items per day.
+    Generates exactly 1 educational item per selected interest.
+    Balanced across categories with strong duplicate protection.
     """
 
     valid_keys = list(INTEREST_CATALOG.keys())
     interests = [k for k in interests if k in valid_keys]
+
     if not interests:
         return []
 
+    # Deterministic category rotation
+    selected_interests = select_rotating_interests(interests, count=4)
+
     seasonal_context = get_seasonal_context()
     recent_hashes = get_recent_topic_hashes(days=14)
-    readable_list = [
-        f"{key} ({INTEREST_CATALOG[key]['label']})"
-        for key in interests
-    ]
+
+    focus_instructions = build_focus_instruction(selected_interests)
 
     prompt = f"""
-Generate up to 10 engaging educational items for students.
+Generate exactly 1 educational item for EACH of the following interest_key values:
 
-Available interest categories (use ONLY these interest_key values):
-{", ".join(readable_list)}
+{", ".join(selected_interests)}
 
-RULES:
-- Maximum 2 items per interest_key
-- Ensure category diversity
-- Be seasonally relevant
-- Avoid repeating common textbook facts from last 14 days
-- Educational, age-appropriate
+CATEGORY GUIDANCE:
+{focus_instructions}
+
+GENERAL RULES:
+- Exactly 1 item per listed interest_key
+- Educational and age-appropriate
 - Avoid sensitive, political, or adult topics
-- Each item must have:
-  1. A short engaging introduction (1-2 sentences)
-  2. A full, concise explanation (content) of 300-500 words
-  3. Why it matters
-- Image queries should be simple nouns
+- Avoid repeating common textbook explanations
+- Be seasonally aware ONLY when naturally relevant
+
+Each item must include:
+1. title
+2. intro (1–2 sentences)
+3. content (300–400 words)
+4. interest_key (must match the assigned one)
+5. image_search_query (simple noun)
 
 {seasonal_context}
 
-Return JSON ONLY.
+Return STRICT JSON ONLY.
 """
 
     try:
@@ -413,12 +492,11 @@ Return JSON ONLY.
             config={
                 "response_mime_type": "application/json",
                 "response_schema": DailyThingResponse,
-                "temperature": 0.8,
-                "max_output_tokens": 1200,
+                "temperature": 0.6,  # Lowered for stability
+                "max_output_tokens": 3000,
             },
         )
 
-        # 🚨 CRITICAL FIX
         if not response or not response.parsed:
             logger.error("AI returned no parsable JSON.")
             logger.error("Raw response: %s", response)
@@ -431,24 +509,22 @@ Return JSON ONLY.
             return []
 
         items = []
-        interest_counter = {}
 
         for item in data.items:
 
-            if item.interest_key not in valid_keys:
+            if item.interest_key not in selected_interests:
                 continue
 
-            topic_hash = make_topic_hash(item.title, item.interest_key)
+            topic_hash = make_topic_hash(
+                item.title,
+                item.interest_key,
+                item.content
+            )
 
-            # Rotation protection
+            # Strong rotation protection
             if topic_hash in recent_hashes:
+                logger.info("Duplicate topic detected — skipped.")
                 continue
-
-            count = interest_counter.get(item.interest_key, 0)
-            if count >= 2:
-                continue
-
-            interest_counter[item.interest_key] = count + 1
 
             items.append({
                 "title": item.title.strip(),
@@ -460,11 +536,12 @@ Return JSON ONLY.
                 "topic_hash": topic_hash,
             })
 
-            if len(items) >= 10:
+            # Hard cap equals selected interests count
+            if len(items) >= len(selected_interests):
                 break
 
         return items
 
     except Exception:
-        logger.exception("Failed to generate daily exciting things")
+        logger.exception("Failed to generate daily things")
         return []

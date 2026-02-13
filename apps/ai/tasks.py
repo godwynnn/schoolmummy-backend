@@ -30,7 +30,7 @@ def generate_daily_exciting_things() -> None:
     logger.info("Generating daily exciting things for %s", today)
 
     # Prevent duplicate daily generation
-    if Discovery.objects.filter(date=today).exists():
+    if Discovery.objects.filter(date=today).count() >= 10:
         logger.info("Daily exciting things already exist for today. Skipping.")
         return
 
