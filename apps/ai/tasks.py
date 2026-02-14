@@ -54,8 +54,8 @@ def generate_daily_exciting_things() -> None:
                 continue
 
             # Hard stop at 5 total
-            if Discovery.objects.filter(date=today).count() >= 5:
-                break
+            # if Discovery.objects.filter(date=today).count() >= 5:
+            #     break
 
             Discovery.objects.create(
                 date=today,

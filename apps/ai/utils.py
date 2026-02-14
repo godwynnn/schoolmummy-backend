@@ -537,8 +537,8 @@ Return STRICT JSON ONLY.
             })
 
             # Hard cap equals selected interests count
-            if len(items) >= len(selected_interests):
-                break
+            # if len(items) >= len(selected_interests):
+            #     break
 
         return items
 
