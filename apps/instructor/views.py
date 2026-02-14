@@ -38,6 +38,8 @@ from django.db.models import Q
 from django.core.paginator import Paginator
 from django.utils.dateparse import parse_date
 from apps.pay.models import(Invoice,Payment,PaymentAttempt)
+from apps.aps.tasks import send_invoice_reminder,send_invoice_email
+from rest_framework_simplejwt.authentication import JWTAuthentication
 
 class CustomLoginRequiredMixin(LoginRequiredMixin):
     redirect_field_name = 'go_to'
@@ -2117,6 +2119,8 @@ class ClassAttendancesView(APIView):
 
 
 class TeacherServiceView(APIView):
+    permission_classes = [IsAuthenticated]
+    authentication_classes=[JWTAuthentication]
     def get(self,request):
         try:
             service_status = request.GET.get("status")
@@ -2140,14 +2144,13 @@ class TeacherServiceView(APIView):
             },status=status.HTTP_400_BAD_REQUEST)
        
 
-
-class RequestTeacherService(APIView):
     def post(self,request):
         try:
             teacher_id=request.data.get('teacher')
-            students=request.data.get('students')
+            
             duration=request.data.get('duration')
             hourly_rate=request.data.get('hourly_rate')
+            students = [t.strip() for t in str(request.data.get('students')).split(',') if t.strip()]
 
             try:
                 teacher=User.objects.get(id=teacher_id)
@@ -2158,12 +2161,12 @@ class RequestTeacherService(APIView):
                     'message':'teacher not found'
                 },status=status.HTTP_404_NOT_FOUND)
             services=[]
-            for student in students:
+            for student_id in students:
                 service,created=Contract.objects.get_or_create(
                     teacher=teacher,
                     parent=request.user,
-                    child__id=student,
-                    durationn=duration,
+                    child=User.objects.get(id=student_id),
+                    duration=duration,
                     proposed_rate=hourly_rate
                 )
 
@@ -2187,6 +2190,8 @@ class RequestTeacherService(APIView):
 
 
 class TeacherServiceRequestStatus(APIView):
+    permission_classes = [IsAuthenticated]
+    authentication_classes=[JWTAuthentication]
     def put(self,request,id):
         try:
             service_status=request.data.get('service_status')
@@ -2205,13 +2210,16 @@ class TeacherServiceRequestStatus(APIView):
                     user=contract.parent
                 )
                 invoice=Invoice.objects.create(
-                    payment=payment,user=contract.parent
+                    payment=payment,user=contract.parent,
+                    amount=contract.proposed_rate,
                 )
+                send_invoice_email(invoice=invoice,template_path="aps/contract_invoice_created.html")
+
             contract.status=service_status
             contract.save()
 
             return Response({
-                'data':ContractSerializer(service).data,
+                'data':ContractSerializer(contract).data,
                 'status':'success',
 
             },status=status.HTTP_200_OK)

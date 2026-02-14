@@ -164,7 +164,8 @@ def last_completed_month_end(today: date) -> date:
 # EMAIL
 # ============================================================
 
-def send_invoice_email(invoice: Invoice):
+def send_invoice_email(invoice: Invoice,
+                       template_path="aps/invoice_created.html"):
     context = {
         "user": invoice.user,
         "invoice": invoice,
@@ -172,7 +173,7 @@ def send_invoice_email(invoice: Invoice):
         "year": timezone.now().year,
     }
 
-    message = render_to_string("aps/invoice_created.html", context)
+    message = render_to_string(template_path, context)
     subject = "Invoice Notification - SchoolMummy"
 
     threading.Thread(

@@ -360,8 +360,8 @@ class ScoreSerializer(serializers.ModelSerializer):
 class ContractSerializer(serializers.ModelSerializer):
     class Meta:
         model=Contract
-        field='__all__'
+        fields='__all__'
     
-    def to_representation(self, instance):
-        data = super().to_representation(instance)
-        pass
+    # def to_representation(self, instance):
+    #     data = super().to_representation(instance)
+    #     pass

@@ -112,17 +112,17 @@ urlpatterns = [
         name="",
     ),
     path(
-        "teacher/service",
+        "service",
         cviews.TeacherServiceView.as_view(),
         name="",
     ),
+    # path(
+    #     "teacher/service/request",
+    #     cviews.RequestTeacherService.as_view(),
+    #     name="",
+    # ),
     path(
-        "teacher/service/request",
-        cviews.RequestTeacherService.as_view(),
-        name="",
-    ),
-    path(
-        "teacher/service/status/<str:id>",
+        "service/status/<str:id>",
         cviews.TeacherServiceRequestStatus.as_view(),
         name="",
     ),

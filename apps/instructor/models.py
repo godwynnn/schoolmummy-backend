@@ -195,13 +195,15 @@ class Contract(models.Model):
     teacher = models.ForeignKey(
         User,
         on_delete=models.CASCADE,
-        related_name="service_requests"
+        related_name="service_requests",
+        null=True,blank=True
     )
 
     parent = models.ForeignKey(
         User,
         on_delete=models.CASCADE,
-        related_name="requested_services"
+        related_name="requested_services",
+        null=True,blank=True
     )
 
     # Child info
@@ -209,6 +211,7 @@ class Contract(models.Model):
         User,
         on_delete=models.CASCADE,
         related_name="child_service",
+        null=True,blank=True
         
     )
 
@@ -246,8 +249,8 @@ class Contract(models.Model):
     date_time_created = models.DateTimeField(default=timezone.now)
     date_time_updated = models.DateTimeField(auto_now=True)
 
-    def __str__(self):
-        return f"{self.subject} | {self.child} | {self.status}"
+    # def __str__(self):
+    #     return f" {self.child.email} | {self.status}"
 
 
 class TeacherInvoice(models.Model):
@@ -299,5 +302,5 @@ class TeacherInvoice(models.Model):
     date_time_created = models.DateTimeField(default=timezone.now)
 
     def __str__(self):
-        return f"{self.id} | {self.contract.teacher} → {self.contract.parent} | {self.status}"
+        return f"{self.id} | {self.contract.teacher.email} → {self.contract.parent.email} | {self.status}"
 
