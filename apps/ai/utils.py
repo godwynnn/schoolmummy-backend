@@ -438,7 +438,7 @@ def build_focus_instruction(selected_keys: List[str]) -> str:
 # MAIN GENERATION FUNCTION
 # ---------------------------------------------------
 
-def generate_daily_things(interests: List[str]) -> List[dict]:
+def ai_generate_discoveries(interests: List[str]) -> List[dict]:
     """
     Generates exactly 1 educational item per selected interest.
     Balanced across categories with strong duplicate protection.
@@ -475,13 +475,27 @@ GENERAL RULES:
 
 Each item must include:
 1. title
-2. intro (1–2 sentences)
-3. content (300–400 words)
+2. intro (1-2 sentences)
+3. content (250-350 words) formatted in clean Markdown:
+   - Use short paragraphs (2-4 sentences max each)
+   - Insert a blank line between paragraphs
+   - Use at least 3 section headings using ## syntax
+   - Use bullet points where helpful
+   - Avoid large unbroken text blocks
 4. interest_key (must match the assigned one)
 5. image_search_query (simple noun)
 
 {seasonal_context}
-
+Formatting Rules:
+- Content must render correctly in standard Markdown
+- Use short paragraphs (2-4 sentences max)
+- Insert a blank line between paragraphs
+- Use at least 3 section headings (## Heading)
+- Use bullet points where helpful
+- Do NOT output one large block of text
+- No HTML tags
+- Do NOT escape newline characters (use real line breaks)
+- Use fenced code blocks (```language) only when the topic genuinely requires code examples
 Return STRICT JSON ONLY.
 """
 

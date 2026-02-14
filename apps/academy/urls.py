@@ -15,8 +15,6 @@ from .views import (
     GenerateReportView, GenerateReportsForTermView, RankingsView,OrganizationView, TestTypesView, UpdateSchoolSlugView, VerifyStudentReportView,
     SchoolDetailView
 )
-from django.conf import settings
-from django.conf.urls.static import static
 from django.urls import path
 
 from django.conf import settings

@@ -1,7 +1,7 @@
 from datetime import date
 from django.db import transaction
 
-from apps.ai.utils import generate_daily_things
+from apps.ai.utils import ai_generate_discoveries
 from .models import Discovery
 from .interests import INTEREST_CATALOG
 import logging
@@ -15,7 +15,7 @@ def build_image_url(query: str) -> str:
 
 
 
-def generate_daily_exciting_things() -> None:
+def generate_discoveries() -> None:
     """
     Generates and stores up to 5 daily exciting learning items.
 
@@ -35,7 +35,7 @@ def generate_daily_exciting_things() -> None:
         return
 
     all_interest_keys = list(INTEREST_CATALOG.keys())
-    generated_items = generate_daily_things(all_interest_keys)
+    generated_items = ai_generate_discoveries(all_interest_keys)
 
     if not generated_items:
         logger.warning("AI generation returned no items.")
