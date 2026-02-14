@@ -10,7 +10,7 @@ from apps.authentication.models import User
 from apps.authentication.serializers import UserSerializer
 from apps.pay.models import Invoice
 from apps.student.models import Report, Score, Student, StudentSchoolProfile
-from .models import JoinRequest, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile,TeacherService
+from .models import JoinRequest, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile,Contract
 from django.core.exceptions import ObjectDoesNotExist
 from django.db.models import Q
 
@@ -357,9 +357,9 @@ class ScoreSerializer(serializers.ModelSerializer):
         data['academic_cycle'] = AcademicCycleSerializer(instance.academic_cycle,many=False).data
         return data
 
-class TeacherServiceSerializer(serializers.ModelSerializer):
+class ContractSerializer(serializers.ModelSerializer):
     class Meta:
-        model=TeacherService
+        model=Contract
         field='__all__'
     
     def to_representation(self, instance):

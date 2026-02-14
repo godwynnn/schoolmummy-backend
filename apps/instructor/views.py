@@ -17,10 +17,10 @@ from apps.classrooms.serializers import AssignmentSerializer, AssignmentSubmissi
 from rest_framework.response import Response
 from apps.administrator.models import Administrator
 from apps.authentication.serializers import UserSerializer
-from apps.instructor.models import JoinRequest, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile,TeacherService
+from apps.instructor.models import JoinRequest, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile,Contract
 from apps.instructor.serializer import ( JoinRequestSerializer, LessonSerializer, ModuleSerializer, ReportSerializer, 
                                        SchoolSerializer, ScoreSerializer, StudentClassProfileSerializer,
-                                         StudentSchoolProfileSerializer, TeacherServiceSerializer,
+                                         StudentSchoolProfileSerializer, ContractSerializer,
                                          TeacherCampusProfileSerializer, TeacherClassProfileSerializer,
                                            TeacherInviteSerializer, TeacherSchoolProfileSerializer, TopicSerializer)
 from apps.student.models import *
@@ -37,6 +37,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.core.paginator import Paginator
 from django.utils.dateparse import parse_date
+from apps.pay.models import(Invoice,Payment,PaymentAttempt)
 
 class CustomLoginRequiredMixin(LoginRequiredMixin):
     redirect_field_name = 'go_to'
@@ -2119,13 +2120,13 @@ class TeacherServiceView(APIView):
     def get(self,request):
         try:
             service_status = request.GET.get("status")
-            services=TeacherService.objects.filter(teacher=request.user)
+            services=Contract.objects.filter(teacher=request.user)
             if service_status != 'all':
                 services=services.filter(status=service_status)
             services=services.order_by('-date_time_created')
 
             return Response({
-                'data':TeacherServiceSerializer(services,many=True).data,
+                'data':ContractSerializer(services,many=True).data,
                 'status':'success',
 
             },status=status.HTTP_200_OK)
@@ -2145,6 +2146,8 @@ class RequestTeacherService(APIView):
         try:
             teacher_id=request.data.get('teacher')
             students=request.data.get('students')
+            duration=request.data.get('duration')
+            hourly_rate=request.data.get('hourly_rate')
 
             try:
                 teacher=User.objects.get(id=teacher_id)
@@ -2156,16 +2159,18 @@ class RequestTeacherService(APIView):
                 },status=status.HTTP_404_NOT_FOUND)
             services=[]
             for student in students:
-                service,created=TeacherService.objects.get_or_create(
+                service,created=Contract.objects.get_or_create(
                     teacher=teacher,
                     parent=request.user,
-                    child__id=student
+                    child__id=student,
+                    durationn=duration,
+                    proposed_rate=hourly_rate
                 )
 
                 services.append(service)
 
             return Response({
-                'data':TeacherServiceSerializer(services,many=true).data,
+                'data':ContractSerializer(services,many=True).data,
                 'status':'success',
 
             },status=status.HTTP_200_OK)
@@ -2186,7 +2191,7 @@ class TeacherServiceRequestStatus(APIView):
         try:
             service_status=request.data.get('service_status')
             try:
-                service=TeacherService.objects.get(id=id)
+                contract=Contract.objects.get(id=id)
             except ObjectDoesNotExist:
                 return Response({
                     'data':[],
@@ -2194,10 +2199,19 @@ class TeacherServiceRequestStatus(APIView):
                     'message':'service not found'
                 },status=status.HTTP_404_NOT_FOUND)
             
-            service.status=service_status
-            service.save()
+            if service_status == 'accepted':
+                payment=Payment.objects.create(
+                    amount=contract.proposed_rate,
+                    user=contract.parent
+                )
+                invoice=Invoice.objects.create(
+                    payment=payment,user=contract.parent
+                )
+            contract.status=service_status
+            contract.save()
+
             return Response({
-                'data':TeacherServiceSerializer(service).data,
+                'data':ContractSerializer(service).data,
                 'status':'success',
 
             },status=status.HTTP_200_OK)

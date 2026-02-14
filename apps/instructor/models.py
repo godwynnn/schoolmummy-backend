@@ -157,72 +157,10 @@ class JoinRequest(models.Model):
     #     super(JoinRequest,self).save()
 
 
-class TeacherInvoice(models.Model):
-
-    STATUS_PENDING = "pending"
-    STATUS_SUCCESS = "success"
-    STATUS_FAILED = "failed"
-
-    STATUS_CHOICES = (
-        (STATUS_PENDING, "Pending"),
-        (STATUS_SUCCESS, "Success"),
-        (STATUS_FAILED, "Failed"),
-    )
-
-    id = models.CharField(
-        primary_key=True,
-        max_length=50,
-        default=generate_custom_id,
-        editable=False
-    )
-
-    invoice = models.OneToOneField(
-        Invoice,
-        on_delete=models.CASCADE,
-        related_name="teacher_invoice"
-    )
-
-    teacher = models.ForeignKey(
-        User,
-        on_delete=models.CASCADE,
-        related_name="teacher_invoices"
-    )
-
-    parent = models.ForeignKey(
-        User,
-        on_delete=models.CASCADE,
-        related_name="parent_invoices"
-    )
-
-    student_name = models.CharField(
-        max_length=100,
-        blank=True,
-        null=True
-    )
-
-    description = models.CharField(
-        max_length=255,
-        default="Tuition Fee"
-    )
-
-    status = models.CharField(
-        max_length=10,
-        choices=STATUS_CHOICES,
-        default=STATUS_PENDING
-    )
-
-    is_sent = models.BooleanField(default=False)
-    sent_at = models.DateTimeField(null=True, blank=True)
-    amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
-    date_time_created = models.DateTimeField(default=timezone.now)
-
-    def __str__(self):
-        return f"{self.id} | {self.teacher} → {self.parent} | {self.status}"
 
 
 
-
-class TeacherService(models.Model):
+class Contract(models.Model):
 
     STATUS_PENDING = "pending"
     STATUS_ACCEPTED = "accepted"
@@ -245,6 +183,14 @@ class TeacherService(models.Model):
         editable=False
     )
 
+    invoice = models.OneToOneField(
+        Invoice,
+        on_delete=models.CASCADE,
+        related_name="teacher_invoice",
+        null=True,blank=True
+    )
+
+
     # Who is involved
     teacher = models.ForeignKey(
         User,
@@ -262,7 +208,8 @@ class TeacherService(models.Model):
     child = models.ForeignKey(
         User,
         on_delete=models.CASCADE,
-        related_name="child_service"
+        related_name="child_service",
+        
     )
 
 
@@ -276,7 +223,10 @@ class TeacherService(models.Model):
     sessions_per_week = models.PositiveIntegerField(default=1)
     session_duration_minutes = models.PositiveIntegerField(default=60)
 
-    # Financial (optional — used before invoice creation)
+    #In Hours
+    duration=models.IntegerField(default=0,null=True,blank=True)
+
+    # Financial (optional — used before invoice creation) Hourly
     proposed_rate = models.DecimalField(
         max_digits=10,
         decimal_places=2,
@@ -291,14 +241,7 @@ class TeacherService(models.Model):
         default=STATUS_PENDING
     )
 
-    # Linking later
-    teacher_invoice = models.OneToOneField(
-        TeacherInvoice,
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
-        related_name="service"
-    )
+   
 
     date_time_created = models.DateTimeField(default=timezone.now)
     date_time_updated = models.DateTimeField(auto_now=True)
@@ -306,4 +249,55 @@ class TeacherService(models.Model):
     def __str__(self):
         return f"{self.subject} | {self.child} | {self.status}"
 
+
+class TeacherInvoice(models.Model):
+
+    STATUS_PENDING = "pending"
+    # STATUS_SUCCESS = "success"
+    # STATUS_FAILED = "failed"
+    STATUS_APPROVED="approved"
+    STATUS_CANCELLED="cancelled"
+
+    STATUS_CHOICES = (
+        (STATUS_PENDING, "Pending"),
+        # (STATUS_SUCCESS, "Success"),
+        # (STATUS_FAILED, "Failed"),
+        (STATUS_APPROVED, "Approved"),
+        (STATUS_CANCELLED, "Cancelled"),
+    )
+
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False
+    )
+
+    contract = models.ForeignKey(
+        Contract,
+        on_delete=models.CASCADE,
+        related_name="teacher_contract",
+        null=True,blank=True
+    )
+
+    
+
+    description = models.CharField(
+        max_length=255,
+        default="Tuition Fee"
+    )
+
+    status = models.CharField(
+        max_length=10,
+        choices=STATUS_CHOICES,
+        default=STATUS_PENDING
+    )
+
+    is_sent = models.BooleanField(default=False)
+    sent_at = models.DateTimeField(null=True, blank=True)
+    amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    date_time_created = models.DateTimeField(default=timezone.now)
+
+    def __str__(self):
+        return f"{self.id} | {self.contract.teacher} → {self.contract.parent} | {self.status}"
 
