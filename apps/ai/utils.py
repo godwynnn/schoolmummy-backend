@@ -530,7 +530,7 @@ Return STRICT JSON ONLY.
                 "title": item.title.strip(),
                 "intro": item.intro.strip(),
                 "content": item.content.strip(),
-                "interest_key": item.interest_key,
+                "interest_key":INTEREST_CATALOG[item.interest_key]['label'],
                 "image_search_query": item.image_search_query.strip(),
                 "source_url": item.source_url,
                 "topic_hash": topic_hash,
