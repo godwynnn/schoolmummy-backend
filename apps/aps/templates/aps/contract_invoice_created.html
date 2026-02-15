@@ -23,7 +23,7 @@
               <p>Hello {{ user.first_name|default:user.email }},</p>
 
               <p>
-                A new contract invoice has been generated for your child/ward {{invoice.requested_services.child.email}}.
+                A new contract invoice has been generated for your child/ward {{ invoice.teacher_invoice.child.first_name }} {{ invoice.teacher_invoice.child.first_name }}.
               </p>
 
               <table width="100%" style="margin:16px 0;border-collapse:collapse;">

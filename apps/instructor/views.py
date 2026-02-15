@@ -2211,8 +2211,9 @@ class TeacherServiceRequestStatus(APIView):
                 )
                 invoice=Invoice.objects.create(
                     payment=payment,user=contract.parent,
-                    amount=contract.proposed_rate,
+                    amount=contract.proposed_rate
                 )
+                contract.invoice=invoice
                 send_invoice_email(invoice=invoice,template_path="aps/contract_invoice_created.html")
 
             contract.status=service_status
