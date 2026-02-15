@@ -169,7 +169,7 @@ def send_invoice_email(invoice: Invoice,
     context = {
         "user": invoice.user,
         "invoice": invoice,
-        "invoice_url": f"{settings.HOST_URL}/pay/make-payment/{invoice.id}",
+        "invoice_url": f"{settings.HOST_URL}/pay/make-payment/{invoice.reference}",
         "year": timezone.now().year,
     }
 
