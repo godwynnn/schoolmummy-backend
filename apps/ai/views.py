@@ -351,18 +351,16 @@ class DiscoveryPagination(PageNumberPagination):
 
 
 
-
-class DiscoverysView(APIView):
+class DiscoveriesView(APIView):
     permission_classes = [IsAuthenticatedOrReadOnly]
 
     def get(self, request):
         user = request.user
         queryset = Discovery.objects.all()
-
         needs_interests = False
 
         # -----------------------------------------
-        # 1️⃣ User has interests → prioritize them
+        # 1️⃣ Authenticated user prioritization
         # -----------------------------------------
         if user.is_authenticated:
             try:
@@ -378,10 +376,7 @@ class DiscoverysView(APIView):
                             default=Value(0),
                             output_field=IntegerField()
                         )
-                    ).order_by(
-                        "-priority",     # Interest first
-                        "-created_at"    # Latest first
-                    )
+                    ).order_by("-priority", "-created_at")
                 else:
                     needs_interests = True
                     queryset = queryset.order_by("-created_at")
@@ -389,32 +384,40 @@ class DiscoverysView(APIView):
             except UserInterest.DoesNotExist:
                 needs_interests = True
                 queryset = queryset.order_by("-created_at")
-
-        # -----------------------------------------
-        # 2️⃣ Anonymous users
-        # -----------------------------------------
         else:
             needs_interests = True
             queryset = queryset.order_by("-created_at")
 
         # -----------------------------------------
-        # 3️⃣ Limit pool to 12 before pagination
+        # 2️⃣ Limit pool to 12 before pagination
         # -----------------------------------------
         queryset = queryset[:12]
 
         # -----------------------------------------
-        # 4️⃣ Paginate (6 per page)
+        # 3️⃣ Paginate (6 per page)
         # -----------------------------------------
         paginator = DiscoveryPagination()
         page = paginator.paginate_queryset(queryset, request)
 
         serializer = DiscoverySerializer(page, many=True)
 
-        return paginator.get_paginated_response({
-            "needs_interests": needs_interests,
-            "items": serializer.data
-        })
+        # Build explicit pagination metadata
+        pagination_data = {
+            "count": paginator.page.paginator.count,
+            "page": paginator.page.number,
+            "page_size": paginator.get_page_size(request),
+            "total_pages": paginator.page.paginator.num_pages,
+            "has_next": paginator.page.has_next(),
+            "has_previous": paginator.page.has_previous(),
+            "next_page": paginator.page.next_page_number() if paginator.page.has_next() else None,
+            "previous_page": paginator.page.previous_page_number() if paginator.page.has_previous() else None,
+        }
 
+        return Response({
+            "needs_interests": needs_interests,
+            "pagination": pagination_data,
+            "items": serializer.data,
+        })
 
 
 

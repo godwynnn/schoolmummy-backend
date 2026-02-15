@@ -1,34 +1,80 @@
 INTEREST_CATALOG = {
-    # STEM
-    "science": {"label": "Science & Discovery"},
+
+    # ================= STEM =================
+    "science": {"label": "Science"},
+    "physics": {"label": "Physics"},
+    "chemistry": {"label": "Chemistry"},
+    "biology": {"label": "Biology"},
+    "astronomy": {"label": "Astronomy"},
+    "ecology": {"label": "Ecology"},
     "technology": {"label": "Technology"},
-    "engineering": {"label": "Engineering & Inventions"},
+    "programming": {"label": "Programming"},
+    "robotics": {"label": "Robotics"},
+    "engineering": {"label": "Engineering"},
     "mathematics": {"label": "Mathematics"},
+    "statistics": {"label": "Statistics"},
+    "logic": {"label": "Logic"},
 
-    # HUMANITIES
+    # ================= HUMANITIES =================
     "history": {"label": "History"},
-    "geography": {"label": "Geography & Earth"},
-    "civics": {"label": "Civics & Society"},
+    "geography": {"label": "Geography"},
+    "civics": {"label": "Civics"},
+    "politics": {"label": "Politics"},
+    "philosophy": {"label": "Philosophy"},
+    "anthropology": {"label": "Anthropology"},
+    "archaeology": {"label": "Archaeology"},
 
-    # CULTURE & LANGUAGES
-    "languages": {"label": "Languages"},
-    "culture": {"label": "Culture & Traditions"},
+    # ================= LANGUAGE =================
+    "language": {"label": "Language"},
+    "grammar": {"label": "Grammar"},
+    "writing": {"label": "Writing"},
+    "literature": {"label": "Literature"},
+    "poetry": {"label": "Poetry"},
+    "communication": {"label": "Communication"},
 
-    # ARTS & CREATIVITY
-    "arts": {"label": "Arts & Creativity"},
+    # ================= ARTS =================
+    "art": {"label": "Art"},
+    "drawing": {"label": "Drawing"},
+    "painting": {"label": "Painting"},
+    "design": {"label": "Design"},
     "music": {"label": "Music"},
-    "literature": {"label": "Books & Stories"},
+    "theatre": {"label": "Theatre"},
+    "dance": {"label": "Dance"},
+    "photography": {"label": "Photography"},
+    "film": {"label": "Film"},
 
-    # HEALTH & LIFE SKILLS
-    "health": {"label": "Health & Wellness"},
-    "life_skills": {"label": "Life Skills"},
-    "financial_literacy": {"label": "Money & Financial Skills"},
+    # ================= HEALTH =================
+    "health": {"label": "Health"},
+    "fitness": {"label": "Fitness"},
+    "nutrition": {"label": "Nutrition"},
+    "wellness": {"label": "Wellness"},
+    "psychology": {"label": "Psychology"},
+    "mindfulness": {"label": "Mindfulness"},
 
-    # SPORTS & RECREATION
-    "sports": {"label": "Sports & Fitness"},
-    "games": {"label": "Games & Puzzles"},
+    # ================= LIFE =================
+    "leadership": {"label": "Leadership"},
+    "productivity": {"label": "Productivity"},
+    "finance": {"label": "Finance"},
+    "entrepreneurship": {"label": "Entrepreneurship"},
+    "ethics": {"label": "Ethics"},
 
-    # ENVIRONMENT & FUTURE
-    "environment": {"label": "Environment & Sustainability"},
-    "future_careers": {"label": "Careers & the Future"},
+    # ================= RECREATION =================
+    "sports": {"label": "Sports"},
+    "football": {"label": "Football"},
+    "basketball": {"label": "Basketball"},
+    "athletics": {"label": "Athletics"},
+    "games": {"label": "Games"},
+    "puzzles": {"label": "Puzzles"},
+    "chess": {"label": "Chess"},
+
+    # ================= ENVIRONMENT =================
+    "environment": {"label": "Environment"},
+    "climate": {"label": "Climate"},
+    "conservation": {"label": "Conservation"},
+    "sustainability": {"label": "Sustainability"},
+
+    # ================= FUTURE =================
+    "careers": {"label": "Careers"},
+    "innovation": {"label": "Innovation"},
+    "space": {"label": "Space"},
 }

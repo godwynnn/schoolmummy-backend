@@ -3,7 +3,7 @@ from django.conf import settings
 from apscheduler.schedulers.background import BackgroundScheduler
 from django_apscheduler.jobstores import DjangoJobStore, register_events
 
-from apps.ai.tasks import generate_daily_exciting_things
+from apps.ai.tasks import generate_discoveries
 from apps.aps.tasks import (
     CreateInvoicesFromUnpaidItems,
     CreatesSchoolMonthlySubscriptionInvoiceItems,
@@ -41,10 +41,10 @@ def start_scheduler():
 
         # Daily learning / AI content
         scheduler.add_job(
-            generate_daily_exciting_things,
+            generate_discoveries,
             "interval",
             minutes=1,
-            id="generate_daily_exciting_things_dev",
+            id="generate_discoveries_dev",
             replace_existing=True,
             max_instances=1,
             coalesce=True,
@@ -144,11 +144,11 @@ def start_scheduler():
 
         # 🔹 Daily learning / AI content at 2 AM
         scheduler.add_job(
-            generate_daily_exciting_things,
+            generate_discoveries,
             trigger="cron",
             hour=2,
             minute=0,
-            id="generate_daily_exciting_things_prod",
+            id="generate_discoveries_prod",
             replace_existing=True,
             max_instances=1,
             coalesce=True,
