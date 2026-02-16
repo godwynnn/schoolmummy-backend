@@ -127,6 +127,17 @@ urlpatterns = [
         name="",
     ),
 
+    path(
+        "find",
+        cviews.TutorsView.as_view(),
+        name="",
+    ),
+    path(
+        "find/<str:id>",
+        cviews.TutorDetailView.as_view(),
+        name="",
+    ),
+
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 
 urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)

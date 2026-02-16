@@ -23,6 +23,7 @@ from apps.pay.models import Invoice, InvoiceItem, Transfers
 from .threads import TaskRunner
 from django.db import transaction
 from django.conf import settings
+from apps.instructor.models import Contract
 
 
 # === PAYSTACK CONFIG ===
@@ -878,3 +879,38 @@ def execute_pending_payouts():
                 "delete_reason",
             ]
         )
+
+
+def notify_teacher_on_contract():
+    print('sending mails to tutors')
+    contracts=Contract.objects.filter(
+        invoice__payment__is_paid=True,
+        teacher_notified=False,
+
+        )
+    if contracts.exists():
+    
+        # emails=[x.teacher.email for x in contracts]
+        for x in contracts: #loop to align context data to emails args
+            context = {
+                "teacher": x.teacher,
+                "parent":x.parent,
+                'child':x.child,
+                'contract':x,
+                # "welcome_url": f"{settings.HOST_URL}/welcome",
+                "year": timezone.now().year,
+            }
+
+            subject = "Contract Payment - SchoolMummy"
+            message = render_to_string("aps/contract_payment.html", context)
+
+            
+        
+            threading.Thread(
+                target=resend_sendmail,
+                args=(subject, [x.teacher.email], message),
+                daemon=True,
+            ).start()
+            for contract in contracts:
+                contract.teacher_notified=True
+                contract.save()

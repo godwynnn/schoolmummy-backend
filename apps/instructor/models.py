@@ -228,6 +228,7 @@ class Contract(models.Model):
 
     #In Hours
     duration=models.IntegerField(default=0,null=True,blank=True)
+    teacher_notified=models.BooleanField(default=False)
 
     # Financial (optional — used before invoice creation) Hourly
     proposed_rate = models.DecimalField(

@@ -40,6 +40,8 @@ from django.utils.dateparse import parse_date
 from apps.pay.models import(Invoice,Payment,PaymentAttempt)
 from apps.aps.tasks import send_invoice_reminder,send_invoice_email
 from rest_framework_simplejwt.authentication import JWTAuthentication
+from apps.account.models import ProfessionalProfile
+from apps.account.serializers import ProfessionalProfileSerializer
 
 class CustomLoginRequiredMixin(LoginRequiredMixin):
     redirect_field_name = 'go_to'
@@ -2211,7 +2213,7 @@ class TeacherServiceRequestStatus(APIView):
                 )
                 invoice=Invoice.objects.create(
                     payment=payment,user=contract.parent,
-                    amount=contract.proposed_rate
+                    amount=(contract.proposed_rate * contract.duration)
                 )
                 contract.invoice=invoice
                 send_invoice_email(invoice=invoice,template_path="aps/contract_invoice_created.html")
@@ -2233,6 +2235,57 @@ class TeacherServiceRequestStatus(APIView):
             },status=status.HTTP_400_BAD_REQUEST)
 
         
+class TutorsView(APIView):
+    def get(self,request):
+        try:
+            tutors=ProfessionalProfile.objects.all()
+            return Response({
+                'data':ProfessionalProfileSerializer(tutors,many=True).data,
+                'status':'success',
+            },status=status.HTTP_200_OK)
+
+        except ObjectDoesNotExist:
+            return Response({
+                'data':[],
+                'status':'success',
+            },status=status.HTTP_204_NO_CONTENT)
+
+        
+        except Exception as e:
+            return Response({
+                'data':[],
+                'status':'error',
+                'message':f'error occured at {e}'
+            },status=status.HTTP_400_BAD_REQUEST)
+
+
+class TutorDetailView(APIView):
+    def get(self,request,id):
+        try:
+            tutor=ProfessionalProfile.objects.get(id=id)
+            return Response({
+                'data':ProfessionalProfileSerializer(tutor).data,
+                'status':'success',
+            },status=status.HTTP_200_OK)
+
+        except ObjectDoesNotExist:
+            return Response({
+                'data':[],
+                'status':'success',
+            },status=status.HTTP_204_NO_CONTENT)
+
+        
+        except Exception as e:
+            return Response({
+                'data':[],
+                'status':'error',
+                'message':f'error occured at {e}'
+            },status=status.HTTP_400_BAD_REQUEST)
+
+
+
+
+
 
 class EarningsView(APIView):
     def get(self,request):
