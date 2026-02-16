@@ -450,12 +450,12 @@ def ai_generate_discoveries(interests: List[str]) -> List[dict]:
         return []
 
     # Rotate across ALL interests
-    selected_interests = interests
+    # selected_interests = interests
     
-    # selected_interests = select_rotating_interests(
-    #     interests,
-    #     count=len(interests)
-    # )
+    selected_interests = select_rotating_interests(
+        interests,
+        count=10
+    )
 
     # Split into 2 batches
     midpoint = len(selected_interests) // 2
@@ -501,7 +501,7 @@ Each item must include:
    - Use bullet points where helpful
    - Avoid large unbroken text blocks
 4. interest_key (must match the assigned one)
-5. image_search_query (simple noun)
+5. image_search_query (simple noun that relates strictly to the title)
 
 {seasonal_context}
 Formatting Rules:

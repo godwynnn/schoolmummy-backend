@@ -1,6 +1,6 @@
-from datetime import date
+from datetime import timedelta
 from django.db import transaction
-
+from django.utils import timezone
 from apps.ai.utils import ai_generate_discoveries
 from .models import Discovery
 from .interests import INTEREST_CATALOG
@@ -26,14 +26,15 @@ def generate_discoveries() -> None:
     - Seasonally/trending aware (handled upstream)
     """
 
-    today = date.today()
+    today = timezone.now().date()
     logger.info("Generating daily exciting things for %s", today)
 
     # Prevent duplicate daily generation
-    if Discovery.objects.filter(date=today).count() >= 10:
+    if Discovery.objects.filter(created_at__date=today).count() >= 10:
         logger.info("Daily exciting things already exist for today. Skipping.")
         return
-
+    cutoff = timezone.now() - timedelta(days=30)
+    Discovery.objects.filter(created_at__lt=cutoff).delete()
     all_interest_keys = list(INTEREST_CATALOG.keys())
     generated_items = ai_generate_discoveries(all_interest_keys)
 
