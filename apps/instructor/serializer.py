@@ -13,6 +13,8 @@ from apps.student.models import Report, Score, Student, StudentSchoolProfile
 from .models import JoinRequest, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile,Contract
 from django.core.exceptions import ObjectDoesNotExist
 from django.db.models import Q
+from apps.parents.serializers import ParentChildSerializer
+from apps.parents.models import ParentChild
 
 class SchoolSerializer(serializers.ModelSerializer):
     class Meta:

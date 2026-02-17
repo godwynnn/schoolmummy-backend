@@ -30,7 +30,7 @@ from sms import settings
 from apps.authentication.models import User
 from rest_framework.views import APIView, status
 import openpyxl
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticated,AllowAny
 from django.conf import settings
 from django.utils import timezone
 from django.db import transaction
@@ -42,6 +42,9 @@ from apps.aps.tasks import send_invoice_reminder,send_invoice_email
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from apps.account.models import ProfessionalProfile
 from apps.account.serializers import ProfessionalProfileSerializer
+from apps.parents.serializers import ParentChildSerializer
+from apps.parents.models import ParentChild
+
 
 class CustomLoginRequiredMixin(LoginRequiredMixin):
     redirect_field_name = 'go_to'
@@ -2236,6 +2239,7 @@ class TeacherServiceRequestStatus(APIView):
 
         
 class TutorsView(APIView):
+    permission_classes=[AllowAny]
     def get(self,request):
         try:
             tutors=ProfessionalProfile.objects.all()
@@ -2263,8 +2267,15 @@ class TutorDetailView(APIView):
     def get(self,request,id):
         try:
             tutor=ProfessionalProfile.objects.get(id=id)
+
+            serializer=ProfessionalProfileSerializer(tutor).data
+            try:
+                serializer['children']=ParentChildSerializer(ParentChild.objects.filter(parent=request.user),
+                                                          many=True).data
+            except ParentChild.DoesNotExist:
+                serializer['children']=[]
             return Response({
-                'data':ProfessionalProfileSerializer(tutor).data,
+                'data':serializer,
                 'status':'success',
             },status=status.HTTP_200_OK)
 

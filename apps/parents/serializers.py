@@ -1,7 +1,7 @@
 # parents/serializers.py
 from rest_framework import serializers
 from .models import *
-from apps.authentication.serializers import *
+from apps.authentication.serializers import UserSerializer,SchoolClassSerializer
 from apps.academy.serializers import SchoolSerializer,StudentSchoolProfileSerializer,StudentClassProfileSerializer,ReportSerializer
 from apps.student.models import StudentSchoolProfile,Report
 from apps.academy.models import StudentClassProfile
