@@ -365,7 +365,6 @@ class DiscoveriesView(APIView):
         if user.is_authenticated:
             try:
                 interest_list = user.interests.interests
-
                 if interest_list:
                     queryset = queryset.annotate(
                         priority=Case(
@@ -391,7 +390,7 @@ class DiscoveriesView(APIView):
         # -----------------------------------------
         # 2️⃣ Limit pool to 12 before pagination
         # -----------------------------------------
-        queryset = queryset[:12]
+        # queryset = queryset[:12]
 
         # -----------------------------------------
         # 3️⃣ Paginate (6 per page)

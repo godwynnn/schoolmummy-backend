@@ -51,8 +51,8 @@ def generate_discoveries() -> None:
 
             # Extra safety: enforce max 2 per interest
             count = interest_counter.get(interest_key, 0)
-            if count >= 2:
-                continue
+            # if count >= 2:
+            #     continue
 
             # Hard stop at 5 total
             # if Discovery.objects.filter(date=today).count() >= 5:
