@@ -501,8 +501,28 @@ Each item must include:
    - Use bullet points where helpful
    - Avoid large unbroken text blocks
 4. interest_key (must match the assigned one)
-5. image_search_query (simple noun that relates strictly to the title)
+5. image_search_query
+    Return a concrete, visual noun phrase (1-3 words) that represents the main subject.
 
+    Requirements:
+    - Must be something physically visible and photographable
+    - Must directly relate to the title
+    - Must NOT be abstract
+    - Must NOT be empty
+    - Must be optimized for image search engines
+
+    Examples:
+    Good:
+    "volcano eruption"
+    "dna helix"
+    "saturn planet"
+    "robot arm"
+
+    Bad:
+    "science"
+    "innovation"
+    "learning"
+    "future
 {seasonal_context}
 Formatting Rules:
 - Content must render correctly in standard Markdown
