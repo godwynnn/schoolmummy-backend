@@ -2125,7 +2125,7 @@ class ClassAttendancesView(APIView):
 
 class TeacherServiceView(APIView):
     permission_classes = [IsAuthenticated]
-    authentication_classes=[JWTAuthentication]
+    # authentication_classes=[JWTAuthentication]
     def get(self,request):
         try:
             service_status = request.GET.get("status")
@@ -2155,7 +2155,8 @@ class TeacherServiceView(APIView):
             
             duration=request.data.get('duration')
             hourly_rate=request.data.get('hourly_rate')
-            students = [t.strip() for t in str(request.data.get('students')).split(',') if t.strip()]
+            # students = [t.strip() for t in str(request.data.get('students')).split(',') if t.strip()]
+            students=request.data.get('students')
 
             try:
                 teacher=User.objects.get(id=teacher_id)
@@ -2196,7 +2197,7 @@ class TeacherServiceView(APIView):
 
 class TeacherServiceRequestStatus(APIView):
     permission_classes = [IsAuthenticated]
-    authentication_classes=[JWTAuthentication]
+    # authentication_classes=[JWTAuthentication]
     def put(self,request,id):
         try:
             service_status=request.data.get('service_status')
