@@ -364,6 +364,8 @@ class ContractSerializer(serializers.ModelSerializer):
         model=Contract
         fields='__all__'
     
-    # def to_representation(self, instance):
-    #     data = super().to_representation(instance)
-    #     pass
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        data['child'] = UserSerializer(instance.child,many=False).data if instance.child else None
+        data['parent'] = UserSerializer(instance.parent,many=False).data if instance.parent else None
+        return data

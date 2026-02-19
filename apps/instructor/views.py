@@ -2172,9 +2172,12 @@ class TeacherServiceView(APIView):
                     teacher=teacher,
                     parent=request.user,
                     child=User.objects.get(id=student_id),
-                    duration=duration,
                     proposed_rate=hourly_rate
                 )
+                if created:
+                    service.duration=duration
+                    
+                    service.save()
 
                 services.append(service)
 
@@ -2201,6 +2204,7 @@ class TeacherServiceRequestStatus(APIView):
     def put(self,request,id):
         try:
             service_status=request.data.get('service_status')
+            print(service_status)
             try:
                 contract=Contract.objects.get(id=id)
             except ObjectDoesNotExist:
@@ -2217,7 +2221,7 @@ class TeacherServiceRequestStatus(APIView):
                 )
                 invoice=Invoice.objects.create(
                     payment=payment,user=contract.parent,
-                    amount=(contract.proposed_rate * contract.duration)
+                    amount=(contract.proposed_rate)
                 )
                 contract.invoice=invoice
                 send_invoice_email(invoice=invoice,template_path="aps/contract_invoice_created.html")

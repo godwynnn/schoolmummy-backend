@@ -224,7 +224,7 @@ class Contract(models.Model):
     requested_end_date = models.DateField(null=True, blank=True)
 
     sessions_per_week = models.PositiveIntegerField(default=1)
-    session_duration_minutes = models.PositiveIntegerField(default=60)
+    # session_duration_minutes = models.PositiveIntegerField(default=60)
 
     #In Hours
     duration=models.IntegerField(default=0,null=True,blank=True)
