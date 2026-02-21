@@ -1,28 +1,81 @@
-from apscheduler.schedulers.background import BackgroundScheduler
 import logging
+from django.conf import settings
+from apscheduler.schedulers.background import BackgroundScheduler
 
-from apps.academy.tasks import generate_reports_task, promote_students_task, rank_students_task, run_school_rollovers
-from apps.aps.tasks import update_user_subsciption_status, CreateInvoices
+from apps.aps.tasks import (
+    update_user_subscription_status,
+    CreateInvoices,
+)
 
 logger = logging.getLogger(__name__)
 
 
 def start_scheduler():
-    """Initialize APScheduler with recurring jobs."""
-    scheduler = BackgroundScheduler()
+    """
+    Starts APScheduler with environment-aware configuration.
 
-    scheduler.add_job(CreateInvoices, "cron", day=2, hour=4, minute=0)  # 
-    # Daily — update user paid status
-    scheduler.add_job(update_user_subsciption_status, "cron", hour=5, minute=0, id='daily_update_paid_status')
+    DEV:
+        - interval-based (minutes / seconds)
+    PROD:
+        - cron-based (fixed time)
+    """
+    print('We got here')
+    print(settings.DEBUG)
+    scheduler = BackgroundScheduler(timezone=settings.TIME_ZONE)
 
-    # Daily — generate reports
-    scheduler.add_job(generate_reports_task, 'cron', hour=2, minute=0, id='daily_reports')
+    if settings.DEBUG:
+        # ==========================
+        # DEVELOPMENT (FAST TESTING)
+        # ==========================
+        scheduler.add_job(
+            CreateInvoices,
+            trigger="interval",
+            minutes=0.5,
+            id="create_invoices_dev",
+            replace_existing=True,
+            max_instances=1,
+            coalesce=True,
+        )
 
-    # Daily — rank students
-    scheduler.add_job(rank_students_task, 'cron', hour=3, minute=0, id='daily_ranking')
+        scheduler.add_job(
+            update_user_subscription_status,
+            trigger="interval",
+            minutes=0.5,
+            id="update_subscription_dev",
+            replace_existing=True,
+            max_instances=1,
+            coalesce=True,
+        )
 
-    # Daily — check if promotion/rollover is due
-    scheduler.add_job(promote_students_task, 'cron', hour=1, minute=0, id='daily_promotion_check')
-    scheduler.add_job(run_school_rollovers, 'cron', day=1, hour=3, minute=0, id='daily_rollover')
+        logger.info("APScheduler started in DEVELOPMENT mode (interval triggers).")
+
+    else:
+        # ==========================
+        # PRODUCTION (STABLE CRON)
+        # ==========================
+        scheduler.add_job(
+            CreateInvoices,
+            trigger="cron",
+            day=2,
+            hour=4,
+            minute=0,
+            id="create_invoices_prod",
+            replace_existing=True,
+            max_instances=1,
+            coalesce=True,
+        )
+
+        scheduler.add_job(
+            update_user_subscription_status,
+            trigger="cron",
+            hour=5,
+            minute=0,
+            id="update_subscription_prod",
+            replace_existing=True,
+            max_instances=1,
+            coalesce=True,
+        )
+
+        logger.info("APScheduler started in PRODUCTION mode (cron triggers).")
+
     scheduler.start()
-    logger.info("APScheduler started with academic + maintenance tasks.")
