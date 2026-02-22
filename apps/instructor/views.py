@@ -2373,11 +2373,13 @@ class ApproveTutorPaymentRequest(APIView):
             )
             invoice.contract.amount-=invoice.amount
             wallet.balance+=invoice.amount
-            Transaction.objects.create(
-                user=invoice.contract.teacher,
-                transaction_type='deposit',
-                status="completed"
-            )
+            Transaction.objects.create(user=invoice.contract.teacher,transaction_type='deposit',
+                                        status="completed", amount=invoice.amount,
+                                        description=f"""Tuition Fee Payment from
+                                          {invoice.contract.parent.first_name} {invoice.contract.parent.last_name} 
+                                            for child/ward {invoice.contract.child.first_name}
+                                        """
+                                    )
 
             wallet.save()
             invoice.save()
@@ -2403,7 +2405,6 @@ class RejectTutorPaymentRequest(APIView):
         try:
             invoice=TeacherInvoice.objects.get(id=id)
             invoice.status='cancelled'
-         
             invoice.save()
 
             return Response({
