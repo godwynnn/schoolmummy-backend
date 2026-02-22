@@ -44,6 +44,7 @@ from apps.account.models import ProfessionalProfile
 from apps.account.serializers import ProfessionalProfileSerializer
 from apps.parents.serializers import ParentChildSerializer
 from apps.parents.models import ParentChild
+from apps.pay.models import Wallets,Transaction
 
 
 class CustomLoginRequiredMixin(LoginRequiredMixin):
@@ -2304,6 +2305,7 @@ class TutorDetailView(APIView):
 
 
 class TutorPaymentRequest(APIView):
+    permission_classes=[IsAuthenticated]
     def get(self,request,id):
         try:
             try:
@@ -2359,6 +2361,62 @@ class TutorPaymentRequest(APIView):
                 'message':f'error occured at {e}'
             },status=status.HTTP_400_BAD_REQUEST)
 
+
+class ApproveTutorPaymentRequest(APIView):
+    permission_classes=[IsAuthenticated]
+    def get(self,request,id):
+        try:
+            invoice=TeacherInvoice.objects.get(id=id)
+            invoice.status='approved'
+            wallet,_=Wallets.objects.get_or_create(
+                user=invoice.contract.teacher
+            )
+            invoice.contract.amount-=invoice.amount
+            wallet.balance+=invoice.amount
+            Transaction.objects.create(
+                user=invoice.contract.teacher,
+                transaction_type='deposit',
+                status="completed"
+            )
+
+            wallet.save()
+            invoice.save()
+
+            return Response({
+                    'data':TeacherInvoiceSerializer(invoice).data,
+                    'status':'success',
+
+                },status=status.HTTP_200_OK)
+        except Exception as e:
+            return Response({
+                'data':[],
+                'status':'error',
+                'message':f'error occured at {e}'
+            },status=status.HTTP_400_BAD_REQUEST)
+        
+
+
+
+class RejectTutorPaymentRequest(APIView):
+    permission_classes=[IsAuthenticated]
+    def get(self,request,id):
+        try:
+            invoice=TeacherInvoice.objects.get(id=id)
+            invoice.status='cancelled'
+         
+            invoice.save()
+
+            return Response({
+                    'data':TeacherInvoiceSerializer(invoice).data,
+                    'status':'success',
+
+                },status=status.HTTP_200_OK)
+        except Exception as e:
+            return Response({
+                'data':[],
+                'status':'error',
+                'message':f'error occured at {e}'
+            },status=status.HTTP_400_BAD_REQUEST)
 
 
 

@@ -272,11 +272,11 @@ class TeacherInvoice(models.Model):
     STATUS_CANCELLED="cancelled"
 
     STATUS_CHOICES = (
-        (STATUS_PENDING, "Pending"),
+        (STATUS_PENDING, "pending"),
         # (STATUS_SUCCESS, "Success"),
         # (STATUS_FAILED, "Failed"),
-        (STATUS_APPROVED, "Approved"),
-        (STATUS_CANCELLED, "Cancelled"),
+        (STATUS_APPROVED, "approved"),
+        (STATUS_CANCELLED, "cancelled"),
     )
 
     id = models.CharField(
