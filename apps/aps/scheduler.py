@@ -14,7 +14,8 @@ from apps.aps.tasks import (
     send_unpaid_invoice_reminders,
     send_welcome_emails,
     update_user_subscription_status,
-    notify_teacher_on_contract
+    notify_teacher_on_contract,
+    resend_or_approve_teacher_payment_invoice
 )
 
 logger = logging.getLogger(__name__)
@@ -146,6 +147,17 @@ def start_scheduler():
             "interval",
             seconds=1,
             id="send_notification_to_teacher_once_contract_payment_made",
+            replace_existing=True,
+            max_instances=1,
+            coalesce=True,
+        )
+
+        scheduler.add_job(
+            resend_or_approve_teacher_payment_invoice,
+            trigger="interval",
+            # seconds=1,
+            days=1,
+            id="resend_or_approve_teacher_payment_invoice",
             replace_existing=True,
             max_instances=1,
             coalesce=True,
@@ -283,6 +295,17 @@ def start_scheduler():
             # seconds=1,
             minutes=1,
             id="send_notification_to_teacher_once_contract_payment_made",
+            replace_existing=True,
+            max_instances=1,
+            coalesce=True,
+        )
+
+        scheduler.add_job(
+            resend_or_approve_teacher_payment_invoice,
+            trigger="interval",
+            # seconds=1,
+            days=1,
+            id="resend_or_approve_teacher_payment_invoice",
             replace_existing=True,
             max_instances=1,
             coalesce=True,

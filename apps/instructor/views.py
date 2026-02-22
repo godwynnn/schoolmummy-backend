@@ -17,12 +17,12 @@ from apps.classrooms.serializers import AssignmentSerializer, AssignmentSubmissi
 from rest_framework.response import Response
 from apps.administrator.models import Administrator
 from apps.authentication.serializers import UserSerializer
-from apps.instructor.models import JoinRequest, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile,Contract
+from apps.instructor.models import JoinRequest, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile,Contract,TeacherInvoice
 from apps.instructor.serializer import ( JoinRequestSerializer, LessonSerializer, ModuleSerializer, ReportSerializer, 
                                        SchoolSerializer, ScoreSerializer, StudentClassProfileSerializer,
                                          StudentSchoolProfileSerializer, ContractSerializer,
                                          TeacherCampusProfileSerializer, TeacherClassProfileSerializer,
-                                           TeacherInviteSerializer, TeacherSchoolProfileSerializer, TopicSerializer)
+                                           TeacherInviteSerializer, TeacherSchoolProfileSerializer, TopicSerializer,TeacherInvoiceSerializer)
 from apps.student.models import *
 from apps.student.serializers import StudentSerializer
 from apps.utils.email_sender import resend_sendmail
@@ -38,7 +38,7 @@ from django.db.models import Q
 from django.core.paginator import Paginator
 from django.utils.dateparse import parse_date
 from apps.pay.models import(Invoice,Payment,PaymentAttempt)
-from apps.aps.tasks import send_invoice_reminder,send_invoice_email
+from apps.aps.tasks import send_invoice_reminder,send_invoice_email,teacher_payment_invoice,resend_or_approve_teacher_payment_invoice
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from apps.account.models import ProfessionalProfile
 from apps.account.serializers import ProfessionalProfileSerializer
@@ -2155,6 +2155,7 @@ class TeacherServiceView(APIView):
             
             duration=request.data.get('duration')
             hourly_rate=request.data.get('hourly_rate')
+            amount=request.data.get('amount')
             # students = [t.strip() for t in str(request.data.get('students')).split(',') if t.strip()]
             students=request.data.get('students')
 
@@ -2172,7 +2173,8 @@ class TeacherServiceView(APIView):
                     teacher=teacher,
                     parent=request.user,
                     child=User.objects.get(id=student_id),
-                    proposed_rate=hourly_rate
+                    proposed_rate=hourly_rate,
+                    amount=amount
                 )
                 if created:
                     service.duration=duration
@@ -2221,7 +2223,7 @@ class TeacherServiceRequestStatus(APIView):
                 )
                 invoice=Invoice.objects.create(
                     payment=payment,user=contract.parent,
-                    amount=(contract.proposed_rate)
+                    amount=(contract.amount)
                 )
                 contract.invoice=invoice
                 send_invoice_email(invoice=invoice,template_path="aps/contract_invoice_created.html")
@@ -2299,6 +2301,63 @@ class TutorDetailView(APIView):
             },status=status.HTTP_400_BAD_REQUEST)
 
 
+
+
+class TutorPaymentRequest(APIView):
+    def get(self,request,id):
+        try:
+            try:
+                contract=Contract.objects.get(id=id,teacher=request.user) #take note to check if contract is accepted,completed or cancelled on the client 
+                return Response({
+                    'data':ContractSerializer(contract,data=False).data,
+                    'status':'success'
+                },status=status.HTTP_200_OK)
+
+            except ObjectDoesNotExist:
+                return Response({
+                    'data':[],
+                    'status':'success',
+                },status=status.HTTP_204_NO_CONTENT)
+            
+        except Exception as e:
+            return Response({
+                'data':[],
+                'status':'error',
+                'message':f'error occured at {e}'
+            },status=status.HTTP_400_BAD_REQUEST)
+         
+    def post(self,request,id):
+        try:
+            amount=request.data.get('amount')
+            contract=Contract.objects.get(id=id,teacher=request.user)
+            if contract.status in ['accepted','completed']:
+                invoice=TeacherInvoice.objects.create(
+                    user=request.user,
+                    contract=contract,
+                    amount=amount
+                )
+                teacher_payment_invoice(invoice)
+
+                return Response({
+                    'data':TeacherInvoiceSerializer(invoice).data,
+                    'status':'success',
+
+                },status=status.HTTP_200_OK)
+            
+            else:
+                return Response({
+                'data':[],
+                'status':'error',
+                'message':f'can\'t request payment from a non-accepted contract'
+            },status=status.HTTP_406_NOT_ACCEPTABLE)
+                
+
+        except Exception as e:
+            return Response({
+                'data':[],
+                'status':'error',
+                'message':f'error occured at {e}'
+            },status=status.HTTP_400_BAD_REQUEST)
 
 
 

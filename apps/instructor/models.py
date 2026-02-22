@@ -4,6 +4,7 @@ from apps.authentication.models import User
 from apps.utils.uuid_generator import generate_custom_id
 from apps.pay.models import Invoice
 from django.utils import timezone
+from django.core.exceptions import ValidationError
 
 # Create your models here.
 
@@ -239,6 +240,14 @@ class Contract(models.Model):
         help_text="Proposed rate per session"
     )
 
+    amount=models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        help_text="Total Amount"
+    )
+
     status = models.CharField(
         max_length=15,
         choices=STATUS_CHOICES,
@@ -277,6 +286,14 @@ class TeacherInvoice(models.Model):
         editable=False
     )
 
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="teacher_invoices",
+        null=True,blank=True
+    )
+
+
     contract = models.ForeignKey(
         Contract,
         on_delete=models.CASCADE,
@@ -305,3 +322,74 @@ class TeacherInvoice(models.Model):
     def __str__(self):
         return f"{self.id} | {self.contract.teacher.email} → {self.contract.parent.email} | {self.status}"
 
+
+class TutorWithdrawal(models.Model):
+    # STATUS_PENDING = "pending"
+    # STATUS_APPROVED = "approved"
+    # STATUS_REJECTED = "rejected"
+    # STATUS_PAID = "paid"
+
+    # STATUS_CHOICES = (
+    #     (STATUS_PENDING, "Pending"),
+    #     (STATUS_APPROVED, "Approved"),
+    #     (STATUS_REJECTED, "Rejected"),
+    #     (STATUS_PAID, "Paid"),
+    # )
+
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False
+    )
+
+    teacher_invoice = models.OneToOneField(
+        TeacherInvoice,
+        on_delete=models.CASCADE,
+        related_name="withdrawal",
+        
+
+    )
+
+    teacher = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="withdrawals",
+        null=True,blank=True
+    )
+
+    contract = models.ForeignKey(
+        Contract,
+        on_delete=models.CASCADE,
+        related_name="withdrawals",
+        null=True,blank=True
+    )
+
+    amount = models.DecimalField(
+        max_digits=12,
+        decimal_places=2
+    )
+
+    # status = models.CharField(
+    #     max_length=10,
+    #     choices=STATUS_CHOICES,
+    #     default=STATUS_PENDING
+    # )
+
+    requested_at = models.DateTimeField(default=timezone.now)
+    approved_at = models.DateTimeField(null=True, blank=True)
+    paid_at = models.DateTimeField(null=True, blank=True)
+
+    note = models.TextField(blank=True, null=True)
+
+    def clean(self):
+        # Ensure invoice is approved before withdrawal
+        if self.teacher_invoice.status != TeacherInvoice.STATUS_APPROVED:
+            raise ValidationError("Withdrawal can only be created for approved invoices.")
+
+        # Ensure amount does not exceed invoice amount
+        if self.amount > self.teacher_invoice.amount:
+            raise ValidationError("Withdrawal amount cannot exceed invoice amount.")
+
+    def __str__(self):
+        return f"{self.id} | {self.teacher.email} | {self.amount} "

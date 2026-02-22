@@ -23,7 +23,8 @@ from apps.pay.models import Invoice, InvoiceItem, Transfers
 from .threads import TaskRunner
 from django.db import transaction
 from django.conf import settings
-from apps.instructor.models import Contract
+from apps.instructor.models import Contract,TeacherInvoice
+
 
 
 # === PAYSTACK CONFIG ===
@@ -914,3 +915,49 @@ def notify_teacher_on_contract():
             for contract in contracts:
                 contract.teacher_notified=True
                 contract.save()
+
+
+def teacher_payment_invoice(invoice,template_path='aps/teacher_payment_invoice.html'):
+    context = {
+        "user": invoice.contract.parent,
+        "invoice": invoice,
+        "invoice_url": f"{settings.HOST_URL}/pay/make-payment/{invoice.reference}",
+        "year": timezone.now().year,
+    }
+
+    message = render_to_string(template_path, context)
+    subject = "Teacher Payment Invoice Notification - SchoolMummy"
+
+    threading.Thread(
+        target=resend_sendmail,
+        args=(subject, [invoice.contract.parent.email], message),
+        daemon=True,
+    ).start()
+
+def resend_or_approve_teacher_payment_invoice(template_path='aps/teacher_payment_invoice.html'):
+    """Send reminder for teachers payment or pays teacher after 72hrs(3days)"""
+    invoices=TeacherInvoice.objects.filter(status='pending')
+    if invoices.exists():
+        for invoice in invoices:
+            invoice_total_hrs=(timezone.now().date() - invoice.date_time_created.date()).total_seconds()/3600.0
+            
+            if invoice_total_hrs >= 72:
+                invoice.status='approved'
+                invoice.save()
+            else:
+                print('sending')
+                # context = {
+                #     "user": invoice.contract.parent,
+                #     "invoice": invoice,
+                #     "invoice_url": f"#",
+                #     "year": timezone.now().year,
+                # }
+                # message = render_to_string(template_path, context)
+                message = "Approve payment request"
+                subject = "Teacher Payment Invoice Notification - SchoolMummy"
+
+                threading.Thread(
+                target=resend_sendmail,
+                args=(subject, [invoice.contract.parent.email], message),
+                daemon=True,
+            ).start() 

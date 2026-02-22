@@ -10,7 +10,7 @@ from apps.authentication.models import User
 from apps.authentication.serializers import UserSerializer
 from apps.pay.models import Invoice
 from apps.student.models import Report, Score, Student, StudentSchoolProfile
-from .models import JoinRequest, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile,Contract
+from .models import JoinRequest, TeacherCampusProfile, TeacherClassProfile, TeacherSchoolProfile,Contract,TeacherInvoice
 from django.core.exceptions import ObjectDoesNotExist
 from django.db.models import Q
 from apps.parents.serializers import ParentChildSerializer
@@ -369,3 +369,11 @@ class ContractSerializer(serializers.ModelSerializer):
         data['child'] = UserSerializer(instance.child,many=False).data if instance.child else None
         data['parent'] = UserSerializer(instance.parent,many=False).data if instance.parent else None
         return data
+    
+
+
+class TeacherInvoiceSerializer(serializers.ModelSerializer):
+    class Meta:
+        model=TeacherInvoice
+        fields='__all__'
+    
