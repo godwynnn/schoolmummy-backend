@@ -935,7 +935,7 @@ def teacher_payment_invoice(invoice,template_path='aps/teacher_payment_invoice.h
     ).start()
 
 def resend_or_approve_teacher_payment_invoice(template_path='aps/teacher_payment_invoice.html'):
-    """Send reminder for teachers payment or pays teacher after 72hrs(3days)"""
+    """Send reminder for teachers payment or automaatically pays teacher after 72hrs(3days)"""
     invoices=TeacherInvoice.objects.filter(status='pending')
     if invoices.exists():
         for invoice in invoices:
