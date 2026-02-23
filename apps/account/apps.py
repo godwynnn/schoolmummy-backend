@@ -7,4 +7,4 @@ class AccountConfig(AppConfig):
 
 
     def ready(self):
-        import account.signals
+        import apps.account.signals

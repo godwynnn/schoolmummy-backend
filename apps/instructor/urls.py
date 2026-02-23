@@ -138,6 +138,24 @@ urlpatterns = [
         name="",
     ),
 
+    path(
+        "pay/request/<str:id>",
+        cviews.TutorPaymentRequest.as_view(),
+        name="",
+    ),
+
+    path(
+        "pay/request/approve/<str:id>",
+        cviews.ApproveTutorPaymentRequest.as_view(),
+        name="",
+    ),
+
+    path(
+        "pay/request/reject/<str:id>",
+        cviews.RejectTutorPaymentRequest.as_view(),
+        name="",
+    ),
+
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 
 urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)

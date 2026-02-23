@@ -45,6 +45,7 @@ from apps.account.serializers import ProfessionalProfileSerializer
 from apps.parents.serializers import ParentChildSerializer
 from apps.parents.models import ParentChild
 from apps.pay.models import Wallets,Transaction
+from datetime import timedelta
 
 
 class CustomLoginRequiredMixin(LoginRequiredMixin):
@@ -2178,6 +2179,7 @@ class TeacherServiceView(APIView):
                     amount=amount
                 )
                 if created:
+                    
                     service.duration=duration
                     
                     service.save()
@@ -2226,6 +2228,8 @@ class TeacherServiceRequestStatus(APIView):
                     payment=payment,user=contract.parent,
                     amount=(contract.amount)
                 )
+                contract.requested_start_date=timezone.now()
+                contract.requested_end_date=timezone.now() + timedelta(hours=contract.duration)
                 contract.invoice=invoice
                 send_invoice_email(invoice=invoice,template_path="aps/contract_invoice_created.html")
 
@@ -2330,29 +2334,55 @@ class TutorPaymentRequest(APIView):
          
     def post(self,request,id):
         try:
-            amount=request.data.get('amount')
+            duration=request.data.get('duration')
             contract=Contract.objects.get(id=id,teacher=request.user)
-            if contract.status in ['accepted','completed']:
-                invoice=TeacherInvoice.objects.create(
-                    user=request.user,
-                    contract=contract,
-                    amount=amount
-                )
-                teacher_payment_invoice(invoice)
+            print(timezone.now().date()-contract.requested_start_date.date())
 
-                return Response({
-                    'data':TeacherInvoiceSerializer(invoice).data,
-                    'status':'success',
+            if contract.invoice.payment.is_paid == True:
+                if contract.status in ['accepted','completed']:
+                    if ((timezone.now().date()-contract.requested_start_date.date()) >= int(duration)):
+                        if (duration * contract.proposed_rate) <= contract.amount:
+                            invoice=TeacherInvoice.objects.create(
+                                user=request.user,
+                                contract=contract,
+                                amount=(duration * contract.proposed_rate)
+                            )
+                            teacher_payment_invoice(invoice)
 
-                },status=status.HTTP_200_OK)
-            
+                            return Response({
+                                'data':TeacherInvoiceSerializer(invoice).data,
+                                'status':'success',
+
+                            },status=status.HTTP_200_OK)
+                        else:
+                            return Response({
+                                'data':[],
+                                'status':'error',
+                                'message':f'Balance is insufficient'
+                            },status=status.HTTP_406_NOT_ACCEPTABLE)
+                    else:
+                            return Response({
+                                'data':[],
+                                'status':'error',
+                                'message':f'Must be  within completed duration limit'
+                            },status=status.HTTP_406_NOT_ACCEPTABLE)
+
+                        
+                else:
+                    return Response({
+                    'data':[],
+                    'status':'error',
+                    'message':f'can\'t request payment from a non-accepted contract'
+                },status=status.HTTP_406_NOT_ACCEPTABLE)
+
             else:
                 return Response({
-                'data':[],
-                'status':'error',
-                'message':f'can\'t request payment from a non-accepted contract'
-            },status=status.HTTP_406_NOT_ACCEPTABLE)
-                
+                    'data':[],
+                    'status':'error',
+                    'message':f'No Payment deposit made for this contract by parent, contact support for help'
+                },status=status.HTTP_406_NOT_ACCEPTABLE)
+
+
 
         except Exception as e:
             return Response({
@@ -2422,6 +2452,9 @@ class RejectTutorPaymentRequest(APIView):
 
 
 class EarningsView(APIView):
+    permission_classes=[IsAuthenticated]
     def get(self,request):
         pass
+
+        
 

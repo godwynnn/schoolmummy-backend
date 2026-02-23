@@ -221,8 +221,8 @@ class Contract(models.Model):
     subject = models.CharField(max_length=100)
     description = models.TextField(blank=True, null=True)
     
-    requested_start_date = models.DateField(null=True, blank=True)
-    requested_end_date = models.DateField(null=True, blank=True)
+    requested_start_date = models.DateTimeField(null=True, blank=True)
+    requested_end_date = models.DateTimeField(null=True, blank=True)
 
     sessions_per_week = models.PositiveIntegerField(default=1)
     # session_duration_minutes = models.PositiveIntegerField(default=60)
