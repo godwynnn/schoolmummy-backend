@@ -316,7 +316,8 @@ class TeacherInvoice(models.Model):
 
     is_sent = models.BooleanField(default=False)
     sent_at = models.DateTimeField(null=True, blank=True)
-    amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    amount_received = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    amount_requested = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     date_time_created = models.DateTimeField(default=timezone.now)
 
     def __str__(self):

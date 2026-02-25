@@ -921,7 +921,7 @@ def teacher_payment_invoice(invoice,template_path='aps/teacher_payment_invoice.h
     context = {
         "user": invoice.contract.parent,
         "invoice": invoice,
-        "invoice_url": f"{settings.HOST_URL}/pay/make-payment/{invoice.reference}",
+        "invoice_url": f"#",
         "year": timezone.now().year,
     }
 
@@ -933,6 +933,9 @@ def teacher_payment_invoice(invoice,template_path='aps/teacher_payment_invoice.h
         args=(subject, [invoice.contract.parent.email], message),
         daemon=True,
     ).start()
+
+
+    
 
 def resend_or_approve_teacher_payment_invoice(template_path='aps/teacher_payment_invoice.html'):
     """Send reminder for teachers payment or automaatically pays teacher after 72hrs(3days)"""

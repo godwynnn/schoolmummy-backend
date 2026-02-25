@@ -46,7 +46,7 @@ from apps.parents.serializers import ParentChildSerializer
 from apps.parents.models import ParentChild
 from apps.pay.models import Wallets,Transaction
 from datetime import timedelta
-
+import datetime
 
 class CustomLoginRequiredMixin(LoginRequiredMixin):
     redirect_field_name = 'go_to'
@@ -2315,8 +2315,9 @@ class TutorPaymentRequest(APIView):
             try:
                 contract=Contract.objects.get(id=id,teacher=request.user) #take note to check if contract is accepted,completed or cancelled on the client 
                 return Response({
-                    'data':ContractSerializer(contract,data=False).data,
-                    'status':'success'
+                    'data':ContractSerializer(contract,many=False).data,
+                    'status':'success',
+                    'service_fee':settings.SERVICE_CHARGE
                 },status=status.HTTP_200_OK)
 
             except ObjectDoesNotExist:
@@ -2335,17 +2336,30 @@ class TutorPaymentRequest(APIView):
     def post(self,request,id):
         try:
             duration=request.data.get('duration')
+            amount_to_receive=request.data.get('receive')
+            amount_to_requested=request.data.get('requested')
             contract=Contract.objects.get(id=id,teacher=request.user)
-            print(timezone.now().date()-contract.requested_start_date.date())
+            now=timezone.now()
+            start_date = contract.requested_start_date
+            # If start_date is naive, make it aware
+            if timezone.is_naive(start_date):
+                start_date = timezone.make_aware(
+                    start_date,
+                    timezone.get_current_timezone()
+                )
+            print(now)
+            print(start_date)
+            print((now- start_date).total_seconds()/3600)
 
             if contract.invoice.payment.is_paid == True:
                 if contract.status in ['accepted','completed']:
-                    if ((timezone.now().date()-contract.requested_start_date.date()) >= int(duration)):
-                        if (duration * contract.proposed_rate) <= contract.amount:
+                    if (((now - start_date).total_seconds() / 3600) >= int(duration)):
+                        if (amount_to_requested) <= contract.amount:
                             invoice=TeacherInvoice.objects.create(
                                 user=request.user,
                                 contract=contract,
-                                amount=(duration * contract.proposed_rate)
+                                amount_received=amount_to_receive,
+                                amount_requested=amount_to_requested
                             )
                             teacher_payment_invoice(invoice)
 
@@ -2401,8 +2415,8 @@ class ApproveTutorPaymentRequest(APIView):
             wallet,_=Wallets.objects.get_or_create(
                 user=invoice.contract.teacher
             )
-            invoice.contract.amount-=invoice.amount
-            wallet.balance+=invoice.amount
+            invoice.contract.amount-=invoice.amount_requested
+            wallet.balance+=invoice.amount_requested
             Transaction.objects.create(user=invoice.contract.teacher,transaction_type='deposit',
                                         status="completed", amount=invoice.amount,
                                         description=f"""Tuition Fee Payment from

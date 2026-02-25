@@ -145,7 +145,7 @@ def start_scheduler():
         scheduler.add_job(
             notify_teacher_on_contract,
             "interval",
-            seconds=1,
+            minutes=1,
             id="send_notification_to_teacher_once_contract_payment_made",
             replace_existing=True,
             max_instances=1,
