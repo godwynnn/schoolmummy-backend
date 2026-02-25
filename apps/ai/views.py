@@ -360,7 +360,7 @@ class DiscoveriesView(APIView):
         needs_interests = False
 
         # -----------------------------------------
-        # 1️⃣ Authenticated user prioritization
+        # 1️⃣ Authenticated prioritization
         # -----------------------------------------
         if user.is_authenticated:
             try:
@@ -388,19 +388,40 @@ class DiscoveriesView(APIView):
             queryset = queryset.order_by("-created_at")
 
         # -----------------------------------------
-        # 2️⃣ Limit pool to 12 before pagination
+        # 2️⃣ FEATURED (5 latest, prefer today)
         # -----------------------------------------
-        # queryset = queryset[:12]
+        today = timezone.now().date()
+
+        todays_qs = queryset.filter(created_at__date=today)
+
+        if todays_qs.count() >= 5:
+            featured_qs = todays_qs[:5]
+        else:
+            # Fill remaining slots with latest
+            remaining = 5 - todays_qs.count()
+            extra_qs = queryset.exclude(
+                id__in=todays_qs.values_list("id", flat=True)
+            )[:remaining]
+
+            featured_qs = list(todays_qs) + list(extra_qs)
+
+        featured_ids = [d.id for d in featured_qs]
+
+        featured_serializer = DiscoverySerializer(featured_qs, many=True)
 
         # -----------------------------------------
-        # 3️⃣ Paginate (6 per page)
+        # 3️⃣ Remove featured from main list
+        # -----------------------------------------
+        main_queryset = queryset.exclude(id__in=featured_ids)
+
+        # -----------------------------------------
+        # 4️⃣ Paginate cards (6 per page)
         # -----------------------------------------
         paginator = DiscoveryPagination()
-        page = paginator.paginate_queryset(queryset, request)
+        page = paginator.paginate_queryset(main_queryset, request)
 
         serializer = DiscoverySerializer(page, many=True)
 
-        # Build explicit pagination metadata
         pagination_data = {
             "count": paginator.page.paginator.count,
             "page": paginator.page.number,
@@ -414,6 +435,7 @@ class DiscoveriesView(APIView):
 
         return Response({
             "needs_interests": needs_interests,
+            "featured_discoveries": featured_serializer.data,
             "pagination": pagination_data,
             "items": serializer.data,
         })
