@@ -2347,9 +2347,9 @@ class TutorPaymentRequest(APIView):
                     start_date,
                     timezone.get_current_timezone()
                 )
-            print(now)
-            print(start_date)
-            print((now- start_date).total_seconds()/3600)
+            # print(now)
+            # print(start_date)
+            # print((now- start_date).total_seconds()/3600)
 
             if contract.invoice.payment.is_paid == True:
                 if contract.status in ['accepted','completed']:
@@ -2408,7 +2408,7 @@ class TutorPaymentRequest(APIView):
 
 class ApproveTutorPaymentRequest(APIView):
     permission_classes=[IsAuthenticated]
-    def get(self,request,id):
+    def post(self,request,id):
         try:
             invoice=TeacherInvoice.objects.get(id=id)
             invoice.status='approved'
@@ -2445,7 +2445,7 @@ class ApproveTutorPaymentRequest(APIView):
 
 class RejectTutorPaymentRequest(APIView):
     permission_classes=[IsAuthenticated]
-    def get(self,request,id):
+    def post(self,request,id):
         try:
             invoice=TeacherInvoice.objects.get(id=id)
             invoice.status='cancelled'
