@@ -921,7 +921,7 @@ def teacher_payment_invoice(invoice,template_path='aps/teacher_payment_invoice.h
     context = {
         "user": invoice.contract.parent,
         "invoice": invoice,
-        "invoice_url": f"{settings.HOST_URL}/teacher/payment-request/{invoice.id}",
+        "invoice_url": f"{settings.HOST_URL}/parentconsole/teacher-invoice/{invoice.id}",
         "year": timezone.now().year,
     }
 

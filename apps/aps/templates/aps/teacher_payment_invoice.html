@@ -2,7 +2,7 @@
 <html>
 <head>
   <meta charset="UTF-8" />
-  <title>Welcome to SchoolMummy</title>
+  <title>Invoice Created</title>
 </head>
 <body style="margin:0;padding:0;background:#f4f6f8;font-family:Arial,Helvetica,sans-serif;">
   <table width="100%" cellpadding="0" cellspacing="0">
@@ -13,7 +13,7 @@
           <!-- Header -->
           <tr>
             <td style="padding:24px 24px 16px;">
-              <h2 style="margin:0;color:#111818;">Welcome to SchoolMummy 🎉</h2>
+              <h2 style="margin:0;color:#111818;">Invoice Created</h2>
             </td>
           </tr>
 
@@ -23,39 +23,44 @@
               <p>Hello {{ user.first_name|default:user.email }},</p>
 
               <p>
-                Welcome to <strong>SchoolMummy</strong> — your all-in-one platform for managing
-                learning, assessments, and school operations with ease.
+                An invoice have been issued for your child/ward {{ invoice.teacher_invoice.child.first_name }} from {{ invoice.teacher_invoice.child.first_name }} For Payment Request.
               </p>
 
-              <p>
-                To get the most value right away, we recommend taking your first step:
-              </p>
-
-              <ul style="padding-left:18px;">
-                <li>Create or join your school</li>
-                <li>Add your first classroom</li>
-                <li>Explore CBT, LMS, and reports</li>
-                <li>Take Mock tests</li>
-              </ul>
+              <table width="100%" style="margin:16px 0;border-collapse:collapse;">
+                <tr>
+                  <td style="padding:8px 0;font-weight:bold;">Invoice Period:</td>
+                  <td style="padding:8px 0;">{{ invoice.description }}</td>
+                </tr>
+                <tr>
+                  <td style="padding:8px 0;font-weight:bold;">Amount:</td>
+                  <td style="padding:8px 0;">₦{{ invoice.amount }}</td>
+                </tr>
+                <tr>
+                  <td style="padding:8px 0;font-weight:bold;">Expiry</td>
+                  <td style="padding:8px 0;">72hrs</td>
+                </tr>
+              </table>
 
               <p style="margin:24px 0;">
-                <a href="{{ welcome_url }}"
+                <a href="{{ invoice_url }}"
                    style="display:inline-block;padding:12px 24px;background:#0d9488;color:#ffffff;
                           text-decoration:none;border-radius:24px;font-weight:bold;">
-                  Get Started
+                  View
                 </a>
               </p>
 
               <p>
-                If you need help, our support team is always ready to assist you.
+                If you have any questions, please contact our support team.
               </p>
-
+              
               <p>
-                We’re excited to have you on board.<br>
-                <strong>The SchoolMummy Team</strong>
+                Thank you for choosing SchoolMummy.<br>
+                <strong>SchoolMummy Team</strong>
               </p>
             </td>
           </tr>
+
+          
 
         </table>
       </td>
