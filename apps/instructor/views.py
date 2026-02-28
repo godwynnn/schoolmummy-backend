@@ -2451,7 +2451,7 @@ class RejectTutorPaymentRequest(APIView):
     permission_classes=[IsAuthenticated]
     def post(self,request,id):
         try:
-            invoice=TeacherInvoice.objects.get(id=id)
+            invoice=TeacherInvoice.objects.get(id=id,user=request.user)
             invoice.status='cancelled'
             invoice.save()
 
