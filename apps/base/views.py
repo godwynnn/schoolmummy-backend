@@ -1,6 +1,7 @@
 from django.core.exceptions import ObjectDoesNotExist
-from rest_framework.permissions import IsAuthenticated
-from apps.academy.models import MediaAsset
+from rest_framework.permissions import IsAuthenticated, AllowAny
+from apps.academy.models import MediaAsset, School
+from apps.base.serializers import SchoolSerializer
 from apps.classrooms.serializers import MediaAssetSerializer
 from .models import *
 from rest_framework.response import Response
@@ -154,3 +155,49 @@ class GenericMediaView(APIView):
                 {"status": "error", "message": "Media deletion failed."},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
+        
+
+
+from django.db.models import F, FloatField, ExpressionWrapper
+from django.db.models.functions import ACos, Cos, Sin, Radians
+
+
+class CloseSchools(APIView):
+    permission_classes = [AllowAny]
+    
+    def get(self, request):
+        try:
+            lat = float(request.GET.get("lat"))
+            lng = float(request.GET.get("lng"))
+            limit = int(request.GET.get("limit", 20))
+        except (TypeError, ValueError):
+            return Response(
+                {"status": "error", "message": "Invalid coordinates"},
+                status=400
+            )
+
+        schools = (
+            School.objects
+            .exclude(latitude__in=[None, ""])
+            .exclude(longitude__in=[None, ""])
+            .annotate(
+                distance=ExpressionWrapper(
+                    6371 * ACos(
+                        Cos(Radians(lat)) *
+                        Cos(Radians(F('latitude'))) *
+                        Cos(Radians(F('longitude')) - Radians(lng)) +
+                        Sin(Radians(lat)) *
+                        Sin(Radians(F('latitude')))
+                    ),
+                    output_field=FloatField()
+                )
+            )
+            .order_by("distance")[:limit]
+        )
+
+        serializer = SchoolSerializer(schools, many=True)
+
+        return Response({
+            "status": "success",
+            "schools": serializer.data
+        })

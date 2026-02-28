@@ -437,11 +437,10 @@ def build_focus_instruction(selected_keys: List[str]) -> str:
 # ---------------------------------------------------
 # MAIN GENERATION FUNCTION
 # ---------------------------------------------------
-
 def ai_generate_discoveries(interests: List[str]) -> List[dict]:
     """
-    Generates exactly 1 educational item per selected interest.
-    Balanced across categories with strong duplicate protection.
+    Generates exactly 1 educational item per interest.
+    Runs in 2 batches to reduce token waste and improve reliability.
     """
 
     valid_keys = list(INTEREST_CATALOG.keys())
@@ -450,18 +449,37 @@ def ai_generate_discoveries(interests: List[str]) -> List[dict]:
     if not interests:
         return []
 
-    # Deterministic category rotation
-    selected_interests = select_rotating_interests(interests, count=4)
+    # Rotate across ALL interests
+    # selected_interests = interests
+    
+    selected_interests = select_rotating_interests(
+        interests,
+        count=10
+    )
+
+    # Split into 2 batches
+    midpoint = len(selected_interests) // 2
+    batches = [
+        selected_interests[:midpoint],
+        selected_interests[midpoint:]
+    ]
 
     seasonal_context = get_seasonal_context()
     recent_hashes = get_recent_topic_hashes(days=14)
 
-    focus_instructions = build_focus_instruction(selected_interests)
+    all_items = []
 
-    prompt = f"""
+    for batch in batches:
+
+        if not batch:
+            continue
+
+        focus_instructions = build_focus_instruction(batch)
+
+        prompt = f"""
 Generate exactly 1 educational item for EACH of the following interest_key values:
 
-{", ".join(selected_interests)}
+{", ".join(batch)}
 
 CATEGORY GUIDANCE:
 {focus_instructions}
@@ -483,8 +501,28 @@ Each item must include:
    - Use bullet points where helpful
    - Avoid large unbroken text blocks
 4. interest_key (must match the assigned one)
-5. image_search_query (simple noun)
+5. image_search_query
+    Return a concrete, visual noun phrase (1-3 words) that represents the main subject.
 
+    Requirements:
+    - Must be something physically visible and photographable
+    - Must directly relate to the title
+    - Must NOT be abstract
+    - Must NOT be empty
+    - Must be optimized for image search engines
+
+    Examples:
+    Good:
+    "volcano eruption"
+    "dna helix"
+    "saturn planet"
+    "robot arm"
+
+    Bad:
+    "science"
+    "innovation"
+    "learning"
+    "future
 {seasonal_context}
 Formatting Rules:
 - Content must render correctly in standard Markdown
@@ -499,63 +537,54 @@ Formatting Rules:
 Return STRICT JSON ONLY.
 """
 
-    try:
-        response = client.models.generate_content(
-            model="gemini-2.5-flash-lite",
-            contents=prompt,
-            config={
-                "response_mime_type": "application/json",
-                "response_schema": DailyThingResponse,
-                "temperature": 0.6,  # Lowered for stability
-                "max_output_tokens": 3000,
-            },
-        )
-
-        if not response or not response.parsed:
-            logger.error("AI returned no parsable JSON.")
-            logger.error("Raw response: %s", response)
-            return []
-
-        data: DailyThingResponse = response.parsed
-
-        if not hasattr(data, "items") or not data.items:
-            logger.warning("AI returned empty items list.")
-            return []
-
-        items = []
-
-        for item in data.items:
-
-            if item.interest_key not in selected_interests:
-                continue
-
-            topic_hash = make_topic_hash(
-                item.title,
-                item.interest_key,
-                item.content
+        try:
+            response = client.models.generate_content(
+                model="gemini-2.5-flash-lite",
+                contents=prompt,
+                config={
+                    "response_mime_type": "application/json",
+                    "response_schema": DailyThingResponse,
+                    "temperature": 0.6,
+                    "max_output_tokens": 2500,  # lower per batch
+                },
             )
 
-            # Strong rotation protection
-            if topic_hash in recent_hashes:
-                logger.info("Duplicate topic detected — skipped.")
+            if not response or not response.parsed:
+                logger.error("Batch failed: %s", batch)
                 continue
 
-            items.append({
-                "title": item.title.strip(),
-                "intro": item.intro.strip(),
-                "content": item.content.strip(),
-                "interest_key":INTEREST_CATALOG[item.interest_key]['label'],
-                "image_search_query": item.image_search_query.strip(),
-                "source_url": item.source_url,
-                "topic_hash": topic_hash,
-            })
+            data: DailyThingResponse = response.parsed
 
-            # Hard cap equals selected interests count
-            # if len(items) >= len(selected_interests):
-            #     break
+            if not data.items:
+                continue
 
-        return items
+            for item in data.items:
 
-    except Exception:
-        logger.exception("Failed to generate daily things")
-        return []
+                if item.interest_key not in batch:
+                    continue
+
+                topic_hash = make_topic_hash(
+                    item.title,
+                    item.interest_key,
+                    item.content
+                )
+
+                if topic_hash in recent_hashes:
+                    logger.info("Duplicate topic detected — skipped.")
+                    continue
+
+                all_items.append({
+                    "title": item.title.strip(),
+                    "intro": item.intro.strip(),
+                    "content": item.content.strip(),
+                    "interest_key": INTEREST_CATALOG[item.interest_key]['label'],
+                    "image_search_query": item.image_search_query.strip(),
+                    "source_url": item.source_url,
+                    "topic_hash": topic_hash,
+                })
+
+        except Exception:
+            logger.exception("Batch generation failed for interests: %s", batch)
+            continue
+
+    return all_items

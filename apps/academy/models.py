@@ -186,7 +186,7 @@ class School(models.Model):
     require_report_pin = models.BooleanField(default=False)
     is_deleted = models.BooleanField(default=False)
     session_span =models.CharField(max_length=10, default='cross')
-    settings = models.JSONField(default=dict)
+    settings = models.JSONField(default=dict,blank=True)
     country = models.CharField(default='', max_length=200, blank=True)
     academic_cycles_per_year = models.PositiveIntegerField(default=3)
     academic_cycle_type = models.CharField(max_length=10, default='term')
@@ -197,7 +197,7 @@ class School(models.Model):
     session_start_month = models.PositiveIntegerField(default=9)  # used if auto_promote_all=False
     session_end_month = models.PositiveIntegerField(default=7)  # used if auto_promote_all=False
     delivery_mode = models.CharField(
-        max_length=10, default='',)
+        max_length=10, default='',blank=True)
     # class Meta:
     #     db_table = 'schools'
     created_at = models.DateTimeField(default=timezone.now)

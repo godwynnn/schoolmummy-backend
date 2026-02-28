@@ -6,6 +6,7 @@ from . import views as bviews
 
 urlpatterns = [
   path("media", bviews.GenericMediaView.as_view()),
+  path("closest-schools", bviews.CloseSchools.as_view()),
 
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 
