@@ -111,6 +111,59 @@ urlpatterns = [
         cviews.TeacherInviteView.as_view(),
         name="",
     ),
+    path(
+        "service",
+        cviews.TeacherServiceView.as_view(),
+        name="",
+    ),
+    # path(
+    #     "teacher/service/request",
+    #     cviews.RequestTeacherService.as_view(),
+    #     name="",
+    # ),
+    path(
+        "service/status/<str:id>",
+        cviews.TeacherServiceRequestStatus.as_view(),
+        name="",
+    ),
+
+    path(
+        "find",
+        cviews.TutorsView.as_view(),
+        name="",
+    ),
+    path(
+        "find/<str:id>",
+        cviews.TutorDetailView.as_view(),
+        name="",
+    ),
+
+    path(
+        "pay/request/<str:id>",
+        cviews.TutorPaymentRequest.as_view(),
+        name="",
+    ),
+
+    path(
+        "pay/request/approve/<str:id>",
+        cviews.ApproveTutorPaymentRequest.as_view(),
+        name="",
+    ),
+
+    path(
+        "pay/request/reject/<str:id>",
+        cviews.RejectTutorPaymentRequest.as_view(),
+        name="",
+    ),
+    path(
+        "invoice/<str:id>",
+        cviews.TeacherInvoiceView.as_view(),
+        name="",
+    ),
+
+
+
+
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 
 urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)

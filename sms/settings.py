@@ -408,6 +408,7 @@ GEMINI_SECRET_KEY=config('GEMINI_SECRET_KEY')
 
 
 STRIPE_SECRET_KEY=config('STRIPE_SECRET_KEY')
+SERVICE_CHARGE=20
 # EMAIL_CREDENTIALS = {
            
 #         'EMAIL_BACKEND': 'django.core.mail.backends.smtp.EmailBackend',

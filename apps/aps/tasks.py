@@ -23,6 +23,8 @@ from apps.pay.models import Invoice, InvoiceItem, Transfers
 from .threads import TaskRunner
 from django.db import transaction
 from django.conf import settings
+from apps.instructor.models import Contract,TeacherInvoice
+
 
 
 # === PAYSTACK CONFIG ===
@@ -164,15 +166,16 @@ def last_completed_month_end(today: date) -> date:
 # EMAIL
 # ============================================================
 
-def send_invoice_email(invoice: Invoice):
+def send_invoice_email(invoice: Invoice,
+                       template_path="aps/invoice_created.html"):
     context = {
         "user": invoice.user,
         "invoice": invoice,
-        "invoice_url": f"{settings.HOST_URL}/pay/make-payment/{invoice.id}",
+        "invoice_url": f"{settings.HOST_URL}/pay/make-payment/{invoice.reference}",
         "year": timezone.now().year,
     }
 
-    message = render_to_string("aps/invoice_created.html", context)
+    message = render_to_string(template_path, context)
     subject = "Invoice Notification - SchoolMummy"
 
     threading.Thread(
@@ -877,3 +880,87 @@ def execute_pending_payouts():
                 "delete_reason",
             ]
         )
+
+
+def notify_teacher_on_contract():
+    print('sending mails to tutors')
+    contracts=Contract.objects.filter(
+        invoice__payment__is_paid=True,
+        teacher_notified=False,
+
+        )
+    if contracts.exists():
+    
+        # emails=[x.teacher.email for x in contracts]
+        for x in contracts: #loop to align context data to emails args
+            context = {
+                "teacher": x.teacher,
+                "parent":x.parent,
+                'child':x.child,
+                'contract':x,
+                # "welcome_url": f"{settings.HOST_URL}/welcome",
+                "year": timezone.now().year,
+            }
+
+            subject = "Contract Payment - SchoolMummy"
+            message = render_to_string("aps/contract_payment.html", context)
+
+            
+        
+            threading.Thread(
+                target=resend_sendmail,
+                args=(subject, [x.teacher.email], message),
+                daemon=True,
+            ).start()
+            for contract in contracts:
+                contract.teacher_notified=True
+                contract.save()
+
+
+def teacher_payment_invoice(invoice,template_path='aps/teacher_payment_invoice.html'):
+    context = {
+        "user": invoice.contract.parent,
+        "invoice": invoice,
+        "invoice_url": f"{settings.HOST_URL}/parentconsole/teacher-invoice/{invoice.id}",
+        "year": timezone.now().year,
+    }
+
+    message = render_to_string(template_path, context)
+    subject = "Teacher Payment Invoice Notification - SchoolMummy"
+
+    threading.Thread(
+        target=resend_sendmail,
+        args=(subject, [invoice.contract.parent.email], message),
+        daemon=True,
+    ).start()
+
+
+    
+
+def resend_or_approve_teacher_payment_invoice(template_path='aps/teacher_payment_invoice.html'):
+    """Send reminder for teachers payment or automaatically pays teacher after 72hrs(3days)"""
+    invoices=TeacherInvoice.objects.filter(status='pending')
+    if invoices.exists():
+        for invoice in invoices:
+            invoice_total_hrs=(timezone.now().date() - invoice.date_time_created.date()).total_seconds()/3600.0
+            
+            if invoice_total_hrs >= 72:
+                invoice.status='approved'
+                invoice.save()
+            else:
+                print('sending')
+                # context = {
+                #     "user": invoice.contract.parent,
+                #     "invoice": invoice,
+                #     "invoice_url": f"#",
+                #     "year": timezone.now().year,
+                # }
+                # message = render_to_string(template_path, context)
+                message = "Approve payment request"
+                subject = "Teacher Payment Invoice Notification - SchoolMummy"
+
+                threading.Thread(
+                target=resend_sendmail,
+                args=(subject, [invoice.contract.parent.email], message),
+                daemon=True,
+            ).start() 

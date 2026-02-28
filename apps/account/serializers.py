@@ -3,6 +3,8 @@ from rest_framework import serializers
 from apps.academy.models import Subject
 from apps.account.models import Plan, ProfessionalProfile
 from apps.authentication.serializers import UserSerializer
+from apps.parents.models import ParentChild
+
 
 
 class SubjectSerializer(serializers.ModelSerializer):
@@ -24,8 +26,10 @@ class ProfessionalProfileSerializer(serializers.ModelSerializer):
 
 
     def to_representation(self, instance):
+        from apps.parents.serializers import ParentChildSerializer
         representation = super().to_representation(instance)
         representation['user'] = UserSerializer(instance.user,many=False).data
         representation['subjects'] = SubjectSerializer(instance.subjects,many=True).data
+        
         return representation
     

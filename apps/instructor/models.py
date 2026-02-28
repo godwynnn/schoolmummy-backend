@@ -4,6 +4,7 @@ from apps.authentication.models import User
 from apps.utils.uuid_generator import generate_custom_id
 from apps.pay.models import Invoice
 from django.utils import timezone
+from django.core.exceptions import ValidationError
 
 # Create your models here.
 
@@ -157,72 +158,10 @@ class JoinRequest(models.Model):
     #     super(JoinRequest,self).save()
 
 
-class TeacherInvoice(models.Model):
-
-    STATUS_PENDING = "pending"
-    STATUS_SUCCESS = "success"
-    STATUS_FAILED = "failed"
-
-    STATUS_CHOICES = (
-        (STATUS_PENDING, "Pending"),
-        (STATUS_SUCCESS, "Success"),
-        (STATUS_FAILED, "Failed"),
-    )
-
-    id = models.CharField(
-        primary_key=True,
-        max_length=50,
-        default=generate_custom_id,
-        editable=False
-    )
-
-    invoice = models.OneToOneField(
-        Invoice,
-        on_delete=models.CASCADE,
-        related_name="teacher_invoice"
-    )
-
-    teacher = models.ForeignKey(
-        User,
-        on_delete=models.CASCADE,
-        related_name="teacher_invoices"
-    )
-
-    parent = models.ForeignKey(
-        User,
-        on_delete=models.CASCADE,
-        related_name="parent_invoices"
-    )
-
-    student_name = models.CharField(
-        max_length=100,
-        blank=True,
-        null=True
-    )
-
-    description = models.CharField(
-        max_length=255,
-        default="Tuition Fee"
-    )
-
-    status = models.CharField(
-        max_length=10,
-        choices=STATUS_CHOICES,
-        default=STATUS_PENDING
-    )
-
-    is_sent = models.BooleanField(default=False)
-    sent_at = models.DateTimeField(null=True, blank=True)
-    amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
-    date_time_created = models.DateTimeField(default=timezone.now)
-
-    def __str__(self):
-        return f"{self.id} | {self.teacher} → {self.parent} | {self.status}"
 
 
 
-
-class TeacherService(models.Model):
+class Contract(models.Model):
 
     STATUS_PENDING = "pending"
     STATUS_ACCEPTED = "accepted"
@@ -245,24 +184,36 @@ class TeacherService(models.Model):
         editable=False
     )
 
+    invoice = models.OneToOneField(
+        Invoice,
+        on_delete=models.CASCADE,
+        related_name="teacher_invoice",
+        null=True,blank=True
+    )
+
+
     # Who is involved
     teacher = models.ForeignKey(
         User,
         on_delete=models.CASCADE,
-        related_name="service_requests"
+        related_name="service_requests",
+        null=True,blank=True
     )
 
     parent = models.ForeignKey(
         User,
         on_delete=models.CASCADE,
-        related_name="requested_services"
+        related_name="requested_services",
+        null=True,blank=True
     )
 
     # Child info
     child = models.ForeignKey(
         User,
         on_delete=models.CASCADE,
-        related_name="child_service"
+        related_name="child_service",
+        null=True,blank=True
+        
     )
 
 
@@ -270,13 +221,17 @@ class TeacherService(models.Model):
     subject = models.CharField(max_length=100)
     description = models.TextField(blank=True, null=True)
     
-    requested_start_date = models.DateField(null=True, blank=True)
-    requested_end_date = models.DateField(null=True, blank=True)
+    requested_start_date = models.DateTimeField(null=True, blank=True)
+    requested_end_date = models.DateTimeField(null=True, blank=True)
 
     sessions_per_week = models.PositiveIntegerField(default=1)
-    session_duration_minutes = models.PositiveIntegerField(default=60)
+    # session_duration_minutes = models.PositiveIntegerField(default=60)
 
-    # Financial (optional — used before invoice creation)
+    #In Hours
+    duration=models.IntegerField(default=0,null=True,blank=True)
+    teacher_notified=models.BooleanField(default=False)
+
+    # Financial (optional — used before invoice creation) Hourly
     proposed_rate = models.DecimalField(
         max_digits=10,
         decimal_places=2,
@@ -285,25 +240,158 @@ class TeacherService(models.Model):
         help_text="Proposed rate per session"
     )
 
+    amount=models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        help_text="Total Amount"
+    )
+
     status = models.CharField(
         max_length=15,
         choices=STATUS_CHOICES,
         default=STATUS_PENDING
     )
 
-    # Linking later
-    teacher_invoice = models.OneToOneField(
-        TeacherInvoice,
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
-        related_name="service"
-    )
+   
 
     date_time_created = models.DateTimeField(default=timezone.now)
     date_time_updated = models.DateTimeField(auto_now=True)
 
+    # def __str__(self):
+    #     return f" {self.child.email} | {self.status}"
+
+
+class TeacherInvoice(models.Model):
+
+    STATUS_PENDING = "pending"
+    # STATUS_SUCCESS = "success"
+    # STATUS_FAILED = "failed"
+    STATUS_APPROVED="approved"
+    STATUS_CANCELLED="cancelled"
+
+    STATUS_CHOICES = (
+        (STATUS_PENDING, "pending"),
+        # (STATUS_SUCCESS, "Success"),
+        # (STATUS_FAILED, "Failed"),
+        (STATUS_APPROVED, "approved"),
+        (STATUS_CANCELLED, "cancelled"),
+    )
+
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False
+    )
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="teacher_invoices",
+        null=True,blank=True
+    )
+
+
+    contract = models.ForeignKey(
+        Contract,
+        on_delete=models.CASCADE,
+        related_name="teacher_contract",
+        null=True,blank=True
+    )
+
+    
+
+    description = models.CharField(
+        max_length=255,
+        default="Tuition Fee"
+    )
+
+    status = models.CharField(
+        max_length=10,
+        choices=STATUS_CHOICES,
+        default=STATUS_PENDING
+    )
+    duration=models.IntegerField(default=0,null=True,blank=True)
+
+    is_sent = models.BooleanField(default=False)
+    sent_at = models.DateTimeField(null=True, blank=True)
+    amount_received = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    amount_requested = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    date_time_created = models.DateTimeField(default=timezone.now)
+
     def __str__(self):
-        return f"{self.subject} | {self.child} | {self.status}"
+        return f"{self.id} | {self.contract.teacher.email} → {self.contract.parent.email} | {self.status}"
 
 
+class TutorWithdrawal(models.Model):
+    # STATUS_PENDING = "pending"
+    # STATUS_APPROVED = "approved"
+    # STATUS_REJECTED = "rejected"
+    # STATUS_PAID = "paid"
+
+    # STATUS_CHOICES = (
+    #     (STATUS_PENDING, "Pending"),
+    #     (STATUS_APPROVED, "Approved"),
+    #     (STATUS_REJECTED, "Rejected"),
+    #     (STATUS_PAID, "Paid"),
+    # )
+
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False
+    )
+
+    teacher_invoice = models.OneToOneField(
+        TeacherInvoice,
+        on_delete=models.CASCADE,
+        related_name="withdrawal",
+        
+
+    )
+
+    teacher = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="withdrawals",
+        null=True,blank=True
+    )
+
+    contract = models.ForeignKey(
+        Contract,
+        on_delete=models.CASCADE,
+        related_name="withdrawals",
+        null=True,blank=True
+    )
+
+    amount = models.DecimalField(
+        max_digits=12,
+        decimal_places=2
+    )
+
+    # status = models.CharField(
+    #     max_length=10,
+    #     choices=STATUS_CHOICES,
+    #     default=STATUS_PENDING
+    # )
+
+    requested_at = models.DateTimeField(default=timezone.now)
+    approved_at = models.DateTimeField(null=True, blank=True)
+    paid_at = models.DateTimeField(null=True, blank=True)
+
+    note = models.TextField(blank=True, null=True)
+
+    def clean(self):
+        # Ensure invoice is approved before withdrawal
+        if self.teacher_invoice.status != TeacherInvoice.STATUS_APPROVED:
+            raise ValidationError("Withdrawal can only be created for approved invoices.")
+
+        # Ensure amount does not exceed invoice amount
+        if self.amount > self.teacher_invoice.amount:
+            raise ValidationError("Withdrawal amount cannot exceed invoice amount.")
+
+    def __str__(self):
+        return f"{self.id} | {self.teacher.email} | {self.amount} "

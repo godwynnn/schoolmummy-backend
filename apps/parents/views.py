@@ -13,6 +13,9 @@ import random
 from rest_framework import status
 from apps.utils.email_sender import resend_sendmail
 import threading
+from apps.instructor.models import Contract
+
+from apps.instructor.serializer import ContractSerializer
 
 
 
@@ -402,7 +405,7 @@ class AllParentChildAccessRequests(APIView):
                 'data':[],
                 'status':'error',
                 'message':f'error occured at {e}'
-            },status=status.HTTP_200_OK)
+            },status=status.HTTP_400_BAD_REQUEST)
 
 
 class ApproveParentRequestView(APIView):
@@ -486,3 +489,62 @@ class RejectParentRequestView(APIView):
                 'message':'No data found'
 
             },status=status.HTTP_404_NOT_FOUND)
+
+
+
+
+class ParentsContractsView(APIView):
+    permission_classes=[IsAuthenticated]
+    def get(self,request):
+        try:
+            service_status = request.GET.get("status")
+            services=Contract.objects.filter(parent=request.user)
+            if service_status != 'all':
+                services=services.filter(status=service_status)
+            services=services.order_by('-date_time_created')
+
+            return Response({
+                'data':ContractSerializer(services,many=True).data,
+                'status':'success',
+
+            },status=status.HTTP_200_OK)
+                
+
+        except Exception as e:
+            return Response({
+                'data':[],
+                'status':'error',
+                'message':f'error occured at {e}'
+            },status=status.HTTP_400_BAD_REQUEST)
+       
+
+
+class ParentContractDetailView(APIView):
+    permission_classes=[IsAuthenticated]
+    def get(self,request,id):
+        try:
+            try:
+                contract=Contract.objects.get(id=id,parent=request.user) #take note to check if contract is accepted,completed or cancelled on the client 
+                serializer=ContractSerializer(contract,many=False).data
+                # for invoice in serializer['invoices']:
+                #     for c in invoice['co']
+                return Response({
+                    'data':serializer,
+                    'status':'success',
+                    # 'service_fee':settings.SERVICE_CHARGE
+                },status=status.HTTP_200_OK)
+
+            except ObjectDoesNotExist:
+                return Response({
+                    'data':[],
+                    'status':'success',
+                },status=status.HTTP_204_NO_CONTENT)
+            
+        except Exception as e:
+            return Response({
+                'data':[],
+                'status':'error',
+                'message':f'error occured at {e}'
+            },status=status.HTTP_400_BAD_REQUEST)
+         
+
