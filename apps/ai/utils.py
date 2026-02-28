@@ -4,7 +4,7 @@ import random
 from apps.ai.interests import INTEREST_CATALOG
 from datetime import date, timedelta
 import hashlib
-
+import time
 from .models import Discovery
 from pydantic import BaseModel
 from google import genai
@@ -15,7 +15,7 @@ import json
 from typing import Tuple
 from django.utils import timezone
 from .models import DailyTokenUsage, MonthlyTokenUsage, AIUsageLog
-from typing import List
+from typing import List, Dict
 import logging
 from .schemas import DailyThingResponse
 
@@ -437,154 +437,178 @@ def build_focus_instruction(selected_keys: List[str]) -> str:
 # ---------------------------------------------------
 # MAIN GENERATION FUNCTION
 # ---------------------------------------------------
-def ai_generate_discoveries(interests: List[str]) -> List[dict]:
-    """
-    Generates exactly 1 educational item per interest.
-    Runs in 2 batches to reduce token waste and improve reliability.
-    """
+BATCH_SIZE = 4          # ← most important reliability improvement
+MAX_RETRIES_PER_BATCH = 2
+BACKOFF_SECONDS = [0, 1.5, 3]  # simple exponential-ish backoff
 
-    valid_keys = list(INTEREST_CATALOG.keys())
-    interests = [k for k in interests if k in valid_keys]
+def ai_generate_discoveries(interests: List[str]) -> List[Dict]:
+    """
+    Generates exactly 1 high-quality educational item per selected interest.
+    Uses small batches + retries for much higher success rate.
+    Enforces concrete, photographable image_search_query values.
+    """
+    valid_keys = set(INTEREST_CATALOG.keys())
+    valid_interests = [k for k in interests if k in valid_keys]
 
-    if not interests:
+    if not valid_interests:
+        logger.info("No valid interests provided.")
         return []
 
-    # Rotate across ALL interests
-    # selected_interests = interests
-    
-    selected_interests = select_rotating_interests(
-        interests,
-        count=10
-    )
+    # Select interests to generate for (rotation logic)
+    selected = select_rotating_interests(valid_interests, count=10)
+    if not selected:
+        return []
 
-    # Split into 2 batches
-    midpoint = len(selected_interests) // 2
-    batches = [
-        selected_interests[:midpoint],
-        selected_interests[midpoint:]
-    ]
+    # Split into small, reliable batches
+    batches = [selected[i:i + BATCH_SIZE] for i in range(0, len(selected), BATCH_SIZE)]
 
     seasonal_context = get_seasonal_context()
     recent_hashes = get_recent_topic_hashes(days=14)
 
     all_items = []
+    generated_keys = set()  # prevent accidental duplicates within run
 
-    for batch in batches:
-
+    for batch_idx, batch in enumerate(batches, 1):
         if not batch:
             continue
 
-        focus_instructions = build_focus_instruction(batch)
+        logger.info(f"Generating batch {batch_idx}/{len(batches)} — {len(batch)} interests")
 
-        prompt = f"""
-Generate exactly 1 educational item for EACH of the following interest_key values:
+        for attempt in range(MAX_RETRIES_PER_BATCH + 1):
+            try:
+                items = _generate_batch(
+                    batch=batch,
+                    seasonal_context=seasonal_context,
+                    attempt=attempt + 1
+                )
 
-{", ".join(batch)}
+                if not items:
+                    logger.warning(f"Batch {batch_idx} attempt {attempt+1} returned no items")
+                    continue
+
+                # Post-process & filter
+                for raw in items:
+                    key = raw.get("interest_key")
+                    if key not in batch or key in generated_keys:
+                        continue
+
+                    # Enforce concrete image query fallback
+                    query = _clean_image_query(raw.get("image_search_query", ""), raw.get("title", ""), key)
+                    if not query:
+                        continue
+
+                    topic_hash = make_topic_hash(
+                        raw.get("title", ""),
+                        key,
+                        raw.get("content", "")
+                    )
+
+                    if topic_hash in recent_hashes:
+                        logger.info(f"Duplicate topic skipped: {raw.get('title')} ({key})")
+                        continue
+
+                    all_items.append({
+                        "title": (raw.get("title") or "").strip(),
+                        "intro": (raw.get("intro") or "").strip(),
+                        "content": (raw.get("content") or "").strip(),
+                        "interest_key": INTEREST_CATALOG.get(key, {}).get("label", key),
+                        "image_search_query": query,
+                        "source_url": raw.get("source_url", ""),
+                        "topic_hash": topic_hash,
+                    })
+
+                    generated_keys.add(key)
+
+                # Success → break retry loop
+                break
+
+            except Exception as exc:
+                logger.exception(f"Batch {batch_idx} attempt {attempt+1} failed — {batch}")
+                if attempt < MAX_RETRIES_PER_BATCH:
+                    time.sleep(BACKOFF_SECONDS[attempt])
+                else:
+                    logger.error(f"Giving up on batch {batch_idx} after {MAX_RETRIES_PER_BATCH} attempts")
+
+    logger.info(f"Generated {len(all_items)} new discovery items")
+    return all_items
+
+
+def _generate_batch(batch: List[str], seasonal_context: str, attempt: int) -> List[Dict]:
+    """Core generation logic for one small batch."""
+    focus_instructions = build_focus_instruction(batch)  # your existing function
+
+    count = len(batch)
+    prompt = f"""You MUST generate EXACTLY {count} educational items — one for EACH of these interest_keys:
+
+{', '.join(batch)}
 
 CATEGORY GUIDANCE:
 {focus_instructions}
 
-GENERAL RULES:
-- Exactly 1 item per listed interest_key
-- Educational and age-appropriate
-- Avoid sensitive, political, or adult topics
-- Avoid repeating common textbook explanations
-- Be seasonally aware ONLY when naturally relevant
+MANDATORY RULES — YOU MUST FOLLOW ALL:
+- Exactly ONE item per interest_key — no more, no less, no skipping
+- The "items" array MUST contain EXACTLY {count} objects
+- Each item.interest_key MUST exactly match one from the list above
+- Educational, age-appropriate (suitable for school students)
+- Avoid politics, violence, sensitive / adult topics
+- Avoid repeating very common / generic explanations
+- Use seasonal context only when it naturally fits
 
-Each item must include:
-1. title
-2. intro (1-2 sentences)
-3. content (250-350 words) formatted in clean Markdown:
-   - Use short paragraphs (2-4 sentences max each)
-   - Insert a blank line between paragraphs
-   - Use at least 3 section headings using ## syntax
-   - Use bullet points where helpful
-   - Avoid large unbroken text blocks
-4. interest_key (must match the assigned one)
-5. image_search_query
-    Return a concrete, visual noun phrase (1-3 words) that represents the main subject.
+Each item MUST contain:
+1. title                  — short, engaging, specific
+2. intro                  — 1–2 clear sentences
+3. content                — 250–350 words in clean Markdown
+   • Short paragraphs (2–4 sentences max)
+   • Blank line between paragraphs
+   • At least 3 section headings using ## Heading
+   • Bullet points or numbered lists when helpful
+   • No huge text walls
+4. interest_key           — must match assigned key exactly
+5. image_search_query     — 1–3 word CONCRETE, PHOTOGRAPHABLE noun phrase
+   • Must represent the MAIN visual/physical subject of the title
+   • Must be something that exists in real photos
+   • Examples GOOD: "Great Barrier Reef coral", "Hubble Space Telescope", "solar eclipse totality", "bamboo forest path"
+   • Examples BAD: "science", "learning", "concept", "education", "innovation", "future"
 
-    Requirements:
-    - Must be something physically visible and photographable
-    - Must directly relate to the title
-    - Must NOT be abstract
-    - Must NOT be empty
-    - Must be optimized for image search engines
-
-    Examples:
-    Good:
-    "volcano eruption"
-    "dna helix"
-    "saturn planet"
-    "robot arm"
-
-    Bad:
-    "science"
-    "innovation"
-    "learning"
-    "future
 {seasonal_context}
-Formatting Rules:
-- Content must render correctly in standard Markdown
-- Use short paragraphs (2-4 sentences max)
-- Insert a blank line between paragraphs
-- Use at least 3 section headings (## Heading)
-- Use bullet points where helpful
-- Do NOT output one large block of text
-- No HTML tags
-- Do NOT escape newline characters (use real line breaks)
-- Use fenced code blocks (```language) only when the topic genuinely requires code examples
-Return STRICT JSON ONLY.
+
+Return STRICT JSON ONLY — valid JSON matching the schema.
+No explanations, no markdown fences around the JSON, no extra text.
 """
 
-        try:
-            response = client.models.generate_content(
-                model="gemini-2.5-flash-lite",
-                contents=prompt,
-                config={
-                    "response_mime_type": "application/json",
-                    "response_schema": DailyThingResponse,
-                    "temperature": 0.6,
-                    "max_output_tokens": 2500,  # lower per batch
-                },
-            )
+    response = client.models.generate_content(
+        model="gemini-2.5-flash-lite",           # ← consider upgrading from -lite if possible
+        contents=prompt,
+        config={
+            "response_mime_type": "application/json",
+            "response_schema": DailyThingResponse,
+            "temperature": 0.45,                # lower = more reliable structure
+            "max_output_tokens": 2200,
+        }
+    )
 
-            if not response or not response.parsed:
-                logger.error("Batch failed: %s", batch)
-                continue
+    if not response or not response.parsed or not response.parsed.items:
+        logger.warning(f"Batch attempt {attempt} — no parsed items")
+        return []
 
-            data: DailyThingResponse = response.parsed
+    return [item.dict() for item in response.parsed.items]  # assuming pydantic .dict()
 
-            if not data.items:
-                continue
 
-            for item in data.items:
+def _clean_image_query(query: str, title: str, interest_key: str) -> str:
+    """Enforce good image query — fallback when model gives vague output."""
+    q = (query or "").strip()
 
-                if item.interest_key not in batch:
-                    continue
+    bad_patterns = {
+        "", "science", "education", "learning", "concept", "idea", "future",
+        "innovation", "discovery", "knowledge", "research", "study"
+    }
 
-                topic_hash = make_topic_hash(
-                    item.title,
-                    item.interest_key,
-                    item.content
-                )
+    if not q or q.lower() in bad_patterns or len(q.split()) > 5:
+        # Simple fallback from title
+        words = title.lower().replace("the ", "").replace("a ", "").replace("an ", "").split()
+        if len(words) >= 2:
+            q = " ".join(words[:3])
+        else:
+            q = f"{interest_key.replace('_', ' ')} example"
 
-                if topic_hash in recent_hashes:
-                    logger.info("Duplicate topic detected — skipped.")
-                    continue
-
-                all_items.append({
-                    "title": item.title.strip(),
-                    "intro": item.intro.strip(),
-                    "content": item.content.strip(),
-                    "interest_key": INTEREST_CATALOG[item.interest_key]['label'],
-                    "image_search_query": item.image_search_query.strip(),
-                    "source_url": item.source_url,
-                    "topic_hash": topic_hash,
-                })
-
-        except Exception:
-            logger.exception("Batch generation failed for interests: %s", batch)
-            continue
-
-    return all_items
+    return q.strip()
