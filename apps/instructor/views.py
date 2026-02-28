@@ -2411,7 +2411,7 @@ class ApproveTutorPaymentRequest(APIView):
     permission_classes=[IsAuthenticated]
     def post(self,request,id):
         try:
-            invoice=TeacherInvoice.objects.get(id=id)
+            invoice=TeacherInvoice.objects.get(id=id,user=request.user)
             invoice.status='approved'
             wallet,_=Wallets.objects.get_or_create(
                 user=invoice.contract.teacher
@@ -2437,6 +2437,16 @@ class ApproveTutorPaymentRequest(APIView):
                     'status':'success',
 
                 },status=status.HTTP_200_OK)
+        
+        except ObjectDoesNotExist:
+            return Response({
+                'data':[],
+                'status':'error',
+                'message':f'No Data'
+            },status=status.HTTP_404_NOT_FOUND)
+        
+
+        
         except Exception as e:
             return Response({
                 'data':[],
@@ -2460,6 +2470,14 @@ class RejectTutorPaymentRequest(APIView):
                     'status':'success',
 
                 },status=status.HTTP_200_OK)
+        except ObjectDoesNotExist:
+            return Response({
+                'data':[],
+                'status':'error',
+                'message':f'No Data'
+            },status=status.HTTP_404_NOT_FOUND)
+        
+
         except Exception as e:
             return Response({
                 'data':[],
@@ -2472,7 +2490,7 @@ class RejectTutorPaymentRequest(APIView):
 class TeacherInvoiceView(APIView):
     def get(self,request,id):
         try:
-            invoice=TeacherInvoice.objects.get(id=id)
+            invoice=TeacherInvoice.objects.get(id=id,request.user)
 
             return Response({
                     'data':TeacherInvoiceSerializer(invoice).data,
