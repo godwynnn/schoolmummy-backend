@@ -2417,7 +2417,12 @@ class ApproveTutorPaymentRequest(APIView):
                 user=invoice.contract.teacher
             )
             invoice.contract.amount-=invoice.amount_requested
-            wallet.balance+=invoice.amount_requested
+
+            wallet.balance+=invoice.amount_received
+            invoice.contract.save()
+            wallet.save()
+            invoice.save()
+
             Transaction.objects.create(user=invoice.contract.teacher,transaction_type='deposit',
                                         status="completed", amount=invoice.amount_requested,
                                         description=f"""Tuition Fee Payment from
@@ -2425,9 +2430,7 @@ class ApproveTutorPaymentRequest(APIView):
                                             for child/ward {invoice.contract.child.first_name}
                                         """
                                     )
-
-            wallet.save()
-            invoice.save()
+            
 
             return Response({
                     'data':TeacherInvoiceSerializer(invoice).data,
