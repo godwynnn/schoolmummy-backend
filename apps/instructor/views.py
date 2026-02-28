@@ -2446,7 +2446,7 @@ class ApproveTutorPaymentRequest(APIView):
             },status=status.HTTP_404_NOT_FOUND)
         
 
-        
+
         except Exception as e:
             return Response({
                 'data':[],
@@ -2490,7 +2490,7 @@ class RejectTutorPaymentRequest(APIView):
 class TeacherInvoiceView(APIView):
     def get(self,request,id):
         try:
-            invoice=TeacherInvoice.objects.get(id=id,request.user)
+            invoice=TeacherInvoice.objects.get(id=id,user=request.user)
 
             return Response({
                     'data':TeacherInvoiceSerializer(invoice).data,
