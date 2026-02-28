@@ -15,5 +15,7 @@ urlpatterns=[
     path("all/request/access/<str:id>", AllParentChildAccessRequests.as_view()),
     path("request/access/approve/<str:id>", ApproveParentRequestView.as_view()),
     path("request/access/reject/<str:id>", RejectParentRequestView.as_view()),
+    path("contracts", ParentsContractsView.as_view()),
+    path("contract/<str:id>", ParentContractDetailView.as_view()),
 
 ]

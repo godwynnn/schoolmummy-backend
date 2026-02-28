@@ -313,6 +313,7 @@ class TeacherInvoice(models.Model):
         choices=STATUS_CHOICES,
         default=STATUS_PENDING
     )
+    duration=models.IntegerField(default=0,null=True,blank=True)
 
     is_sent = models.BooleanField(default=False)
     sent_at = models.DateTimeField(null=True, blank=True)

@@ -2358,6 +2358,7 @@ class TutorPaymentRequest(APIView):
                             invoice=TeacherInvoice.objects.create(
                                 user=request.user,
                                 contract=contract,
+                                duration=duration,
                                 amount_received=amount_to_receive,
                                 amount_requested=amount_to_requested
                             )
@@ -2418,7 +2419,7 @@ class ApproveTutorPaymentRequest(APIView):
             invoice.contract.amount-=invoice.amount_requested
             wallet.balance+=invoice.amount_requested
             Transaction.objects.create(user=invoice.contract.teacher,transaction_type='deposit',
-                                        status="completed", amount=invoice.amount,
+                                        status="completed", amount=invoice.amount_requested,
                                         description=f"""Tuition Fee Payment from
                                           {invoice.contract.parent.first_name} {invoice.contract.parent.last_name} 
                                             for child/ward {invoice.contract.child.first_name}
@@ -2463,6 +2464,24 @@ class RejectTutorPaymentRequest(APIView):
                 'message':f'error occured at {e}'
             },status=status.HTTP_400_BAD_REQUEST)
 
+
+
+class TeacherInvoiceView(APIView):
+    def get(self,request,id):
+        try:
+            invoice=TeacherInvoice.objects.get(id=id)
+
+            return Response({
+                    'data':TeacherInvoiceSerializer(invoice).data,
+                    'status':'success',
+
+                },status=status.HTTP_200_OK)
+        except ObjectDoesNotExist:
+            return Response({
+                'data':[],
+                'status':'error',
+                'message':f'not found'
+            },status=status.HTTP_400_BAD_REQUEST)
 
 
 class EarningsView(APIView):

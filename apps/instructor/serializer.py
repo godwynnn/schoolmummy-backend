@@ -15,6 +15,7 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.db.models import Q
 from apps.parents.serializers import ParentChildSerializer
 from apps.parents.models import ParentChild
+from apps.pay.serializers import InvoiceSerializer
 
 class SchoolSerializer(serializers.ModelSerializer):
     class Meta:
@@ -368,6 +369,12 @@ class ContractSerializer(serializers.ModelSerializer):
         data = super().to_representation(instance)
         data['child'] = UserSerializer(instance.child,many=False).data if instance.child else None
         data['parent'] = UserSerializer(instance.parent,many=False).data if instance.parent else None
+        data['teacher'] = UserSerializer(instance.teacher,many=False).data if instance.teacher else None
+        data['invoice'] = InvoiceSerializer(instance.invoice,many=False).data if instance.invoice else None
+        try:
+            data['invoices']=TeacherInvoiceSerializer(TeacherInvoice.objects.filter(contract=instance),many=True).data
+        except TeacherInvoice.DoesNotExist:
+            data['invoices']=None
         return data
     
 
@@ -376,4 +383,9 @@ class TeacherInvoiceSerializer(serializers.ModelSerializer):
     class Meta:
         model=TeacherInvoice
         fields='__all__'
-    
+        depth = 1
+
+    # def to_representation(self, instance):
+    #     data = super().to_representation(instance)
+
+    #     return data

@@ -155,6 +155,14 @@ urlpatterns = [
         cviews.RejectTutorPaymentRequest.as_view(),
         name="",
     ),
+    path(
+        "invoice/<str:id>",
+        cviews.TeacherInvoiceView.as_view(),
+        name="",
+    ),
+
+
+
 
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 
