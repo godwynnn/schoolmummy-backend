@@ -948,7 +948,7 @@ def resend_or_approve_teacher_payment_invoice(template_path='aps/teacher_payment
                 invoice.status='approved'
                 invoice.save()
             else:
-                print('sending')
+                # print('sending')
                 context = {
                     "user": invoice.contract.parent,
                     "invoice": invoice,
