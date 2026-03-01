@@ -2411,7 +2411,7 @@ class ApproveTutorPaymentRequest(APIView):
     permission_classes=[IsAuthenticated]
     def post(self,request,id):
         try:
-            invoice=TeacherInvoice.objects.get(id=id,user=request.user)
+            invoice=TeacherInvoice.objects.get(id=id,contract__parent=request.user)
             invoice.status='approved'
             wallet,_=Wallets.objects.get_or_create(
                 user=invoice.contract.teacher
@@ -2461,7 +2461,7 @@ class RejectTutorPaymentRequest(APIView):
     permission_classes=[IsAuthenticated]
     def post(self,request,id):
         try:
-            invoice=TeacherInvoice.objects.get(id=id,user=request.user)
+            invoice=TeacherInvoice.objects.get(id=id,contract__parent=request.user)
             invoice.status='cancelled'
             invoice.save()
 
@@ -2490,7 +2490,7 @@ class RejectTutorPaymentRequest(APIView):
 class TeacherInvoiceView(APIView):
     def get(self,request,id):
         try:
-            invoice=TeacherInvoice.objects.get(id=id,user=request.user)
+            invoice=TeacherInvoice.objects.get(id=id,contract__parent=request.user)
 
             return Response({
                     'data':TeacherInvoiceSerializer(invoice).data,
