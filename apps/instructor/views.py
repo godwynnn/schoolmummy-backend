@@ -2353,7 +2353,7 @@ class TutorPaymentRequest(APIView):
 
             if contract.invoice.payment.is_paid == True:
                 if contract.status in ['accepted','completed']:
-                    if (((now - start_date).total_seconds() / 3600) >= int(duration)):
+                    # if (((now - start_date).total_seconds() / 3600) >= int(duration)):
                         if (amount_to_requested) <= contract.amount:
                             invoice=TeacherInvoice.objects.create(
                                 user=request.user,
@@ -2375,12 +2375,12 @@ class TutorPaymentRequest(APIView):
                                 'status':'error',
                                 'message':f'Balance is insufficient'
                             },status=status.HTTP_406_NOT_ACCEPTABLE)
-                    else:
-                            return Response({
-                                'data':[],
-                                'status':'error',
-                                'message':f'Must be  within completed duration limit'
-                            },status=status.HTTP_406_NOT_ACCEPTABLE)
+                    # else:
+                    #         return Response({
+                    #             'data':[],
+                    #             'status':'error',
+                    #             'message':f'Must be  within completed duration limit'
+                    #         },status=status.HTTP_406_NOT_ACCEPTABLE)
 
                         
                 else:
