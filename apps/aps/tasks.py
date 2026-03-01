@@ -949,14 +949,14 @@ def resend_or_approve_teacher_payment_invoice(template_path='aps/teacher_payment
                 invoice.save()
             else:
                 print('sending')
-                # context = {
-                #     "user": invoice.contract.parent,
-                #     "invoice": invoice,
-                #     "invoice_url": f"#",
-                #     "year": timezone.now().year,
-                # }
-                # message = render_to_string(template_path, context)
-                message = "Approve payment request"
+                context = {
+                    "user": invoice.contract.parent,
+                    "invoice": invoice,
+                    "invoice_url": f"{settings.HOST_URL}/parentconsole/teacher-invoice/{invoice.id}",
+                    "year": timezone.now().year,
+                }
+
+                message = render_to_string(template_path, context)
                 subject = "Teacher Payment Invoice Notification - SchoolMummy"
 
                 threading.Thread(
