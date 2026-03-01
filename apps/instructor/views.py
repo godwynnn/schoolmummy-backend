@@ -2254,7 +2254,7 @@ class TutorsView(APIView):
     permission_classes=[AllowAny]
     def get(self,request):
         try:
-            tutors=ProfessionalProfile.objects.all()
+            tutors=ProfessionalProfile.objects.filter(is_visible=True)
             return Response({
                 'data':ProfessionalProfileSerializer(tutors,many=True).data,
                 'status':'success',
