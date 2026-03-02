@@ -47,6 +47,9 @@ from apps.parents.models import ParentChild
 from apps.pay.models import Wallets,Transaction
 from datetime import timedelta
 import datetime
+from apps.pay.paystackUtils import get_banks
+
+
 
 class CustomLoginRequiredMixin(LoginRequiredMixin):
     redirect_field_name = 'go_to'
@@ -2508,7 +2511,29 @@ class TeacherInvoiceView(APIView):
 class EarningsView(APIView):
     permission_classes=[IsAuthenticated]
     def get(self,request):
-        pass
+        try:
+            currency=request.data.get('currency')
+            banks=get_banks()
+
+            return Response({
+                    'data':banks,
+                    'status':'success',
+
+                },status=status.HTTP_200_OK)
+        except ObjectDoesNotExist:
+            return Response({
+                'data':[],
+                'status':'error',
+                'message':f'No Data'
+            },status=status.HTTP_404_NOT_FOUND)
+        
+
+        except Exception as e:
+            return Response({
+                'data':[],
+                'status':'error',
+                'message':f'error occured at {e}'
+            },status=status.HTTP_400_BAD_REQUEST)
 
         
 

@@ -161,6 +161,12 @@ urlpatterns = [
         name="",
     ),
 
+    path(
+        "earnings",
+        cviews.EarningsView.as_view(),
+        name="",
+    ),
+
 
 
 
