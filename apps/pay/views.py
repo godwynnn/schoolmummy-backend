@@ -930,7 +930,7 @@ class SetupAccountDetails(APIView):
         )
 
 
-class InitiatePayouteView(APIView):
+class InitiatePayoutView(APIView):
     def post(self,request):
         try:
             amount=request.data.get('amount')
