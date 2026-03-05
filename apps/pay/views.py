@@ -975,8 +975,9 @@ class InitiatePayouteView(APIView):
                             headers=headers,timeout=30)
 
                 return Response({
-                    'data':response.json()
-                })
+                    'data':response.json(),
+                    'status':'success'
+                },status=status.HTTP_200_OK)
 
             else:
                 return Response({
