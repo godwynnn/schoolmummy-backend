@@ -973,6 +973,8 @@ class InitiatePayoutView(APIView):
 
                 response = requests.post(f"{FW_BASE_URL}/transfers", json=payload,
                             headers=headers,timeout=30)
+                wallet.balance-=amount
+                wallet.save()
 
                 return Response({
                     'data':response.json(),
