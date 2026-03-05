@@ -25,5 +25,7 @@ def get_flutterwave_keys():
         "secret_key": config("FLUTTERWAVE_TEST_SECRET_KEY"),
         "encryption_key": config("FLUTTERWAVE_TEST_ENCRYPTION_KEY"),
         "base": "https://api.flutterwave.com/v3",
+        'client_id':config('FLUTTERWAVE_TEST_CLIENT_ID'),
+        'client_secret':config('FLUTTERWAVE_TEST_CLIENT_SECRET'),
     }
 

@@ -28,6 +28,10 @@ urlpatterns = [
     path("account-details", payviews.AccountDetailView.as_view(),
          name="account-details"),
     path("banks", payviews.FlutterwaveBanksView.as_view()),
+    path('fw/verify-account', payviews.FlutterWaveVerifyAccountNumber.as_view(),
+         ),
+    path('fw/account-details', payviews.SetupAccountDetails.as_view(),
+         ),
 
     # path("capture-paypal-order/", payviews.CapturePayPalOrder.as_view(), name="paypal-capture"),
 ]
