@@ -875,6 +875,31 @@ fw_token=get_flutterwave_token()
 class SetupAccountDetails(APIView):
     permission_classes=[IsAuthenticated]
     # authentication_classes = [JWTAuthentication]
+    def get(self,request):
+        try:
+            account=AccountDetail.objects.get(user=request.user)
+            return Response({
+                    'data':AccountDetailserializer(account,many=False).data,
+                    'status':'success',
+
+                },status=status.HTTP_200_OK)
+
+        except ObjectDoesNotExist:
+            return Response({
+                'data':[],
+                'status':'error',
+                'message':f'No Data'
+            },status=status.HTTP_404_NOT_FOUND)
+        
+
+        except Exception as e:
+            return Response({
+                'data':[],
+                'status':'error',
+                'message':f'error occured at {e}'
+            },status=status.HTTP_400_BAD_REQUEST)
+
+
     def post(self, request):
         
         """
@@ -936,8 +961,9 @@ class InitiatePayoutView(APIView):
         try:
             amount=request.data.get('amount')
             description=request.data.get('narration')
+            bank=request.data.get('bank')
             wallet=Wallets.objects.get(user=request.user)
-            account_detail=AccountDetail.objects.get(user=request.user)
+            account_detail=AccountDetail.objects.get(user=request.user,id=str(bank['id']).strip())
             if amount<= wallet.balance:
 
                 transaction=Transaction.objects.create(
@@ -993,3 +1019,4 @@ class InitiatePayoutView(APIView):
                 {"error": str(e)},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+

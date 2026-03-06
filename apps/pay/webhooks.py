@@ -311,7 +311,7 @@ class PaystackWebhookView(BaseWebhookView):
 @method_decorator(csrf_exempt, name="dispatch")
 class FlutterwaveWebhookView(BaseWebhookView):
     processor_name = "Flutterwave"
-    success_event_types = ["charge.completed"]
+    # success_event_types = ["charge.completed"]
 
     def post(self, request):
         payload = self.parse_json_payload(request)
@@ -321,6 +321,8 @@ class FlutterwaveWebhookView(BaseWebhookView):
         event_type = payload.get("event")
         data = payload.get("data", {})
         reference = data.get("tx_ref")
+        print(payload)
+        print(event_type)
 
         # ✅ Flutterwave’s actual success event is “charge.completed” + status == “successful”
         if event_type == "charge.completed" and data.get("status") == "successful":
