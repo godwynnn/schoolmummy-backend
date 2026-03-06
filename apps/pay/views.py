@@ -865,8 +865,8 @@ def create_fw_transfer_recepient(access_token,name,account_number,bank_code):
 
     response = requests.post(url, json=payload, headers=headers)
 
-    print(response.status_code)
-    print(response.json())
+    # print(response.status_code)
+    # print(response.json())
 
     return response.json()
 
@@ -904,6 +904,7 @@ class SetupAccountDetails(APIView):
                     account_number=account_number,
                     bank_code=bank_code,
                 )
+                # print('Recepient ',response['data'])
                 account_detail, _ = AccountDetail.objects.update_or_create(
                     user=user,
                     defaults={
@@ -911,7 +912,7 @@ class SetupAccountDetails(APIView):
                         "account_number": account_number,
                         "bank_code": bank_code,
                         "bank_name": bank_name,
-                        "recipient_code": response["data"]["recipient_code"]
+                        "recipient_code": response["data"]["id"]
                     },
                 )
 
