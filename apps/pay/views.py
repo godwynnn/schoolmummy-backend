@@ -791,7 +791,7 @@ class FlutterwaveBanksView(APIView):
 
 
 
-FW_BASE_URL='https://developersandbox-api.flutterwave.com'
+FW_BASE_URL='https://api.flutterwave.com/v3'
 
 
 class FlutterWaveVerifyAccountNumber(APIView):
@@ -823,9 +823,9 @@ class FlutterWaveVerifyAccountNumber(APIView):
                 'message':f'error occured at {e}'
             })
 
-
+fw_keys = get_flutterwave_keys()  
 def get_flutterwave_token():
-    fw_keys = get_flutterwave_keys()  
+    
     url = f"https://idp.flutterwave.com/realms/flutterwave/protocol/openid-connect/token"
     headers = {
     "Content-Type": "application/x-www-form-urlencoded"
@@ -956,67 +956,158 @@ class SetupAccountDetails(APIView):
         )
 
 
-class InitiatePayoutView(APIView):
-    def post(self,request):
-        try:
-            amount=request.data.get('amount')
-            description=request.data.get('narration')
-            bank=request.data.get('bank')
-            wallet=Wallets.objects.get(user=request.user)
-            account_detail=AccountDetail.objects.get(user=request.user,id=str(bank['id']).strip())
-            if amount<= wallet.balance:
+# class InitiatePayoutView(APIView):
+#     def post(self,request):
+#         try:
+#             amount=request.data.get('amount')
+#             description=request.data.get('narration')
+#             bank=request.data.get('bank')
+#             wallet=Wallets.objects.get(user=request.user)
+#             account_detail=AccountDetail.objects.get(user=request.user,id=str(bank['id']).strip())
+#             if amount<= wallet.balance:
 
-                transaction=Transaction.objects.create(
-                    user=request.user,
-                    transaction_type='withdrawal',
-                    amount=amount,
-                    description=description
+#                 transaction=Transaction.objects.create(
+#                     user=request.user,
+#                     transaction_type='withdrawal',
+#                     amount=amount,
+#                     description=description
+#                 )
+
+#                 headers = {
+#                 "Authorization": f"Bearer {fw_token['access_token']}",
+#                 "Content-Type": "application/json",
+                
+#             }
+
+
+#                 payload = {
+#                     "action": "instant",
+#                     "reference": transaction.id,
+#                     "narration": description,
+#                     "meta": {
+#                         "username": request.user.email
+#                     },
+#                     "payment_instruction": {
+#                         "source_currency": "NGN",
+#                         "destination_currency": "NGN",
+#                         "amount": {
+#                             "applies_to": "destination_currency",
+#                             "value": amount
+#                         },
+#                         "recipient_id": account_detail.recipient_code
+#                     }
+#                 }
+
+#                 response = requests.post(f"{FW_BASE_URL}/transfers", json=payload,
+#                             headers=headers,timeout=30)
+
+#                 data=response.json()
+#                 print(data)
+#                 if data['status'] == 'failed':
+#                      return Response({
+#                         'data':data,
+#                         'status':'error'
+#                     },status=status.HTTP_409_CONFLICT)
+
+
+#                 wallet.balance-=amount
+#                 wallet.save()
+                
+
+#                 return Response({
+#                     'data':data,
+#                     'status':'success'
+#                 },status=status.HTTP_200_OK)
+
+#             else:
+#                 return Response({
+#                     'data':[],
+#                     'message':'insufficient funds',
+#                     'status':'error'
+#                 },status=status.HTTP_406_NOT_ACCEPTABLE)
+#         except Exception as e:
+#             return Response(
+#                 {"error": str(e)},
+#                 status=status.HTTP_400_BAD_REQUEST,
+#             )
+
+
+
+
+
+class InitiatePayoutView(APIView):
+
+    def post(self, request):
+        try:
+            amount = float(request.data.get("amount"))
+            narration = request.data.get("narration")
+            bank = request.data.get("bank")
+
+            wallet = Wallets.objects.get(user=request.user)
+            account_detail = AccountDetail.objects.get(
+                user=request.user,
+                id=str(bank["id"]).strip()
+            )
+
+            if amount > wallet.balance:
+                return Response(
+                    {"message": "Insufficient funds", "status": "error"},
+                    status=status.HTTP_400_BAD_REQUEST,
                 )
 
-                headers = {
-                "Authorization": f"Bearer {fw_token['access_token']}",
+            # create local transaction
+            transaction = Transaction.objects.create(
+                user=request.user,
+                transaction_type="withdrawal",
+                amount=amount,
+                description=narration,
+            )
+
+            headers = {
+                "Authorization": f"Bearer {fw_keys['secret_key']}",
                 "Content-Type": "application/json",
-                
             }
 
+            payload = {
+                "account_bank": account_detail.bank_code,
+                "account_number": account_detail.account_number,
+                "amount": amount,
+                "narration": narration,
+                "currency": "NGN",
+                "reference": str(transaction.id),
+                # "callback_url": f"{settings.BASE_URL}/pay/webhook/flutterwave",
+                "debit_currency": "NGN"
+            }
 
-                payload = {
-                    "action": "instant",
-                    "reference": transaction.id,
-                    "narration": description,
-                    "meta": {
-                        "username": request.user.email
-                    },
-                    "payment_instruction": {
-                        "source_currency": "NGN",
-                        "destination_currency": "NGN",
-                        "amount": {
-                            "applies_to": "destination_currency",
-                            "value": amount
-                        },
-                        "recipient_id": account_detail.recipient_code
-                    }
-                }
+            response = requests.post(
+                "https://api.flutterwave.com/v3/transfers",
+                json=payload,
+                headers=headers,
+                timeout=30
+            )
 
-                response = requests.post(f"{FW_BASE_URL}/transfers", json=payload,
-                            headers=headers,timeout=30)
-                wallet.balance-=amount
-                wallet.save()
+            data = response.json()
+            # print(data)
 
-                return Response({
-                    'data':response.json(),
-                    'status':'success'
-                },status=status.HTTP_200_OK)
+            if data.get("status") != "success":
+                return Response(
+                    {"status": "error", "data": data},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
 
-            else:
-                return Response({
-                    'data':[],
-                    'message':'insufficient funds',
-                    'status':'error'
-                },status=status.HTTP_406_NOT_ACCEPTABLE)
+            # deduct balance only after successful API request
+            wallet.balance -= amount
+            wallet.save()
+
+            return Response(
+                {"status": "success", "data": data},
+                status=status.HTTP_200_OK
+            )
+
         except Exception as e:
             return Response(
                 {"error": str(e)},
-                status=status.HTTP_400_BAD_REQUEST,
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
+
 

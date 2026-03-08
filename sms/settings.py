@@ -36,7 +36,7 @@ ALLOWED_HOSTS = [
     "api.schoolmummy.com",
     '127.0.0.1',
     'localhost',
-    'ln7c3tgm-8000.uks1.devtunnels.ms'
+    "hr2ltg2n-8000.uks1.devtunnels.ms"
 ]
 
 CSRF_TRUSTED_ORIGINS = [
@@ -44,8 +44,8 @@ CSRF_TRUSTED_ORIGINS = [
      f'https://{config('ALLOWED_FRONTEND')}',
      f'wss://{config('ALLOWED_FRONTEND')}',
    f'wss://{config('ALLOWED_HOST')}',
-     'https://127.0.0.1:5173','https://localhost:5173',
-   'wss://ln7c3tgm-8000.uks1.devtunnels.ms','ws://127.0.0.1:8000',
+     'https://127.0.0.1:5173','https://localhost:5173',"https://hr2ltg2n-8000.uks1.devtunnels.ms",
+   'ws://127.0.0.1:8000',
 "https://test-app.schoolmummy.com",
 "https://schoolmummy.com",
 ]
@@ -55,6 +55,7 @@ CORS_ALLOWED_ORIGINS = [
     "https://schoolmummy.com",
     "https://localhost:5173",
 'https://127.0.0.1:5173',
+"https://hr2ltg2n-8000.uks1.devtunnels.ms",
    f'wss://{config('ALLOWED_FRONTEND')}',
    f'wss://{config('ALLOWED_HOST')}',
     'wss://ln7c3tgm-8000.uks1.devtunnels.ms',
