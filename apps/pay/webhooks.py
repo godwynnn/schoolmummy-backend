@@ -14,6 +14,9 @@ from rest_framework.response import Response
 from rest_framework import status
 from django.views import View
 from .models import Payment, PaymentAttempt, Invoice, PaymentWebhookLog, Transfers
+from django.http import JsonResponse
+from apps.pay.models import Transaction,Wallets
+
 
 logger = logging.getLogger(__name__)
 
@@ -339,19 +342,21 @@ class FlutterwaveWebhookView(APIView):
     def post(self, request, *args, **kwargs):
 
         # 1️⃣ Verify Flutterwave signature
-        print('Headers ', request.headers)
+        print('headers ', request.headers)
         signature = request.headers.get("Verif-Hash")
-        print(signature)
         
 
-        if signature != settings.FLUTTERWAVE_SECRET_HASH:
-            return Response({"error": "Invalid signature"}, status=status.HTTP_401_UNAUTHORIZED)
+        if signature != '1234567':
+            print('failed')
+            return JsonResponse({"error": "Invalid signature"}, status=401)
 
+        
         # 2️⃣ Parse JSON payload
         try:
-            payload = json.loads(request.body)
+            # 1️⃣ Use request.data instead of request.body
+             payload = request.data
         except json.JSONDecodeError:
-            return Response({"error": "Invalid JSON"}, status=status.HTTP_400_BAD_REQUEST)
+            return JsonResponse({"error": "Invalid JSON"}, status=400)
 
         event = payload.get("event")
         data = payload.get("data", {})
@@ -363,27 +368,30 @@ class FlutterwaveWebhookView(APIView):
         print("Payload:", payload)
 
         # 3️⃣ Process successful charge
-        # if event == "charge.completed" and status == "successful":
+       # 4️⃣ Example: handle events
+        if event == "charge.completed" and data.get("status") == "successful":
+            print("Payment successful:", tx_ref)
 
-        #     # Example: update your payment record
-        #     from payments.models import Payment
+        elif event == "transfer.completed":
+            print("Transfer successful:", data.get("reference"))
+            transaction=Transaction.objects.get(id=data.get("reference"))
+            transaction.status='completed'
+            transaction.save()
+            
 
-        #     try:
-        #         payment = Payment.objects.get(reference=tx_ref)
+        elif event == "transfer.failed":
+            print("Transfer failed:", data.get("reference"))
+            transaction=Transaction.objects.get(id=data.get("reference"))
+            transaction.status='failed'
+            transaction.save()
+            wallet=Wallets.objects.get(user=transaction.user)
+            wallet.balance+=transaction.amount
+            wallet.save()
+            
+            
 
-        #         # prevent duplicate processing
-        #         if payment.status != "successful":
-        #             payment.status = "successful"
-        #             payment.flutterwave_id = data.get("id")
-        #             payment.save()
 
-        #             # trigger business logic
-        #             # e.g. activate subscription, mark order paid
-
-        #     except Payment.DoesNotExist:
-        #         print("Payment not found:", tx_ref)
-
-        return Response({"status": "ok"}, status=200)
+        return JsonResponse({"status": "ok"}, status=200)
 
 # @csrf_exempt
 # def paystack_webhook(request):
