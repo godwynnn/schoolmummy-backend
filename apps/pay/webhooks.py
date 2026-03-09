@@ -375,19 +375,21 @@ class FlutterwaveWebhookView(APIView):
         elif event == "transfer.completed":
             print("Transfer successful:", data.get("reference"))
             transaction=Transaction.objects.get(id=data.get("reference"))
-            transaction.status='completed'
-            transaction.save()
-            
+            if transaction.status != 'completed':
+                transaction.status='completed'
+                transaction.save()
+                
 
         elif event == "transfer.failed":
             print("Transfer failed:", data.get("reference"))
             transaction=Transaction.objects.get(id=data.get("reference"))
-            transaction.status='failed'
-            transaction.save()
-            wallet=Wallets.objects.get(user=transaction.user)
-            wallet.balance+=transaction.amount
-            wallet.save()
-            
+            if transaction.status != 'failed':
+                transaction.status='failed'
+                transaction.save()
+                wallet=Wallets.objects.get(user=transaction.user)
+                wallet.balance+=transaction.amount
+                wallet.save()
+                
             
 
 

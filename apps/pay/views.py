@@ -843,8 +843,8 @@ def get_flutterwave_token():
 
     return data
 
-def create_fw_transfer_recepient(access_token,name,account_number,bank_code):
-    url = f"{FW_BASE_URL}/transfers/recipients"
+def create_fw_transfer_recepient(access_token,name,account_number,bank_code,bank_name):
+    url = f"https://api.flutterwave.com/v3/beneficiaries"
 
    
 
@@ -856,19 +856,23 @@ def create_fw_transfer_recepient(access_token,name,account_number,bank_code):
         }
 
     payload = {
-        "type": "bank_ngn",
-        "bank": {
-            "account_number": account_number,
-            "code": bank_code
-        }
+        "type": "nuban",           # Nigerian bank account
+        "bank_name": bank_name,              # Recipient full name
+        "account_number": account_number,
+        "account_bank": bank_code,
+        "currency": "NGN",          # optional
+        "beneficiary_name":name,
     }
 
-    response = requests.post(url, json=payload, headers=headers)
+    response = requests.post(url, json=payload, headers=headers, timeout=30)
+    print(response.json())
 
-    # print(response.status_code)
-    # print(response.json())
+    try:
+        data = response.json()
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
 
-    return response.json()
+    return data
 
 
 fw_token=get_flutterwave_token()
@@ -924,12 +928,14 @@ class SetupAccountDetails(APIView):
             
             with transaction.atomic():
                 response = create_fw_transfer_recepient(
-                    access_token=fw_token['access_token'],
+                    access_token=fw_keys['secret_key'],
+                    # fw_token['access_token'],
                     name=account_name,
                     account_number=account_number,
                     bank_code=bank_code,
+                    bank_name=bank_name
                 )
-                # print('Recepient ',response['data'])
+                print('Recepient ',response)
                 account_detail, _ = AccountDetail.objects.update_or_create(
                     user=user,
                     defaults={
