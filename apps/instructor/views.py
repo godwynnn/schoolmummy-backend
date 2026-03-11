@@ -2535,5 +2535,36 @@ class EarningsView(APIView):
                 'message':f'error occured at {e}'
             },status=status.HTTP_400_BAD_REQUEST)
 
+    def post(self,request):
+        try:
+            hourly_rate=request.data.get('hourly_rate')
+
+            profile=ProfessionalProfile.objects.get(user=request.user)
+            profile.hourly_rate=hourly_rate
+            profile.save()
+
+            return Response({
+                    'data':ProfessionalProfileSerializer(profile).data,
+                    'status':'success',
+
+                },status=status.HTTP_200_OK)
+
+
+        except ObjectDoesNotExist:
+            return Response({
+                'data':[],
+                'status':'error',
+                'message':f'No Data'
+            },status=status.HTTP_404_NOT_FOUND)
+        
+
+        except Exception as e:
+            return Response({
+                'data':[],
+                'status':'error',
+                'message':f'error occured at {e}'
+            },status=status.HTTP_400_BAD_REQUEST)
+
+
         
 

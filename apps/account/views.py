@@ -10,6 +10,7 @@ from apps.pay.models import Invoice
 from apps.pay.serializers import InvoiceSerializer
 from .models import *
 from rest_framework.permissions import IsAuthenticated
+from django.conf import settings
 
 
 class CustomLoginRequiredMixin(LoginRequiredMixin):
@@ -86,7 +87,7 @@ class UserProfessionalProfileView(APIView):
     def get(self, request):
         try:
             profile = ProfessionalProfileSerializer(ProfessionalProfile.objects.get_or_create(user=request.user)[0],many=False).data
-            return Response({'status':'success','profile':profile},status=status.HTTP_200_OK)
+            return Response({'status':'success','profile':profile,'service_fee':settings.SERVICE_CHARGE},status=status.HTTP_200_OK)
         except ObjectDoesNotExist:
             return Response({'status':'error','error':'Profile not found',},status=status.HTTP_404_NOT_FOUND)
         
