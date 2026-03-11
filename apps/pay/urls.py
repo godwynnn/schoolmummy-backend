@@ -16,8 +16,8 @@ urlpatterns = [
          name='check_account_number'),
     path("invoices", payviews.InvoicesView.as_view()),
     path("payments", payviews.PaymentView.as_view()),
-    path("webhook/flutterwave", FlutterwaveWebhookView.as_view()),
-    path("webhook/paystack", PaystackWebhookView.as_view()),
+    path("webhook/flutterwave/", FlutterwaveWebhookView.as_view()),
+    path("webhook/paystack/", PaystackWebhookView.as_view()),
     path("subscribe", payviews.Subscribe.as_view(), name='subscribe'),
     path('cancel-payment/<str:pay_id>',
          payviews.CancelPayment.as_view(), name='cancel_payment'),
@@ -28,6 +28,13 @@ urlpatterns = [
     path("account-details", payviews.AccountDetailView.as_view(),
          name="account-details"),
     path("banks", payviews.FlutterwaveBanksView.as_view()),
+    path('fw/verify-account', payviews.FlutterWaveVerifyAccountNumber.as_view(),
+         ),
+    path('fw/account-details', payviews.SetupAccountDetails.as_view(),
+         ),
+
+     path('fw/initiate-payout', payviews.InitiatePayoutView.as_view(),
+         ),
 
     # path("capture-paypal-order/", payviews.CapturePayPalOrder.as_view(), name="paypal-capture"),
 ]

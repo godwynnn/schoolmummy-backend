@@ -47,6 +47,9 @@ from apps.parents.models import ParentChild
 from apps.pay.models import Wallets,Transaction
 from datetime import timedelta
 import datetime
+from apps.pay.paystackUtils import get_banks
+
+
 
 class CustomLoginRequiredMixin(LoginRequiredMixin):
     redirect_field_name = 'go_to'
@@ -2254,7 +2257,7 @@ class TutorsView(APIView):
     permission_classes=[AllowAny]
     def get(self,request):
         try:
-            tutors=ProfessionalProfile.objects.all()
+            tutors=ProfessionalProfile.objects.filter(is_visible=True)
             return Response({
                 'data':ProfessionalProfileSerializer(tutors,many=True).data,
                 'status':'success',
@@ -2353,7 +2356,7 @@ class TutorPaymentRequest(APIView):
 
             if contract.invoice.payment.is_paid == True:
                 if contract.status in ['accepted','completed']:
-                    if (((now - start_date).total_seconds() / 3600) >= int(duration)):
+                    # if (((now - start_date).total_seconds() / 3600) >= int(duration)):
                         if (amount_to_requested) <= contract.amount:
                             invoice=TeacherInvoice.objects.create(
                                 user=request.user,
@@ -2375,12 +2378,12 @@ class TutorPaymentRequest(APIView):
                                 'status':'error',
                                 'message':f'Balance is insufficient'
                             },status=status.HTTP_406_NOT_ACCEPTABLE)
-                    else:
-                            return Response({
-                                'data':[],
-                                'status':'error',
-                                'message':f'Must be  within completed duration limit'
-                            },status=status.HTTP_406_NOT_ACCEPTABLE)
+                    # else:
+                    #         return Response({
+                    #             'data':[],
+                    #             'status':'error',
+                    #             'message':f'Must be  within completed duration limit'
+                    #         },status=status.HTTP_406_NOT_ACCEPTABLE)
 
                         
                 else:
@@ -2411,7 +2414,7 @@ class ApproveTutorPaymentRequest(APIView):
     permission_classes=[IsAuthenticated]
     def post(self,request,id):
         try:
-            invoice=TeacherInvoice.objects.get(id=id,user=request.user)
+            invoice=TeacherInvoice.objects.get(id=id,contract__parent=request.user)
             invoice.status='approved'
             wallet,_=Wallets.objects.get_or_create(
                 user=invoice.contract.teacher
@@ -2461,7 +2464,7 @@ class RejectTutorPaymentRequest(APIView):
     permission_classes=[IsAuthenticated]
     def post(self,request,id):
         try:
-            invoice=TeacherInvoice.objects.get(id=id,user=request.user)
+            invoice=TeacherInvoice.objects.get(id=id,contract__parent=request.user)
             invoice.status='cancelled'
             invoice.save()
 
@@ -2490,7 +2493,7 @@ class RejectTutorPaymentRequest(APIView):
 class TeacherInvoiceView(APIView):
     def get(self,request,id):
         try:
-            invoice=TeacherInvoice.objects.get(id=id,user=request.user)
+            invoice=TeacherInvoice.objects.get(id=id,contract__parent=request.user)
 
             return Response({
                     'data':TeacherInvoiceSerializer(invoice).data,
@@ -2508,7 +2511,29 @@ class TeacherInvoiceView(APIView):
 class EarningsView(APIView):
     permission_classes=[IsAuthenticated]
     def get(self,request):
-        pass
+        try:
+            currency=request.data.get('currency')
+            banks=get_banks()
+
+            return Response({
+                    'data':banks,
+                    'status':'success',
+
+                },status=status.HTTP_200_OK)
+        except ObjectDoesNotExist:
+            return Response({
+                'data':[],
+                'status':'error',
+                'message':f'No Data'
+            },status=status.HTTP_404_NOT_FOUND)
+        
+
+        except Exception as e:
+            return Response({
+                'data':[],
+                'status':'error',
+                'message':f'error occured at {e}'
+            },status=status.HTTP_400_BAD_REQUEST)
 
         
 

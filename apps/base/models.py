@@ -1,7 +1,7 @@
 from django.db import models
 
 from apps.authentication.models import User
-
+from apps.utils.uuid_generator import generate_custom_id, generate_random_numbers
 # Create your models here.
 
 
@@ -15,6 +15,12 @@ class AccountDetail(models.Model):
         User,
         on_delete=models.CASCADE,
         related_name="account_detail"
+    )
+    id = models.CharField(
+        primary_key=True,
+        max_length=50,
+        default=generate_custom_id,
+        editable=False,
     )
 
     account_name = models.CharField(max_length=255)

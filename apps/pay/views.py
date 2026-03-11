@@ -38,6 +38,8 @@ from paystackease import PayStackWebhook, PayStackSignatureVerifyError
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from .config import get_flutterwave_keys, get_paystack_keys
 from django.template.loader import render_to_string
+from .paystackUtils import get_banks
+import os
 
 ENV = config("ENV")
 
@@ -292,6 +294,7 @@ class CheckAccountNumber(APIView):
     def get(self, request):
         bank_code = request.GET.get('bank_code')
         account_number = request.GET.get('account_number')
+        print(bank_code,' ',account_number)
         verification_response = Verification.verify_account(
             account_number=account_number, bank_code=bank_code)
         if verification_response['status']:
@@ -782,3 +785,335 @@ class FlutterwaveBanksView(APIView):
                  for b in data.get("data", [])]
 
         return Response({"status": "success", "banks": banks}, status=status.HTTP_200_OK)
+
+
+
+
+
+
+FW_BASE_URL='https://api.flutterwave.com/v3'
+
+
+class FlutterWaveVerifyAccountNumber(APIView):
+    def get(self,request):
+        try: 
+            fw_keys = get_flutterwave_keys()    
+            url = "https://api.flutterwave.com/v3/accounts/resolve"
+            headers = {
+                "Authorization": f"Bearer {fw_keys['secret_key']}",
+                 "Content-Type": "application/json"
+            }
+
+            payload = {
+                "account_number": request.GET.get('account_number'),
+                "account_bank": '044'
+            }
+
+            response = requests.post(url, json=payload, headers=headers)
+            print(response.json())
+            
+            return Response({
+                'status':'success',
+                'data':response.json()['data']
+            })
+        
+        except Exception as e:
+            return Response({
+                'status':'error',
+                'message':f'error occured at {e}'
+            })
+
+fw_keys = get_flutterwave_keys()  
+def get_flutterwave_token():
+    
+    url = f"https://idp.flutterwave.com/realms/flutterwave/protocol/openid-connect/token"
+    headers = {
+    "Content-Type": "application/x-www-form-urlencoded"
+    }
+
+    payload = {
+        "client_id":fw_keys['client_id'],
+        "client_secret": fw_keys['client_secret'],
+        "grant_type": "client_credentials"
+    }
+
+    response = requests.post(url, data=payload,headers=headers)
+    data = response.json()
+    print(data)
+
+    return data
+
+def create_fw_transfer_recepient(access_token,name,account_number,bank_code,bank_name):
+    url = f"https://api.flutterwave.com/v3/beneficiaries"
+
+   
+
+    headers = {
+        "Authorization": f"Bearer {access_token}",
+        "Content-Type": "application/json",
+        # "X-Trace-Id": str(uuid.uuid4()),          # generate unique trace id
+        # "X-Idempotency-Key": str(uuid.uuid4())    # prevent duplicate requests
+        }
+
+    payload = {
+        "type": "nuban",           # Nigerian bank account
+        "bank_name": bank_name,              # Recipient full name
+        "account_number": account_number,
+        "account_bank": bank_code,
+        "currency": "NGN",          # optional
+        "beneficiary_name":name,
+    }
+
+    response = requests.post(url, json=payload, headers=headers, timeout=30)
+    print(response.json())
+
+    try:
+        data = response.json()
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+    return data
+
+
+fw_token=get_flutterwave_token()
+class SetupAccountDetails(APIView):
+    permission_classes=[IsAuthenticated]
+    # authentication_classes = [JWTAuthentication]
+    def get(self,request):
+        try:
+            account=AccountDetail.objects.get(user=request.user)
+            return Response({
+                    'data':AccountDetailserializer(account,many=False).data,
+                    'status':'success',
+
+                },status=status.HTTP_200_OK)
+
+        except ObjectDoesNotExist:
+            return Response({
+                'data':[],
+                'status':'error',
+                'message':f'No Data'
+            },status=status.HTTP_404_NOT_FOUND)
+        
+
+        except Exception as e:
+            return Response({
+                'data':[],
+                'status':'error',
+                'message':f'error occured at {e}'
+            },status=status.HTTP_400_BAD_REQUEST)
+
+
+    def post(self, request):
+        
+        """
+        Create or update bank account details for a user.
+        If user is a Partner, create/update Paystack recipient_code.
+        """
+
+        user = request.user
+
+        account_name = request.data.get("account_name")
+        account_number = request.data.get("account_number")
+        bank_code = request.data.get("bank_code")
+        bank_name = request.data.get("bank_name")
+
+        if not all([account_name, account_number, bank_code, bank_name]):
+            return Response(
+                {"error": "All bank fields are required"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            
+            with transaction.atomic():
+                response = create_fw_transfer_recepient(
+                    access_token=fw_keys['secret_key'],
+                    # fw_token['access_token'],
+                    name=account_name,
+                    account_number=account_number,
+                    bank_code=bank_code,
+                    bank_name=bank_name
+                )
+                print('Recepient ',response)
+                account_detail, _ = AccountDetail.objects.update_or_create(
+                    user=user,
+                    defaults={
+                        "account_name": account_name,
+                        "account_number": account_number,
+                        "bank_code": bank_code,
+                        "bank_name": bank_name,
+                        "recipient_code": response["data"]["id"]
+                    },
+                )
+
+        except Exception as e:
+            return Response(
+                {"error": str(e)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        return Response(
+            {
+                "status": "success",
+                "data": AccountDetailserializer(account_detail).data
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+# class InitiatePayoutView(APIView):
+#     def post(self,request):
+#         try:
+#             amount=request.data.get('amount')
+#             description=request.data.get('narration')
+#             bank=request.data.get('bank')
+#             wallet=Wallets.objects.get(user=request.user)
+#             account_detail=AccountDetail.objects.get(user=request.user,id=str(bank['id']).strip())
+#             if amount<= wallet.balance:
+
+#                 transaction=Transaction.objects.create(
+#                     user=request.user,
+#                     transaction_type='withdrawal',
+#                     amount=amount,
+#                     description=description
+#                 )
+
+#                 headers = {
+#                 "Authorization": f"Bearer {fw_token['access_token']}",
+#                 "Content-Type": "application/json",
+                
+#             }
+
+
+#                 payload = {
+#                     "action": "instant",
+#                     "reference": transaction.id,
+#                     "narration": description,
+#                     "meta": {
+#                         "username": request.user.email
+#                     },
+#                     "payment_instruction": {
+#                         "source_currency": "NGN",
+#                         "destination_currency": "NGN",
+#                         "amount": {
+#                             "applies_to": "destination_currency",
+#                             "value": amount
+#                         },
+#                         "recipient_id": account_detail.recipient_code
+#                     }
+#                 }
+
+#                 response = requests.post(f"{FW_BASE_URL}/transfers", json=payload,
+#                             headers=headers,timeout=30)
+
+#                 data=response.json()
+#                 print(data)
+#                 if data['status'] == 'failed':
+#                      return Response({
+#                         'data':data,
+#                         'status':'error'
+#                     },status=status.HTTP_409_CONFLICT)
+
+
+#                 wallet.balance-=amount
+#                 wallet.save()
+                
+
+#                 return Response({
+#                     'data':data,
+#                     'status':'success'
+#                 },status=status.HTTP_200_OK)
+
+#             else:
+#                 return Response({
+#                     'data':[],
+#                     'message':'insufficient funds',
+#                     'status':'error'
+#                 },status=status.HTTP_406_NOT_ACCEPTABLE)
+#         except Exception as e:
+#             return Response(
+#                 {"error": str(e)},
+#                 status=status.HTTP_400_BAD_REQUEST,
+#             )
+
+
+
+
+
+class InitiatePayoutView(APIView):
+
+    def post(self, request):
+        try:
+            amount = float(request.data.get("amount"))
+            narration = request.data.get("narration")
+            bank = request.data.get("bank")
+
+            wallet = Wallets.objects.get(user=request.user)
+            account_detail = AccountDetail.objects.get(
+                user=request.user,
+                id=str(bank["id"]).strip()
+            )
+
+            if amount > wallet.balance:
+                return Response(
+                    {"message": "Insufficient funds", "status": "error"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            # create local transaction
+            transaction = Transaction.objects.create(
+                user=request.user,
+                transaction_type="withdrawal",
+                amount=amount,
+                description=narration,
+            )
+
+            headers = {
+                "Authorization": f"Bearer {fw_keys['secret_key']}",
+                "Content-Type": "application/json",
+            }
+
+            payload = {
+                "account_bank": account_detail.bank_code,
+                "account_number": account_detail.account_number,
+                "amount": amount,
+                "narration": narration,
+                "currency": "NGN",
+                "reference": str(transaction.id),
+                # "callback_url": f"{settings.BASE_URL}/pay/webhook/flutterwave",
+                "debit_currency": "NGN"
+            }
+
+            response = requests.post(
+                "https://api.flutterwave.com/v3/transfers",
+                json=payload,
+                headers=headers,
+                timeout=30
+            )
+
+            data = response.json()
+            # print(data)
+
+            if data.get("status") != "success":
+                return Response(
+                    {"status": "error", "data": data},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            # deduct balance only after successful API request
+            wallet.balance -= amount
+            wallet.save()
+
+            return Response(
+                {"status": "success", "data": data},
+                status=status.HTTP_200_OK
+            )
+
+        except Exception as e:
+            return Response(
+                {"error": str(e)},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+
+

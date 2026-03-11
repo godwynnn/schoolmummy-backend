@@ -12,8 +12,11 @@ from apps.partners.models import Payout, PayoutAttempt
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
-
+from django.views import View
 from .models import Payment, PaymentAttempt, Invoice, PaymentWebhookLog, Transfers
+from django.http import JsonResponse
+from apps.pay.models import Transaction,Wallets
+
 
 logger = logging.getLogger(__name__)
 
@@ -309,42 +312,102 @@ class PaystackWebhookView(BaseWebhookView):
 # FLUTTERWAVE WEBHOOK
 # ---------------------------------------------------------------------
 @method_decorator(csrf_exempt, name="dispatch")
-class FlutterwaveWebhookView(BaseWebhookView):
-    processor_name = "Flutterwave"
-    success_event_types = ["charge.completed"]
+# class FlutterwaveWebhookView(BaseWebhookView):
+#     processor_name = "Flutterwave"
+#     # success_event_types = ["charge.completed"]
 
-    def post(self, request):
-        payload = self.parse_json_payload(request)
-        if not payload:
-            return Response({"error": "Invalid payload"}, status=status.HTTP_400_BAD_REQUEST)
+#     def post(self, request):
+#         payload = self.parse_json_payload(request)
+#         print(payload)
+#         if not payload:
+#             return Response({"error": "Invalid payload"}, status=status.HTTP_400_BAD_REQUEST)
 
-        event_type = payload.get("event")
+#         event_type = payload.get("event")
+#         data = payload.get("data", {})
+#         reference = data.get("tx_ref")
+#         print(payload)
+#         print(event_type)
+
+#         # ✅ Flutterwave’s actual success event is “charge.completed” + status == “successful”
+#         if event_type == "charge.completed" and data.get("status") == "successful":
+#             return self.handle_event(event_type, payload, reference)
+
+#         log_webhook_event(self.processor_name, event_type or "unknown", payload, reference, processed=False)
+#         return Response({"status": "ignored"}, status=status.HTTP_200_OK)
+
+
+@method_decorator(csrf_exempt, name="dispatch")
+class FlutterwaveWebhookView(APIView):
+
+    def post(self, request, *args, **kwargs):
+
+        # 1️⃣ Verify Flutterwave signature
+        print('headers ', request.headers)
+        signature = request.headers.get("Verif-Hash")
+        
+
+        if signature != '1234567':
+            print('failed')
+            return JsonResponse({"error": "Invalid signature"}, status=401)
+
+        
+        # 2️⃣ Parse JSON payload
+        try:
+            # 1️⃣ Use request.data instead of request.body
+             payload = request.data
+        except json.JSONDecodeError:
+            return JsonResponse({"error": "Invalid JSON"}, status=400)
+
+        event = payload.get("event")
         data = payload.get("data", {})
-        reference = data.get("tx_ref")
 
-        # ✅ Flutterwave’s actual success event is “charge.completed” + status == “successful”
-        if event_type == "charge.completed" and data.get("status") == "successful":
-            return self.handle_event(event_type, payload, reference)
+        tx_ref = data.get("tx_ref")
+        # status = data.get("status")
 
-        log_webhook_event(self.processor_name, event_type or "unknown", payload, reference, processed=False)
-        return Response({"status": "ignored"}, status=status.HTTP_200_OK)
+        print("Flutterwave Webhook Event:", event)
+        print("Payload:", payload)
+
+        # 3️⃣ Process successful charge
+       # 4️⃣ Example: handle events
+        if event == "charge.completed" and data.get("status") == "successful":
+            print("Payment successful:", tx_ref)
+
+        elif event == "transfer.completed":
+            print("Transfer successful:", data.get("reference"))
+            transaction=Transaction.objects.get(id=data.get("reference"))
+            if transaction.status != 'completed':
+                transaction.status='completed'
+                transaction.save()
+                
+
+        elif event == "transfer.failed":
+            print("Transfer failed:", data.get("reference"))
+            transaction=Transaction.objects.get(id=data.get("reference"))
+            if transaction.status != 'failed':
+                transaction.status='failed'
+                transaction.save()
+                wallet=Wallets.objects.get(user=transaction.user)
+                wallet.balance+=transaction.amount
+                wallet.save()
+                
+            
 
 
+        return JsonResponse({"status": "ok"}, status=200)
 
+# @csrf_exempt
+# def paystack_webhook(request):
+#     if not verify_paystack_signature(request):
+#         return HttpResponse(status=401)
 
-@csrf_exempt
-def paystack_webhook(request):
-    if not verify_paystack_signature(request):
-        return HttpResponse(status=401)
+#     payload = json.loads(request.body)
+#     event = payload.get("event")
+#     data = payload.get("data", {})
 
-    payload = json.loads(request.body)
-    event = payload.get("event")
-    data = payload.get("data", {})
+#     if event == "transfer.success":
+#         handle_transfer_success(data)
 
-    if event == "transfer.success":
-        handle_transfer_success(data)
+#     elif event == "transfer.failed":
+#         handle_transfer_failed(data)
 
-    elif event == "transfer.failed":
-        handle_transfer_failed(data)
-
-    return HttpResponse(status=200)
+#     return HttpResponse(status=200)

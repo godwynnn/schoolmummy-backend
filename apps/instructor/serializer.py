@@ -383,9 +383,10 @@ class TeacherInvoiceSerializer(serializers.ModelSerializer):
     class Meta:
         model=TeacherInvoice
         fields='__all__'
-        depth = 1
+        depth = 2
 
     # def to_representation(self, instance):
     #     data = super().to_representation(instance)
+    #     data['contract'] = ContractSerializer(instance.contract,many=False).data if instance.contract else None
 
     #     return data

@@ -52,6 +52,7 @@ class Currency(models.Model):
 
 
 class Banks(models.Model):
+    user=models.ForeignKey(User,on_delete=models.CASCADE,null=True,blank=True)
     id = models.CharField(
         primary_key=True,
         max_length=50,
@@ -60,6 +61,8 @@ class Banks(models.Model):
     )
     name = models.CharField(default='',max_length=200,blank=True)
     code = models.CharField(default='',max_length=200,blank=True)
+    account_number=models.CharField(default='',max_length=200,blank=True)
+    # recepient_code=models.CharField(default='',max_length=200,blank=True)
     logo = models.FileField(upload_to='banks/logos/', max_length=10,blank=True)
 
     def __str__(self) -> str:

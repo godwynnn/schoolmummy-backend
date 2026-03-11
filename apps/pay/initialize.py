@@ -99,6 +99,7 @@ class InitializeFlutterwavePayment(BaseInitializeInvoicePayment):
 
         # Get Flutterwave keys
         keys = get_flutterwave_keys()
+        print(keys["public_key"])
         public_key = keys["public_key"]
 
         # Log attempt and use its reference
