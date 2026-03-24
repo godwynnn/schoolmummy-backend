@@ -205,8 +205,9 @@ class ParentJobApplicationStatusView(APIView):
                 application.is_accepted=False
                 application.save()
                 return Response({
-                    'data':'',
+                    'data':JobApplicationSerializer(application).data,
                     'status':'success',
+                    'message':'application rejected'
 
                 },status=status.HTTP_200_OK)
             
