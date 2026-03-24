@@ -10,6 +10,15 @@ from django.conf import settings
 from django.template.loader import render_to_string
 
 from apps.utils.email_sender import resend_sendmail
+import copy
+from apps.instructor.models import Contract
+from apps.instructor.serializer import ContractSerializer
+from apps.pay.models import Payment,Invoice
+from apps.aps.tasks import send_invoice_reminder,send_invoice_email,teacher_payment_invoice,resend_or_approve_teacher_payment_invoice
+from django.utils import timezone
+from datetime import timedelta
+import datetime
+
 
 
 def get_all_teachers():
@@ -117,6 +126,101 @@ class CreateJobView(APIView):
             return Response({'status':'error','error':str(job.errors)},status=status.HTTP_200_OK)
 
         return Response({'status':'success','jobs':get_all_jobs(request)},status=status.HTTP_200_OK)
+
+class ParentCreateJobView(APIView):
+
+    def post(self, request):
+        data = request.data
+        results = []
+        errors = []
+
+        for child in data.get('children_id', []):
+            data_copy = copy.deepcopy(data)
+            data_copy['child'] = child
+
+            serializer = JobSerializer(data=data_copy)
+            if serializer.is_valid():
+                serializer.save(user=request.user)
+                results.append(serializer.data)
+            else:
+                errors.append({
+                    'child': child,
+                    'error': serializer.errors
+                })
+
+        if errors:
+            return Response({
+                'status': 'partial_error',
+                'created': results,
+                'errors': errors
+            }, status=400)
+
+        return Response({
+            'status': 'success',
+            'jobs': results
+        }, status=201)
+    
+
+class ParentJobApplicationStatusView(APIView):
+    def put(self,request):
+        action = request.data['action']
+        application_id = request.data['application_id']
+        job_id = request.data['job_id']
+        application = JobApplication.objects.get(id=application_id, job=job_id)
+        job = application.job
+
+        try:
+
+            if action == 'accept':
+                application.is_accepted=True
+                application.save()
+                contract=Contract.objects.create(
+                    parent=request.user,
+                    child=application.job.child,
+                    teacher=application.user,
+                    proposed_rate=application.job.salary,
+                    duration=application.job.duration
+
+                )
+                payment=Payment.objects.create(
+                        amount=contract.proposed_rate,
+                        user=contract.parent
+                    )
+                invoice=Invoice.objects.create(
+                    payment=payment,user=contract.parent,
+                    amount=(contract.amount)
+                )
+                contract.requested_start_date=timezone.now()
+                contract.requested_end_date=timezone.now() + timedelta(hours=contract.duration)
+                contract.invoice=invoice
+                send_invoice_email(invoice=invoice,template_path="aps/contract_invoice_created.html")
+
+                return Response({
+                    'data':ContractSerializer(contract).data,
+                    'status':'success',
+
+                },status=status.HTTP_200_OK)
+            
+            elif action == 'reject':
+                application.is_accepted=False
+                application.save()
+                return Response({
+                    'data':'',
+                    'status':'success',
+
+                },status=status.HTTP_200_OK)
+            
+        except Exception as e:
+            return Response({
+                'data':[],
+                'status':'error',
+                'message':f'error occured at {e}'
+            },status=status.HTTP_400_BAD_REQUEST)
+
+
+
+
+
 
 
 class Apply(APIView):

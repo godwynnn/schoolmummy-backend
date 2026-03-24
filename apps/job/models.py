@@ -25,6 +25,17 @@ class Job(models.Model):
     subjects = models.ManyToManyField(Subject,default='',blank=True)
     school = models.ForeignKey(School,on_delete=models.CASCADE,null=True, default=None,blank=True)
     campus = models.ForeignKey(Campus,on_delete=models.CASCADE,null=True, default=None,blank=True)
+    child = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="child_job",
+        null=True,blank=True
+        
+    )
+    hourly_rate = models.IntegerField(default=0,blank=True)
+    duration=models.IntegerField(default=0,null=True,blank=True)
+    created_by_parent=models.BooleanField(default=False)
+
     salary = models.IntegerField(default=0,blank=True)
     is_deleted = models.BooleanField(default=False)
     date_time_added = models.DateTimeField(auto_now=True,null=True, blank=True)

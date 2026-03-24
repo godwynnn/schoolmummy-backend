@@ -875,7 +875,7 @@ def create_fw_transfer_recepient(access_token,name,account_number,bank_code,bank
     return data
 
 
-fw_token=get_flutterwave_token()
+# fw_token=get_flutterwave_token()
 class SetupAccountDetails(APIView):
     permission_classes=[IsAuthenticated]
     # authentication_classes = [JWTAuthentication]
@@ -1117,3 +1117,107 @@ class InitiatePayoutView(APIView):
             )
 
 
+
+
+class VerifyTransactionView(APIView):
+
+    def get(self, request):
+        try:
+            tx_ref = request.query_params.get("tx_ref")
+
+            if not tx_ref:
+                return Response(
+                    {"status": "error", "message": "tx_ref is required"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            # get local transaction
+            try:
+                # tx = Transaction.objects.only("id", "status").get(
+                #         id=tx_ref,
+                #         user=request.user
+                #     )
+                transaction = Transaction.objects.get(id=tx_ref, user=request.user)
+            except Transaction.DoesNotExist:
+                return Response(
+                    {"status": "error", "message": "Transaction not found"},
+                    status=status.HTTP_404_NOT_FOUND
+                )
+
+            if transaction.status == 'pending':
+
+                headers = {
+                    "Authorization": f"Bearer {fw_keys['secret_key']}",
+                    "Content-Type": "application/json",
+                    "accept": "application/json"
+                }
+
+                url = "https://api.flutterwave.com/v3/transactions/verify_by_reference"
+
+                response = requests.get(
+                    url,
+                    headers=headers,
+                    params={"tx_ref": tx_ref},
+                    timeout=30
+                )
+
+                data = response.json()
+
+                # check API response
+                if data.get("status") != "success":
+                    return Response(
+                        {"status": "error", "data": data},
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
+
+                flw_data = data.get("data", {})
+
+                # update local transaction status
+                flw_status = flw_data.get("status")
+
+                if flw_status == "successful":
+                    transaction.status = "success"
+                elif flw_status in ["failed", "cancelled"]:
+                    transaction.status = "failed"
+                else:
+                    transaction.status = "pending"
+
+                transaction.save()
+
+                return Response(
+                    {
+                        "status": "success",
+                        "data": {
+                            "id": transaction.id,
+                            "amount": transaction.amount,
+                            "status": transaction.status,
+                            "flutterwave_status": flw_status
+                        }
+                    },
+                    status=status.HTTP_200_OK
+                )
+            else:
+                return Response(
+                    {
+                        "status": "success",
+                        "data": {
+                            "id": transaction.id,
+                            "amount": transaction.amount,
+                            "status": transaction.status,
+                            "flutterwave_status": flw_status
+                        }
+                    },
+                    status=status.HTTP_200_OK
+                )
+
+        except requests.exceptions.RequestException as e:
+            return Response(
+                {"status": "error", "message": "Verification request failed", "error": str(e)},
+                status=status.HTTP_502_BAD_GATEWAY
+            )
+
+        except Exception as e:
+            return Response(
+                {"status": "error", "message": str(e)},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )

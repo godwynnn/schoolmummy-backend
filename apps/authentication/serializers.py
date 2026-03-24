@@ -7,6 +7,7 @@ from apps.authentication.models import DeletedUser, Profile, Security, User
 from apps.student.models import Student
 from .models import Address
 
+
 class SectionSerializer(serializers.ModelSerializer):
     class Meta:
         model = Section
@@ -66,14 +67,21 @@ class UserSerializer(serializers.ModelSerializer):
         return user
 
     def to_representation(self, instance):
+        from apps.parents.models import ParentChild
+        from apps.parents.serializers import ParentChildSerializer
         representation = super().to_representation(instance)
+        
+        # representation['parent_child'] =ParentChild.objects.filter(parent=instance).values()
+            
+        
         try:
             representation['account_detail'] = AccountDetailserializer(instance.account_detail).data
         except Exception:
             representation['account_detail'] = False
 
         try:
-            representation['username'] = ProfessionalProfile.objects.get_or_create(user = instance)[0].username
+            profile = ProfessionalProfile.objects.filter(user=instance).first()
+            representation['username'] = profile.username if profile else None
             
             try:
                 representation['address']=AddressSerializer(Address.objects.get(user=instance)).data

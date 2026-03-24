@@ -10,11 +10,11 @@ from apps.academy.models import StudentClassProfile
 
 
 class ParentChildSerializer(serializers.ModelSerializer):
-    child_name = serializers.CharField(source="child.__str__", read_only=True)
+    # child_name = serializers.CharField(source="child.__str__", read_only=True)
 
     class Meta:
         model = ParentChild
-        fields = "__all__"
+        fields = ['id', 'child','relationship','is_primary','approved','approved_at','created_at',]  # exclude parent or make it minimal
 
     def to_representation(self, instance):
         representation= super().to_representation(instance)

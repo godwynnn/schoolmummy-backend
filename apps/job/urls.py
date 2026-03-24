@@ -9,6 +9,8 @@ urlpatterns = [
     path('teacher', job_views.TeacherView.as_view(), name='job_teacher'),
     path('applications', job_views.TeacherJobApplicationsView.as_view(), name='teacher_job_applications'),
     path('jobs', job_views.JobsView.as_view(), name='admin_create_job'),
+    path('parent', job_views.ParentCreateJobView.as_view()),
+    path('parent/status', job_views.ParentJobApplicationStatusView.as_view()),
     path('user/detail',job_views.UserJobView.as_view(),name='job'),
     path('user/jobs',job_views.UserJobsView.as_view(),name='jobs'),
     path('detail',job_views.JobView.as_view(),name='job'),

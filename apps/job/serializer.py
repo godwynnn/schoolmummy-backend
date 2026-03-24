@@ -72,15 +72,19 @@ class JobSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
     def to_representation(self, instance):
+        from apps.parents.models import ParentChild
+        from apps.parents.serializers import ParentChildSerializer
         representation = super().to_representation(instance)
         try:
-            representation['user'] = UserSerializer(instance.user,many=False).data
+            representation['user'] = UserSerializer(instance.user,many=False).data if instance.user else None
         except ObjectDoesNotExist:
             pass
-        representation['subjects'] = SubjectSerializer(instance.subjects,many=True).data
-        representation['campus'] = CampusSerializer(instance.campus,many=False).data
-        representation['school'] = SchoolSerializer(instance.school,many=False).data
+        representation['subjects'] = SubjectSerializer(instance.subjects,many=True).data if instance.subjects else None
+        representation['campus'] = CampusSerializer(instance.campus,many=False).data if instance.campus else None
+        representation['school'] = SchoolSerializer(instance.school,many=False).data if instance.school else None
         representation['applications'] = JobApplicationSerializer(JobApplication.objects.filter(job=instance),many=True).data
+        representation['parent_child'] = ParentChildSerializer(ParentChild.objects.filter(parent=instance.user),
+                                                                many=True).data
         return representation
 
 
