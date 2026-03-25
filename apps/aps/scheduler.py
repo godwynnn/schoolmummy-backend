@@ -314,3 +314,7 @@ def start_scheduler():
     # Start the scheduler
     scheduler.start()
     logger.info("APScheduler started successfully.")
+
+
+def contract_complete_status():
+    pass

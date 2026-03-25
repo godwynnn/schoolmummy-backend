@@ -40,6 +40,11 @@ from .config import get_flutterwave_keys, get_paystack_keys
 from django.template.loader import render_to_string
 from .paystackUtils import get_banks
 import os
+import json
+import time
+from django.http import StreamingHttpResponse,JsonResponse
+from django.views import View
+
 
 ENV = config("ENV")
 
@@ -1098,7 +1103,7 @@ class InitiatePayoutView(APIView):
             if data.get("status") != "success":
                 return Response(
                     {"status": "error", "data": data},
-                    status=status.HTTP_400_BAD_REQUEST
+                    status=status.HTTP_202_ACCEPTED
                 )
 
             # deduct balance only after successful API request
@@ -1106,118 +1111,200 @@ class InitiatePayoutView(APIView):
             wallet.save()
 
             return Response(
-                {"status": "success", "data": data},
+                {"status": "success", "data": data,'message':'Transaction initiated'},
                 status=status.HTTP_200_OK
             )
 
         except Exception as e:
             return Response(
-                {"error": str(e)},
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+                {"error": str(e),'message':f'error occured {e}'},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                
             )
 
 
 
 
-class VerifyTransactionView(APIView):
+# class VerifyTransactionView(APIView):
+
+#     def get(self, request):
+#         try:
+#             tx_ref = request.query_params.get("tx_ref")
+
+#             if not tx_ref:
+#                 return Response(
+#                     {"status": "error", "message": "tx_ref is required"},
+#                     status=status.HTTP_400_BAD_REQUEST
+#                 )
+
+#             # get local transaction
+#             try:
+#                 # tx = Transaction.objects.only("id", "status").get(
+#                 #         id=tx_ref,
+#                 #         user=request.user
+#                 #     )
+#                 transaction = Transaction.objects.get(id=tx_ref, user=request.user)
+#             except Transaction.DoesNotExist:
+#                 return Response(
+#                     {"status": "error", "message": "Transaction not found"},
+#                     status=status.HTTP_404_NOT_FOUND
+#                 )
+
+#             if transaction.status == 'pending':
+
+#                 headers = {
+#                     "Authorization": f"Bearer {fw_keys['secret_key']}",
+#                     "Content-Type": "application/json",
+#                     "accept": "application/json"
+#                 }
+
+#                 url = "https://api.flutterwave.com/v3/transactions/verify_by_reference"
+
+#                 response = requests.get(
+#                     url,
+#                     headers=headers,
+#                     params={"tx_ref": tx_ref},
+#                     timeout=30
+#                 )
+
+#                 data = response.json()
+
+#                 # check API response
+#                 if data.get("status") != "success":
+#                     return Response(
+#                         {"status": "error", "data": data},
+#                         status=status.HTTP_400_BAD_REQUEST
+#                     )
+
+#                 flw_data = data.get("data", {})
+
+#                 # update local transaction status
+#                 flw_status = flw_data.get("status")
+
+#                 if flw_status == "successful":
+#                     transaction.status = "success"
+#                 elif flw_status in ["failed", "cancelled"]:
+#                     transaction.status = "failed"
+#                 else:
+#                     transaction.status = "pending"
+
+#                 transaction.save()
+
+#                 return Response(
+#                     {
+#                         "status": "success",
+#                         "data": {
+#                             "id": transaction.id,
+#                             "amount": transaction.amount,
+#                             "status": transaction.status,
+#                             "flutterwave_status": flw_status
+#                         }
+#                     },
+#                     status=status.HTTP_200_OK
+#                 )
+#             else:
+#                 return Response(
+#                     {
+#                         "status": "success",
+#                         "data": {
+#                             "id": transaction.id,
+#                             "amount": transaction.amount,
+#                             "status": transaction.status,
+#                             "flutterwave_status": flw_status
+#                         }
+#                     },
+#                     status=status.HTTP_200_OK
+#                 )
+
+#         except requests.exceptions.RequestException as e:
+#             return Response(
+#                 {"status": "error", "message": "Verification request failed", "error": str(e)},
+#                 status=status.HTTP_502_BAD_GATEWAY
+#             )
+
+#         except Exception as e:
+#             return Response(
+#                 {"status": "error", "message": str(e)},
+#                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
+#             )
+
+
+
+   
+
+
+from django.contrib.auth.mixins import LoginRequiredMixin
+
+class VerifyTransactionSSE(LoginRequiredMixin, View):
+    def handle_no_permission(self):
+        return JsonResponse({"error": "Unauthorized"}, status=401)
 
     def get(self, request):
-        try:
-            tx_ref = request.query_params.get("tx_ref")
+        tx_ref = request.GET.get("tx_ref")
 
-            if not tx_ref:
-                return Response(
-                    {"status": "error", "message": "tx_ref is required"},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
+        if not tx_ref:
+            return JsonResponse({"error": "Missing tx_ref"}, status=400)
 
-            # get local transaction
-            try:
-                # tx = Transaction.objects.only("id", "status").get(
-                #         id=tx_ref,
-                #         user=request.user
-                #     )
-                transaction = Transaction.objects.get(id=tx_ref, user=request.user)
-            except Transaction.DoesNotExist:
-                return Response(
-                    {"status": "error", "message": "Transaction not found"},
-                    status=status.HTTP_404_NOT_FOUND
-                )
-
-            if transaction.status == 'pending':
-
-                headers = {
-                    "Authorization": f"Bearer {fw_keys['secret_key']}",
-                    "Content-Type": "application/json",
-                    "accept": "application/json"
-                }
-
-                url = "https://api.flutterwave.com/v3/transactions/verify_by_reference"
-
-                response = requests.get(
-                    url,
-                    headers=headers,
-                    params={"tx_ref": tx_ref},
-                    timeout=30
-                )
-
-                data = response.json()
-
-                # check API response
-                if data.get("status") != "success":
-                    return Response(
-                        {"status": "error", "data": data},
-                        status=status.HTTP_400_BAD_REQUEST
+        def event_stream():
+            while True:
+                try:
+                    transaction = Transaction.objects.get(
+                        id=tx_ref,
+                        user=request.user  # ✅ safe now
                     )
+                    print(transaction)
 
-                flw_data = data.get("data", {})
-
-                # update local transaction status
-                flw_status = flw_data.get("status")
-
-                if flw_status == "successful":
-                    transaction.status = "success"
-                elif flw_status in ["failed", "cancelled"]:
-                    transaction.status = "failed"
-                else:
-                    transaction.status = "pending"
-
-                transaction.save()
-
-                return Response(
-                    {
-                        "status": "success",
-                        "data": {
-                            "id": transaction.id,
-                            "amount": transaction.amount,
-                            "status": transaction.status,
-                            "flutterwave_status": flw_status
+                    if transaction.status == "pending":
+                        headers = {
+                            "Authorization": f"Bearer {fw_keys['secret_key']}",
                         }
-                    },
-                    status=status.HTTP_200_OK
-                )
-            else:
-                return Response(
-                    {
-                        "status": "success",
-                        "data": {
-                            "id": transaction.id,
-                            "amount": transaction.amount,
-                            "status": transaction.status,
-                            "flutterwave_status": flw_status
-                        }
-                    },
-                    status=status.HTTP_200_OK
-                )
 
-        except requests.exceptions.RequestException as e:
-            return Response(
-                {"status": "error", "message": "Verification request failed", "error": str(e)},
-                status=status.HTTP_502_BAD_GATEWAY
-            )
+                        response = requests.get(
+                            "https://api.flutterwave.com/v3/transactions/verify_by_reference",
+                            headers=headers,
+                            params={"tx_ref": tx_ref},
+                            timeout=90,
+                        )
 
-        except Exception as e:
-            return Response(
-                {"status": "error", "message": str(e)},
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            )
+                        data = response.json()
+                        print(data)
+                        flw_status = data.get("data", {}).get("status")
+
+                        if flw_status == "successful":
+                            transaction.status = "success"
+                        elif flw_status in ["failed", "cancelled"]:
+                            transaction.status = "failed"
+
+                        transaction.save()
+
+                    payload = {
+                        "id": transaction.id,
+                        "status": transaction.status,
+                        "amount": transaction.amount,
+                    }
+
+                    yield f"data: {json.dumps(payload)}\n\n"
+
+                    if transaction.status != "pending":
+                        break
+
+                    time.sleep(5)
+
+                except Transaction.DoesNotExist:
+                    yield f"data: {json.dumps({'error': 'Not found'})}\n\n"
+                    break
+
+                except Exception as e:
+                    yield f"data: {json.dumps({'error': str(e)})}\n\n"
+                    break
+
+        response = StreamingHttpResponse(
+            event_stream(),
+            content_type="text/event-stream"
+        )
+
+        # ✅ Important SSE headers
+        response["Cache-Control"] = "no-cache"
+        response["X-Accel-Buffering"] = "no"
+
+        return response

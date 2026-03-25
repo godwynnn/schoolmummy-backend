@@ -33,11 +33,14 @@ urlpatterns = [
     path('fw/account-details', payviews.SetupAccountDetails.as_view(),
          ),
 
-     path('fw/initiate-payout', payviews.InitiatePayoutView.as_view(),
+    path('fw/initiate-payout', payviews.InitiatePayoutView.as_view(),
          ),
 
-     path('fw/verify-transaction', payviews.VerifyTransactionView.as_view(),
+    # path('fw/verify-transaction', payviews.VerifyTransactionView.as_view(),
+    #     ),
+    path('fw/verify-transaction', payviews.VerifyTransactionSSE.as_view(),
          ),
+
 
     # path("capture-paypal-order/", payviews.CapturePayPalOrder.as_view(), name="paypal-capture"),
 ]

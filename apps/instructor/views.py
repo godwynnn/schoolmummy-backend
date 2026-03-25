@@ -2212,7 +2212,7 @@ class TeacherServiceRequestStatus(APIView):
     def put(self,request,id):
         try:
             service_status=request.data.get('service_status')
-            print(service_status)
+            # print(service_status)
             try:
                 contract=Contract.objects.get(id=id)
             except ObjectDoesNotExist:
