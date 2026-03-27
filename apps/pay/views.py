@@ -38,8 +38,6 @@ from paystackease import PayStackWebhook, PayStackSignatureVerifyError
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from .config import get_flutterwave_keys, get_paystack_keys
 from django.template.loader import render_to_string
-from .paystackUtils import get_banks
-import os
 
 ENV = config("ENV")
 
@@ -1052,7 +1050,6 @@ class InitiatePayoutView(APIView):
             wallet = Wallets.objects.get(user=request.user)
             account_detail = AccountDetail.objects.get(
                 user=request.user,
-                id=str(bank["id"]).strip()
             )
 
             if amount > wallet.balance:
