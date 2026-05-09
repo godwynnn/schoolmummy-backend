@@ -1,5 +1,7 @@
 import datetime
-from django.db import models
+import secrets
+import string
+from django.db import IntegrityError, models
 from django.contrib.auth.models import AbstractUser, PermissionsMixin,BaseUserManager
 # Create your models here.
 from django.utils.translation import gettext_lazy as _
@@ -54,6 +56,10 @@ class MyUserManager(BaseUserManager):
         user.save(using=self._db)
         return user
 
+def generate_public_id():
+    """Generate a random alphanumeric ID of specified length."""
+    characters = string.digits
+    return ''.join(secrets.choice(characters) for _ in range(10))
 
 
 class User(AbstractUser, PermissionsMixin):
@@ -62,6 +68,11 @@ class User(AbstractUser, PermissionsMixin):
         max_length=50,
         default=generate_custom_id,
         editable=False,
+    )
+    public_id =  models.CharField(
+        max_length=50,
+        default= '',
+        blank=True,
     )
     avatar = models.ImageField(upload_to=upload_user_avatar, blank=True, null=True)
     address = models.TextField(max_length=500,blank=True,default='')
@@ -74,6 +85,9 @@ class User(AbstractUser, PermissionsMixin):
     gender = models.CharField(max_length=200,default='',blank=True)
     date_of_birth = models.DateField(default=None,null=True)
     date_time_added = models.DateTimeField(auto_now=True,null=True,)
+    free_trial_end_date = models.DateField(default=None,null=True,)
+    signup_source = models.CharField(default = '', blank=True, max_length=20)
+    hear_about_us = models.CharField(default = '', blank=True, max_length=20)
     is_active = models.BooleanField(_("active"),
         default=False,
         help_text=_(
@@ -93,6 +107,21 @@ class User(AbstractUser, PermissionsMixin):
     def __str__(self):
         return self.email
     
+
+    def save(self, *args, **kwargs):
+        if self.public_id:
+            return super().save(*args, **kwargs)
+
+        for _ in range(5):
+            self.public_id = generate_public_id()
+            try:
+                return super().save(*args, **kwargs)
+            except IntegrityError:
+                self.public_id = None
+
+        raise RuntimeError("Failed to generate unique public_id")
+        
+
 class DeletedUser(models.Model):
     id = models.CharField(
         primary_key=True,

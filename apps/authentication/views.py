@@ -201,6 +201,7 @@ class SetCSRFCookie(APIView):
     permission_classes = ([IsAuthenticated])
 
     def get(self, request):
+        request.user.save()
         return JsonResponse({
             "csrftoken": request.META.get("CSRF_COOKIE", "")
         })
@@ -742,6 +743,7 @@ class EditUserView(APIView):
             user = request.user
             user.first_name = first_name
             user.last_name = last_name
+            user.phone_number =  str(request.data['phone_number'])
             user.save()
             return Response({'user': getUserData(request), 'status': 'success'}, status=status.HTTP_202_ACCEPTED)
         except Exception as e:
@@ -859,6 +861,7 @@ def VerifySocialLogin(request, backend):
         user, _ = User.objects.get_or_create(
             email=social_user.email,
             defaults={
+                "signup_source":'google',
                 "first_name": social_user.first_name or "",
                 "last_name": social_user.last_name or "",
                 "is_active": True,

@@ -25,7 +25,7 @@ urlpatterns = [
     path('student/',include('apps.student.urls')),
     path('admin/',include('apps.administrator.urls')),
     path('job/',include('apps.job.urls')),
-    path('partner/',include('apps.partners.urls')),
+    path('partners/',include('apps.partners.urls')),
     path('auth/',include('apps.authentication.urls')),
     path('pay/',include('apps.pay.urls')),
     path('academy/',include('apps.academy.urls')),

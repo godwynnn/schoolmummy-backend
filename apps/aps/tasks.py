@@ -8,6 +8,7 @@ from django.template.loader import render_to_string
 from django.core.exceptions import ObjectDoesNotExist
 
 from apps.authentication.models import User
+from apps.partners.models import Commission, Partner, Payout, Referral
 from apps.utils.email_sender import resend_sendmail
 from decouple import config
 from paystackapi.paystack import Paystack
@@ -170,10 +171,11 @@ class CreateInvoices:
     """
     Creates invoices strictly for USED periods only.
     Billing is backward-looking and never generates future invoices.
+    Considers user's free trial period (free_trial_ends date).
     """
 
     def __init__(self):
-        print("Creating Invoices (Backward Billing)")
+        print("Creating Invoices (Backward Billing with Free Trial Check)")
         TaskRunner(self.task).start()
 
     def task(self, **kwargs):
@@ -181,63 +183,52 @@ class CreateInvoices:
         billing_ceiling = last_completed_month_end(today)
 
         for user in User.objects.all():
-            plans = (
-                Plan.objects
-                .filter(user=user)
-                .order_by("date_time_added")
-            )
+            # Determine the start date for billing based on free trial
+            trial_end = user.free_trial_end_date
+            billing_start_date = (trial_end + timedelta(days=1)) if trial_end and trial_end < today else user.date_joined.date()
 
+            plans = Plan.objects.filter(user=user).order_by("date_time_added")
             if not plans.exists():
                 continue
 
             for idx, plan in enumerate(plans):
                 plan_start = plan.date_time_added.date()
+                next_plan_start = plans[idx + 1].date_time_added.date() if idx + 1 < plans.count() else None
 
-                next_plan_start = (
-                    plans[idx + 1].date_time_added.date()
-                    if idx + 1 < plans.count()
-                    else None
-                )
-
+                # Determine effective billing period (after free trial)
+                plan_billing_start = max(plan_start, billing_start_date)
                 plan_end = min(
                     billing_ceiling,
-                    next_plan_start - timedelta(days=1)
-                    if next_plan_start else billing_ceiling
+                    next_plan_start - timedelta(days=1) if next_plan_start else billing_ceiling
                 )
 
-                if plan_start > plan_end:
+                if plan_billing_start > plan_end:
                     continue
 
-                # ---- FIRST (PARTIAL) MONTH ----
-                first_month_end = end_of_month(plan_start)
+                # ---- FIRST (PARTIAL) BILLABLE MONTH ----
+                first_month_end = end_of_month(plan_billing_start)
                 first_invoice_end = min(first_month_end, plan_end)
 
                 if not Invoice.objects.filter(
                     user=user,
-                    start_date=plan_start,
-                    expiry_date=first_invoice_end,
+                    start_date=plan_billing_start,
+                    expiry_date=first_invoice_end
                 ).exists():
-
-                    days_in_month = calendar.monthrange(
-                        plan_start.year,
-                        plan_start.month
-                    )[1]
-
-                    days_used = (first_invoice_end - plan_start).days + 1
+                    days_in_month = calendar.monthrange(plan_billing_start.year, plan_billing_start.month)[1]
+                    days_used = (first_invoice_end - plan_billing_start).days + 1
                     daily_rate = plan.price / days_in_month
                     amount = round(daily_rate * days_used, 2)
 
                     create_invoice_and_notify(
                         user=user,
-                        purpose=f"{plan_start:%d %b %Y} – {first_invoice_end:%d %b %Y} | {plan.name}",
+                        purpose=f"{plan_billing_start:%d %b %Y} – {first_invoice_end:%d %b %Y} | {plan.name}",
                         amount=amount,
-                        start_date=plan_start,
+                        start_date=plan_billing_start,
                         expiry_date=first_invoice_end,
                     )
 
-                # ---- FULL MONTHS ----
+                # ---- FULL MONTHS AFTER FIRST BILLABLE MONTH ----
                 cursor = start_of_month(first_month_end + timedelta(days=1))
-
                 while cursor <= plan_end:
                     month_start = cursor
                     month_end = end_of_month(cursor)
@@ -248,9 +239,8 @@ class CreateInvoices:
                     if not Invoice.objects.filter(
                         user=user,
                         start_date=month_start,
-                        expiry_date=month_end,
+                        expiry_date=month_end
                     ).exists():
-
                         create_invoice_and_notify(
                             user=user,
                             purpose=f"{month_start:%d %b %Y} – {month_end:%d %b %Y} | {plan.name}",
@@ -260,8 +250,6 @@ class CreateInvoices:
                         )
 
                     cursor = start_of_month(month_end + timedelta(days=1))
-
-
 
 def update_user_subscription_status():
     """Deactivate expired invoices."""
@@ -359,3 +347,89 @@ def send_welcome_emails():
         # Update tracking field
         user.emails_received = emails_received + ["welcome"]
         user.save(update_fields=["emails_received"])
+
+
+
+def generate_commissions():
+    today = timezone.now().date()
+    one_year_ago = today - timedelta(days=365)
+
+    referrals = Referral.objects.filter(active=True, subscription_start__gte=one_year_ago)
+
+    for referral in referrals:
+        # Find all paid invoices after referral activation
+        paid_invoices = Invoice.objects.filter(
+            user=referral.referred_user,
+            paid=True,
+            created_at__date__gte=referral.subscription_start
+        )
+
+        for invoice in paid_invoices:
+            # Avoid duplicate commissions
+            if not Commission.objects.filter(referral=referral, invoice=invoice).exists():
+                commission_amount = invoice.amount * 0.2
+                Commission.objects.create(
+                    referral=referral,
+                    invoice=invoice,
+                    amount=commission_amount
+                )
+                print(f"Commission of {commission_amount} NGN created for {referral.partner.user.email}")
+    today = timezone.now().date()
+    one_year_ago = today - timedelta(days=365)
+
+    # Active referrals within 1 year
+    referrals = Referral.objects.filter(active=True, subscription_start__gte=one_year_ago)
+
+    for partner in Partner.objects.filter(active=True):
+        partner_commissions = []
+        for referral in referrals.filter(partner=partner):
+            # Only consider paid invoices after referral activation
+            paid_invoices = Invoice.objects.filter(
+                user=referral.referred_user,
+                paid=True,
+                created_at__date__gte=referral.subscription_start
+            )
+
+            for invoice in paid_invoices:
+                # Avoid duplicate commissions
+                if not Commission.objects.filter(referral=referral, invoice=invoice).exists():
+                    commission_amount = invoice.amount * 0.2
+                    commission = Commission.objects.create(
+                        referral=referral,
+                        invoice=invoice,
+                        amount=commission_amount
+                    )
+                    partner_commissions.append(commission)
+
+        if partner_commissions:
+            total_amount = sum(c.amount for c in partner_commissions)
+            payout = Payout.objects.create(
+                partner=partner,
+                total_amount=total_amount
+            )
+            payout.commissions.set(partner_commissions)
+            # Mark commissions as paid
+            for c in partner_commissions:
+                c.paid = True
+                c.save()
+
+            print(f"Created payout of {total_amount} NGN for {partner.user.email}")
+
+
+
+def generate_monthly_payouts():
+    # Loop over active partners
+    for partner in Partner.objects.filter(active=True):
+        # Get all unpaid commissions
+        unpaid_commissions = Commission.objects.filter(referral__partner=partner, paid=False)
+
+        if unpaid_commissions.exists():
+            total_amount = sum(c.amount for c in unpaid_commissions)
+            payout = Payout.objects.create(
+                partner=partner,
+                total_amount=total_amount
+            )
+            payout.commissions.set(unpaid_commissions)
+            # Mark commissions as paid (in payout context, not the partner account yet)
+            unpaid_commissions.update(paid=True)
+            print(f"Payout of {total_amount} NGN created for {partner.user.email}")
